@@ -621,7 +621,9 @@ else:
 # --- D3 options (all default off; historical path unchanged) -------------------------------
 lr_schedule = str(cfg.exp.lr_schedule) if 'lr_schedule' in cfg.exp else 'const'
 lr_final = float(cfg.exp.lr_final) if 'lr_final' in cfg.exp else 0.01
-assert lr_schedule in ('const', 'cosine'), f"exp.lr_schedule must be const|cosine, got {lr_schedule}"
+lr_decay_start = int(cfg.exp.lr_decay_start) if 'lr_decay_start' in cfg.exp else 0
+assert lr_schedule in ('const', 'cosine', 'delayed_cosine'), \
+    f"exp.lr_schedule must be const|cosine|delayed_cosine, got {lr_schedule}"
 coverage_weight = float(cfg.exp.coverage_weight) if 'coverage_weight' in cfg.exp else 0.0
 coverage_tau_far = float(cfg.exp.coverage_tau_far) if 'coverage_tau_far' in cfg.exp else 0.30
 coverage_tau_mid = float(cfg.exp.coverage_tau_mid) if 'coverage_tau_mid' in cfg.exp else 0.50
@@ -640,6 +642,38 @@ if lr_schedule == 'cosine':
         unit_optimizer, T_max=int(cfg.exp.round), eta_min=lr_final)
     logger.info(f"D3 LR SCHEDULE: cosine (lr {cfg.optimizer.lr} -> {lr_final} over "
                 f"{cfg.exp.round} rounds)")
+elif lr_schedule == 'delayed_cosine':
+    # D3b: keep the base lr through round `lr_decay_start` (the D3a far onset), then
+    # cosine-decay to lr_final over the remaining rounds.  At round == start the
+    # scheduler epoch is start-1 (still exactly base); epoch == start is the first
+    # decayed step, used for round start+1.
+    _round = int(cfg.exp.round)
+    _start = int(lr_decay_start)
+    assert _start >= 1, f"delayed_cosine requires exp.lr_decay_start >= 1, got {_start}"
+    _base_lr = float(cfg.optimizer.lr)
+    assert _base_lr > lr_final > 0, \
+        f"delayed_cosine requires base_lr > lr_final > 0, got {_base_lr}/{lr_final}"
+    _eta_ratio = lr_final / _base_lr
+    # A short preflight run may end before the onset (start >= round); in that case
+    # the lambda stays at 1.0 for the whole run, which is the desired constant-lr
+    # prefix.  The real D3b runs assert/check start < round in the launcher.
+    _n_decay = max(1, _round - _start)
+
+    def _d3_delayed_cosine(epoch, start=_start, n=_n_decay, eta_ratio=_eta_ratio):
+        if epoch < start:
+            return 1.0
+        frac = min(1.0, (epoch - start + 1) / n)
+        return eta_ratio + (1.0 - eta_ratio) * 0.5 * (1.0 + math.cos(math.pi * frac))
+
+    lr_scheduler = torch.optim.lr_scheduler.LambdaLR(
+        unit_optimizer, lr_lambda=_d3_delayed_cosine)
+    if _start >= _round:
+        logger.info(f"D3 LR SCHEDULE: delayed_cosine (lr {_base_lr} held through round {_start}; "
+                    f"decay not reached in this {_round}-round run)")
+    else:
+        logger.info(f"D3 LR SCHEDULE: delayed_cosine (lr {_base_lr} held through round {_start}, "
+                    f"then cosine -> {lr_final} over rounds {_start + 1}..{_round}; "
+                    f"T={_n_decay})")
 else:
     lr_scheduler = None
     logger.info("D3 LR SCHEDULE: const (historical)")

@@ -21,9 +21,12 @@ exp = dict(
     #   0 = keep optimizer.lr). D1b far-protected arm uses 0.02 to stop the late oscillation.
     phase2_lr=0.0,
     # --- D3 options (read ONLY by src/opt_video_case_video.py; all default OFF) ---
-    # lr_schedule: const | cosine; cosine decays optimizer.lr -> lr_final over exp.round.
+    # lr_schedule: const | cosine | delayed_cosine.  cosine decays from round 1;
+    # delayed_cosine (D3b) holds optimizer.lr through exp.lr_decay_start, then decays
+    # to lr_final over the remaining rounds.
     lr_schedule='const',
     lr_final=0.01,
+    lr_decay_start=0,  # delayed_cosine only: last round at the base lr (1-based)
     # coverage_weight > 0 enables coverage-aware per-frame gradient weights (equalised path):
     #   w_i = 1 + coverage_lambda * clip((tau_band - s_i)/tau_band, 0, 1), capped at coverage_wmax.
     coverage_weight=0.0,

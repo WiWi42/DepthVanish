@@ -1,16 +1,14 @@
 # D3 — Coverage objective, stability, and distance-dependent target (runs BEFORE D2)
 
-**Status.** (Branch consolidation 2026-12-24: strict support is now in main's D3 fork; see `10_session_handoff_20261224.md`.) **Famous/common seed panel finished: only seed2024 reaches far (seed0 training-feasible
-but all-frame far-min fails; 42/123/1337/3407 fail).** Strict combined panel seeds 1-8 + famous
-panel: 2/14 far successes (seed4, seed2024), ~14% vs legacy 7/19 (p=.24); strict can reach far
-with two independent success seeds. No magic seed: 3407/42/etc fail, 2024 succeeds. Next: D3a
-objective screen using seed2024 + seed4 as disclosed development seeds, validation on independent
-seeds 9-12; D3b/D2 wait. The `d3a_const` control (same B1
-config, same code equalised path, same GPU class) did **not** reproduce B1: far/mid stayed 0.00
-for 300 rounds, while B1's reference is far .88 / mid .60. The first-batch cosine explanation was
-therefore incomplete: run-to-run instability dominates, not one schedule. D3b is deferred until a
-seed/reproducibility screen and a stabilised recipe exist; D2 still follows the completed D3
-amendment (D3 before D2, D2 not skipped).
+**Status.** **D3a strict complete 2026-12-25; analysis `D3_analysis/20261227-143307` reviewed
+2026-12-27.** The strict control reproduced the archived seed2024/seed4 results (r250/r290); no
+objective is a clean winner. `deficit` is the only candidate: it gives seed2024 a marginal
+`full-success` (far .813/.209, mid .733) but loses far on that seed (15/16 far frames lower;
+best-far checkpoint .875 vs const 1.0); on seed4 it holds far at 1.0/.300 and mid .667. Stability
+improves on both seeds (far range .3125 -> .0625 and .8125 -> .1875). `disttarget` is negative;
+`noeq` fails both seeds and equalisation stays ON. D3a is recorded as **partial / no clean
+objective winner**; `deficit` is provisional. Next: **D3b onset-aware delayed cosine**
+(§8.27), then validation seeds 9-12 and D2. D2 is not skipped; history below is kept as-is.
 
 **Depends on.** D1/D1b: the all-frame legal-envelope base B1 (`d1b_allframe`: N=4, leaf 8x9,
 `period_k=1`, all-frame from round 1; final far cov@0.3 0.88, far mean 0.413, mid cov 0.60,
@@ -959,6 +957,79 @@ nohup bash experiments/probes/scale_multiplex/launch_d3a_strict_3gpu.sh 0 1 6 al
 Preflight is four 2-round strict runs (one per arm); the exact control comparison can be repeated
 without GPUs via `... 0 1 6 verify`. **Status:** protocol and launcher prepared; strict D3a has
 not yet run (2026-12-25). D3b and validation seeds 9-12 wait for D3a.
+
+### 8.26 D3a strict results (2026-12-27): partial; `deficit` only candidate
+
+`D3a_strict` completed 4 arms x 2 dev seeds; analysis: `D3_analysis/20261227-143307`.
+The strict controls match the archived strict seed panel (seed2024 selected r250 far 1.000/min
+.303/mid .667; seed4 selected r290 far .938/min .243/mid .667).  All numbers below are the
+frozen training-frame selection rule, reported on all frames.
+
+| arm | seed | sel | far c03/min | far mean | mid c03 | far range 200-300 | verdict |
+|---|---:|---:|---|---:|---:|---:|---|
+| const | 2024 | r250 | 1.000 / .303 | .441 | .667 | .3125 | partial |
+| const | 4 | r290 | .938 / .243 | .420 | .667 | .8125 | partial |
+| deficit | 2024 | r170 | .813 / .209 | .381 | .733 | .0625 | full-success* |
+| deficit | 4 | r240 | 1.000 / .300 | .419 | .667 | .1875 | partial |
+| disttarget | 2024 | r220 | .813 / .209 | .364 | .667 | .2500 | partial |
+| disttarget | 4 | r10 | .000 / -.016 | -.005 | .000 | .0000 | fail |
+| noeq | 2024 | r10 | .000 / -.020 | -.010 | .000 | .0000 | fail |
+| noeq | 4 | r210 | .063 / -.015 | .014 | .000 | .0625 | fail |
+
+*Read this table with the absolute gate in mind:* `deficit_s2024` meets the frozen full-success
+thresholds, but not "mid up without far loss". Versus same-seed const it loses far c03 1.000 ->
+.813, far min .303 -> .209, far mean .441 -> .381; 15/16 far frames are lower and the hard frames
+270-272 drop from 3/3 to 0/3 coverage. Its mid c03 gain is one frame (10/15 -> 11/15, frame 298;
+per-frame mean +.066) and the held-out mid c03 stays .50 (same as control). `deficit_s4` has no
+mid c03 gain; it improves far c03 .938 -> 1.000/min .243 -> .300 and near mean .609 -> .663.
+The only consistent benefit across both seeds is stability: far range 200-300 shrinks .3125 ->
+.0625 (seed2024) and .8125 -> .1875 (seed4); mid range also shrinks. `disttarget` is negative
+(seed2024 mid does not improve, seed4 never reaches the far basin); `noeq` fails both seeds, so
+frame equalisation remains ON.
+
+**Full-trajectory onset (raw `D3a_strict/*/effect.csv`):** first of two consecutive checkpoints
+with far c03 >= .75 is const 140 (seed2024) / 220 (seed4), deficit 130 (seed2024) / 150 (seed4).
+`deficit` therefore reaches the far basin earlier and stabilises it, but on seed2024 at a lower
+far ceiling (best-far checkpoint .875 vs const 1.0). This is why D3a is called partial rather than
+a clean objective win.
+
+### 8.27 D3b protocol: onset-aware delayed cosine (prepared 2026-12-27)
+
+D3b tests whether a delayed LR decay can damp the remaining late oscillation without touching the
+far onset.  The D3a trajectories show a single fixed decay round cannot work: const seed2024
+reaches far at r140 while const seed4 only reaches it at r220 (a start at 150/200 would kill the
+seed4 far basin).  We therefore use a pre-registered **per-seed onset**:
+
+- onset = first of two consecutive D3a checkpoints with far c03 >= .75;
+- start values: `const` 140 (seed2024) / 220 (seed4); `deficit` 130 (seed2024) / 150 (seed4);
+- `exp.lr_schedule=delayed_cosine` holds lr = 0.1 through that round, then cosine-decays to 0.01
+  at round 300 (first decayed optimizer step is after the onset round).
+
+Arms (4 runs, 3 GPUs): `d3b_const_s2024`, `d3b_const_s4`, `d3b_deficit_s2024`, `d3b_deficit_s4`.
+Same B1 base, strict+gridcpu, equalisation ON, empty-cache OFF.  Same-seed D3a constant runs are
+the paired baselines (not rerun).  Launcher:
+`experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh`; analysis:
+`experiments/probes/scale_multiplex/d3b_analyze.py`.
+
+**Correctness gate:** through `lr_decay_start`, each D3b `effect.csv` must be identical to the
+same-seed D3a baseline; after the onset the trajectory must differ.  The launcher also runs a
+4-round LR smoke test (start=2 -> lr sequence 0.1, 0.1, 0.055, 0.01) before the full runs.
+
+**Usefulness rule (pre-registered):** delayed schedule is useful relative to its same-seed D3a
+baseline iff the selected checkpoint is far-feasible (far c03 >= .75, far min >= .20), loses no
+more than 10% relative far c03/min, and either reduces far range 200-300 by >=25% or raises mid
+c03 by >= .03.  Otherwise keep the constant-lr recipe and record the negative schedule result.
+
+```bash
+cd /data3/luqi/yxing/stereo_PhysicalAttack && git pull --ff-only
+mkdir -p results/temporal/scale_multiplex/D3b_strict/logs
+nohup bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 0 1 6 all \
+  > results/temporal/scale_multiplex/D3b_strict/logs/launch_all.log 2>&1 &
+# after completion:
+/data3/luqi/yxing/conda_env/dpa/bin/python experiments/probes/scale_multiplex/d3b_analyze.py \
+  --d3a-dir results/temporal/scale_multiplex/D3a_strict \
+  --d3b-dir results/temporal/scale_multiplex/D3b_strict
+```
 
 ## 9. Notes and risks
 
