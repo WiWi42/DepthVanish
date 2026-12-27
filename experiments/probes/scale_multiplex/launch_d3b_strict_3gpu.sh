@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# D3b -- strict, onset-aware delayed-cosine schedule screen (3-GPU launcher)
+# D3b -- strict, onset-aware delayed-cosine schedule screen (3-/4-GPU launcher)
 #
 # D3a (strict) showed:
 #   * const   : first sustained far onset at r140 (seed2024) / r220 (seed4)
@@ -24,11 +24,13 @@
 #
 # Usage:
 #   bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 0 1 6 all
-#   bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 0 1 6 preflight
+#   bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 2 4 5 7 all
+#   bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 2 4 5 7 preflight
 #
-# `all` = 4-arm preflight + delayed-lr smoke test -> wave 1 (3 runs) -> wave 2
-#         (1 run).  Completed runs are skipped on re-run; incomplete runs are
-#         moved to _incomplete/ before restarting.
+# `all` = 4-arm preflight + delayed-lr smoke test.  With 3 GPUs it runs wave 1
+# (3 runs) then wave 2 (1 run); with a 4th GPU it runs all four arms in one
+# wave.  Completed runs are skipped on re-run; incomplete runs are moved to
+# _incomplete/ before restarting.
 #
 # Outputs: results/temporal/scale_multiplex/D3b_strict/<run>/
 # Logs   : results/temporal/scale_multiplex/D3b_strict/logs/
@@ -54,12 +56,14 @@ usage() {
   cat <<'MSG'
 usage:
   bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh <gpuA> <gpuB> <gpuC> [mode]
+  bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh <gpuA> <gpuB> <gpuC> <gpuD> [mode]
 
 modes:
   all        preflight + LR smoke -> wave 1 (3 runs) -> wave 2 (1 run)  [default]
   preflight  4-arm preflight + delayed-LR smoke only
 
 notes:
+  * with 4 GPU ids all four runs launch together (no second wave)
   * baselines are the same-seed D3a constant-lr runs under results/.../D3a_strict
   * decay starts: const 140/220 (seed2024/4); deficit 130/150 (seed2024/4)
 MSG
@@ -70,7 +74,18 @@ die() { printf '!! %s\n' "$*" >&2; exit 1; }
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then usage; exit 0; fi
 if [ $# -lt 3 ]; then usage >&2; exit 1; fi
-GPU_A="$1"; GPU_B="$2"; GPU_C="$3"; MODE="${4:-all}"
+GPU_A="$1"; GPU_B="$2"; GPU_C="$3"; GPU_D=""; MODE="all"
+if [ $# -eq 4 ]; then
+  case "$4" in
+    all|preflight) MODE="$4" ;;
+    *[!0-9]*|'') usage >&2; die "invalid fourth argument: $4" ;;
+    *) GPU_D="$4" ;;
+  esac
+elif [ $# -eq 5 ]; then
+  GPU_D="$4"; MODE="$5"
+else
+  usage >&2; die "too many arguments"
+fi
 case "$MODE" in
   all|preflight) ;;
   *) usage >&2; die "unknown mode: $MODE" ;;
@@ -160,9 +175,15 @@ check_setup() {
 
 check_gpus() {
   local g fr
+  local gpus=("$GPU_A" "$GPU_B" "$GPU_C")
   [ "$GPU_A" != "$GPU_B" ] && [ "$GPU_A" != "$GPU_C" ] && [ "$GPU_B" != "$GPU_C" ] \
     || die "the three GPU ids must be distinct (got $GPU_A $GPU_B $GPU_C)"
-  for g in "$GPU_A" "$GPU_B" "$GPU_C"; do
+  if [ -n "$GPU_D" ]; then
+    [ "$GPU_D" != "$GPU_A" ] && [ "$GPU_D" != "$GPU_B" ] && [ "$GPU_D" != "$GPU_C" ] \
+      || die "the four GPU ids must be distinct (got $GPU_A $GPU_B $GPU_C $GPU_D)"
+  fi
+  [ -n "$GPU_D" ] && gpus+=("$GPU_D")
+  for g in "${gpus[@]}"; do
     fr="$(free_mib "$g" || true)"
     case "$fr" in ''|*[!0-9]*) die "cannot read memory.free for GPU $g" ;; esac
     log "GPU $g memory.free=${fr} MiB"
@@ -293,6 +314,19 @@ run_wave2() {
   log "wave 2 complete"
 }
 
+run_wave4() {
+  local pids=() rc=0 p
+  run_job 0 "$GPU_A"; [ -n "$LAST_PID" ] && pids+=("$LAST_PID")
+  run_job 1 "$GPU_B"; [ -n "$LAST_PID" ] && pids+=("$LAST_PID")
+  run_job 2 "$GPU_C"; [ -n "$LAST_PID" ] && pids+=("$LAST_PID")
+  run_job 3 "$GPU_D"; [ -n "$LAST_PID" ] && pids+=("$LAST_PID")
+  if [ "${#pids[@]}" -gt 0 ]; then
+    for p in "${pids[@]}"; do wait "$p" || rc=1; done
+  fi
+  if [ "$rc" -eq 0 ]; then log "4-GPU wave complete (${#pids[@]} active jobs at launch)"; else echo "!! a run in the 4-GPU wave failed"; fi
+  return "$rc"
+}
+
 # ---------------------------------------------------------------- main
 check_setup
 check_gpus
@@ -301,8 +335,12 @@ preflight_all || die "a preflight failed; inspect logs before continuing"
 schedule_smoke || die "delayed-LR smoke test failed; do not launch D3b"
 
 if [ "$MODE" = "all" ]; then
-  run_wave1 || die "wave 1 had a failed run; inspect logs and re-run the same command to resume"
-  run_wave2 || die "wave 2 had a failed run; inspect logs and re-run the same command to resume"
+  if [ -n "$GPU_D" ]; then
+    run_wave4 || die "a run in the 4-GPU wave failed; inspect logs and re-run the same command to resume"
+  else
+    run_wave1 || die "wave 1 had a failed run; inspect logs and re-run the same command to resume"
+    run_wave2 || die "wave 2 had a failed run; inspect logs and re-run the same command to resume"
+  fi
 fi
 
 cat <<MSG

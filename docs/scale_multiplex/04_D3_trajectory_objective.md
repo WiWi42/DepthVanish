@@ -1025,6 +1025,9 @@ cd /data3/luqi/yxing/stereo_PhysicalAttack && git pull --ff-only
 mkdir -p results/temporal/scale_multiplex/D3b_strict/logs
 nohup bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 0 1 6 all \
   > results/temporal/scale_multiplex/D3b_strict/logs/launch_all.log 2>&1 &
+# with 4 GPUs (2 4 5 7 here), all four runs launch in one wave:
+nohup bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 2 4 5 7 all \
+  > results/temporal/scale_multiplex/D3b_strict/logs/launch_all.log 2>&1 &
 # after completion:
 /data3/luqi/yxing/conda_env/dpa/bin/python experiments/probes/scale_multiplex/d3b_analyze.py \
   --d3a-dir results/temporal/scale_multiplex/D3a_strict \
