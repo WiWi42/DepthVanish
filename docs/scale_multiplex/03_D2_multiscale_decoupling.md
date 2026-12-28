@@ -1,91 +1,330 @@
-# D2 — Multiscale decoupling (historical plan; design handed off 2026-12-28)
+# D2 — Scale-inherited refinement (v0.1 initial draft)
 
-**Status (2026-12-28).** **Historical; not executable as written; D2 not launched.** D2 was
-approved as a stage after D3 (user decision 2026-12-13). After D3 closed without an adopted
-objective or schedule, the user's overall-first reorientation invalidated the old mid-first gate,
-and the user rejected both the old multiscale A/B/C route and the coding assistant's subsequent
-reformulations. **No new D2 design, anchor/base, readout, or gate is approved yet.** The user
-asked for all D2-related context to be exported to an independent design agent; see
-[`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) for the background, user
-direction, evidence, failed-multiscale history, constraints and open questions. The text below is
-retained only as the record of the old plan; do not launch it without a new approved design.
+**Status (2026-12-28).** **Initial implementation draft v0.1, approved by the user as the
+starting point for D2; not yet implemented or launched.** The user approved this version with
+the understanding that more specific settings will be updated stepwise as experiments are run.
+Every change from this baseline must be recorded (see §11 and the P2 decision log); do not reword
+gates after seeing results.
 
-**Depends on.** D1/D1b envelope (B1 all-frame N=4, k=1) + D3 winner (objective, schedule,
-checkpoint-selection rule).
-**Blocks.** D4.
+D2 builds on a successful far-effective coarse board `B0`: refine it through nested, deterministic
+coarse-to-fine projections, with fine detail that is invisible (or nearly invisible) at far and
+can produce new attack-relevant behaviour at closer distances. The hierarchy is anchored on `B0`
+and invertible by construction: coarse readback reconstructs the parent at every level, and a
+failed refinement can be rolled back by truncation to the previous accepted level.
 
-## 1. Question
+**Archive note (old D2 plan).** The previous multiscale A/B/C plan (`Level 0 = D3 winner`,
+learned mixture, mid-first gate) was never executed and is superseded. Its text is preserved in
+git history (`git show 882ad84:docs/scale_multiplex/03_D2_multiscale_decoupling.md`) and
+summarised in [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) §5.1. Do not
+run the old plan.
 
-Does adding fine levels above the legal envelope recover the mid/near bands **without losing far**?
-This tests the "coupling/feasibility device" role of multi-scale — it is not a far-ceiling lever.
+**Depends on.** D1/D1b B1 base and D3 closure; anchor `B0` = D3a strict
+`d3as_const_s2024` selected round 250.
+**Blocks.** D4. D2 results feed the D4 freeze and later validation.
 
-## 2. Design
+---
 
-Level 0 = the **D3 winner** (single-scale legal envelope; frozen or at a low learning rate). Add 1-2
-finer levels whose cell sizes are legal only over the frame ranges where they are meant to
-contribute. `area_samples=4`; all-frame schedule and objective/schedule selected by D3; the same
-pre-registered checkpoint-selection rule (training frames only). Three arms:
+## 1. Question and hypothesis
 
-| arm | representation | purpose |
-|---|---|---|
-| A | envelope-only (D1 winner) | reference: what the legal far carrier alone gives |
-| B | multiscale: envelope + 1-2 fine levels | does detail recover mid/near without hurting far? |
-| C | single-scale fine (EQDP-style) | digital ceiling / physical counterexample |
+**Question.** Given a frozen far-effective coarse board `B0`, can we add nested fine structure
+that (i) reconstructs `B0` exactly under a fixed coarse-graining operator, (ii) leaves the actual
+far victim effect intact, and (iii) improves the overall trajectory effect — in particular the
+currently failing mid frames — at closer distances?
 
-The implementation reuses the existing multiscale machinery (`patch.levels` / `n_levels`, learned
-mixture or nested arrangement), with a per-level legality assert added to the D1 fork. No hand-set
-interval geometry: the level contents are optimisation-produced; the design variables are the cell
-grids, the palette and the objective.
+**Hypothesis.** An attack texture can be inherited across scales: fine detail can live in the
+part of pattern space that is removed by far observation but becomes resolvable at mid/near
+distances, where it creates new effective matching relations. A nested hierarchy with parent
+aggregation and exact readback should make far preservation structural rather than dependent on a
+learned multi-scale mixture.
 
-## 3. Run
+**Why this is not the old multiscale mixture.** The old experiments optimized independent level
+textures with learned per-pixel softmax weights from scratch, with no parent constraint and no
+guaranteed coarse readback. Here `B0` is fixed and the coarse state is a deterministic projection
+of the finer state; the fine detail is constrained to the kernel of that projection, and there are
+no learned per-pixel mixing weights. The evidence that the old mixture was unstable is a warning,
+not a refutation of this different construction.
 
-```bash
-cd /data3/luqi/yxing/stereo_PhysicalAttack && git pull
-# launcher TBD: experiments/probes/scale_multiplex/launch_d2_2gpu.sh (written after D3 selects the envelope/objective)
+---
+
+## 2. Fixed anchor and current baseline
+
+- Anchor: **`B0 = D3a strict d3as_const_s2024`, round 250** (`_unit.npy`).
+  - Raw artifact is on the server under `results/temporal/scale_multiplex/D3a_strict/`; the local
+    repo has the D3a `effect.csv` files but not the raw checkpoints. Use the exact float32
+    `_unit.npy`, never the lossy `_unit.jpg`; record its SHA-256 in the run manifest.
+- Fixed setting (do not change in D2 v0.1): VKITTI2 Scene18 clone, frames 270–306; far 270–285,
+  mid 286–300, near 301–306; DeepPruner; board 128×181, unit 32×45, leaf 8×9, `area_samples=4`,
+  `period_k=1`, all-frame equalisation ON, 300 rounds, strict deterministic mode.
+- Current baseline, training-frame metrics (29 training frames; 8 holdout frames never used for
+  selection):
+
+| metric | `B0` training frames |
+|---|---:|
+| overall coverage@0.3 | .8966 (26/29) |
+| overall mean suppression | .4387 |
+| overall worst suppression | +.0161 |
+| far c03 / min / mean | 1.000 / .3035 / .4321 |
+| mid c03 | .7273 |
+| near c03 | 1.000 |
+
+Full-window descriptive values (all 37): coverage@0.3 = .8649 (32/37), mean = .4222, worst =
++.0005. Far 16/16 and near 6/6 pass; the five failing frames are all mid: **293/294** (holdout,
+6.36/6.12 m) and **297/298/300** (training, 5.32/5.08/4.56 m). D2 coverage gains can therefore
+only come from these mid frames; holdout frames are not available for tuning.
+
+The D3a baseline is continuous tone (`binarize_ste=False`, `quant_levels=0`), unit values in
+`[-0.5, 0.5]`; D2 v0.1 keeps that domain. Palette/printability remains P0 work.
+
+---
+
+## 3. Hierarchy and notation
+
+Use the same notation as the design discussion:
+
+```text
+C_s : V_s → V_{s-1}     coarse-graining / projection
+U_s : V_{s-1} → V_s     lift / piecewise-constant refinement
+W_s = ker C_s           detail space at level s
+B_s = U_s B_{s-1} + w_s,   w_s ∈ W_s
+C_s B_s = B_{s-1}
 ```
 
-300 rounds per arm, 2 GPUs in two batches. Outputs under
-`results/temporal/scale_multiplex/D2/<name>/`.
+For this first implementation use three levels:
 
-## 4. Metrics
+| level | grid | cell size | state | role |
+|---|---|---|---|---|
+| `G0` | 8×9 | 4×5 board px | `B0` fixed | far-effective coarse board |
+| `G1` | 16×18 | 2×2 or 2×3 board px (alternating; average ≈2×2.5) | `B1` learned in D2-A | first refinement; main target is the failing 5–6 m mid frames |
+| `G2` | 32×45 | 1×1 board px | `B2` learned in D2-B (conditional) | finest refinement; optional step after D2-A succeeds |
 
-Same as D1, plus the per-band contribution of each level (render the envelope-only reconstruction
-and the full board while auditing; the D0 band tooling is reused for the checkpoint audit).
+### 3.1 Integer grid layout
 
-## 5. Pre-registered gate
+Because each `G0` cell is 4×5 board px, D2 v0.1 uses an exact integer partition rather than a
+2.5-px raster:
 
-- **B has value** iff `B far coverage@0.3 >= 0.95 x A far coverage@0.3` **and** (B mid coverage
-  improves by >= 0.1 **or** B worst-frame improves by >= 0.1 over A).
-- Even if A (= D3 winner) already meets the revised far target, D2 remains planned per the user
-  decision: the question is whether fine levels push mid toward the CAP81-like 0.85 without losing
-  far, not whether A is usable. A decision to skip D2 would need an explicit user sign-off.
-- If B loses far relative to A, keep A; multi-scale is not a rescue mechanism for the far band.
+- rows: each 4-px coarse row splits into 2 px + 2 px;
+- columns: each 5-px coarse column splits into 2 px + 3 px (fixed order);
+- therefore each `G0` cell has four `G1` children with areas 4, 6, 4, 6 px²;
+- every `G1` cell (2 rows × 2 or 3 cols) splits into its 1×1 pixels at `G2`.
 
-## 6. Outputs
+Thus `C1` is the area-weighted average of each `G0` cell's four `G1` children; `C2` is the
+unweighted mean of the pixels in each `G1` cell. `U1` replicates a `G0` value to its four `G1`
+children; `U2` replicates a `G1` value to its pixels. Then `C1 U1 = I` and `C2 U2 = I` exactly.
 
-`results/temporal/scale_multiplex/D2/<name>/` (effect/metrics/proxies/rounds/config) and a
-`summary.md` with the A/B/C comparison and the structural audit.
+**Degrees of freedom.**
 
-## 7. Results (fill after the runs)
+- `G1`: `16×18 = 288` values minus `8×9 = 72` parent-mean constraints → **216 new DOF**.
+- `G2`: `32×45 = 1440` values minus `16×18 = 288` G1-mean constraints → **1152 new DOF**
+  relative to `B1`.
+- Relative to `B0`, the full hierarchy has 1368 zero-mean detail DOF.
+
+The raw count is not the bottleneck; the question is how much of this space is far-insensitive
+and mid-effective.
+
+### 3.2 Reconstruction and rollback
+
+- `B1 = U1 B0 + w1`, `w1 ∈ W1`, so `C1 B1 = B0` exactly.
+- `B2 = U2 B1 + w2`, `w2 ∈ W2`, so `C2 B2 = B1` and `C1 C2 B2 = B0`.
+- In D2-A the rendered board is `U2 B1` (the G1 texture lifted to the 32×45 unit).
+- D2-B renders `B2`; if it fails, roll back to the accepted `B1`; if D2-A fails, keep `B0`.
+- The algebraic reconstruction is audited by a numerical readback check at every checkpoint. It is
+  **not** a substitute for actual far victim metrics; actual far frames are still guarded (§6).
+
+### 3.3 Parameterization and bounds
+
+- `w1`: per parent, 4 child offsets with weighted sum zero. Implement as raw 4 values minus their
+  per-parent weighted mean; 3 effective DOF per parent, 216 total.
+- `w2`: per G1 cell, raw pixel offsets minus that cell's mean; 1152 effective DOF.
+- Keep all unit values in `[-0.5, 0.5]`. After each optimizer step, apply clamp + zero-mean
+  re-projection (iterate if necessary) and assert the readback error is within tolerance.
+- If a parent value is at a boundary with no local headroom for nonconstant children, record it
+  in preflight and freeze details for that parent; do not silently break exact reconstruction.
+- Initial details are zero (`w1=0`, `w2=0`), so the starting board equals its parent exactly.
+  Preflight checks that the gradient with respect to `w1` is non-zero at this state; if it is zero,
+  a fixed-seed zero-mean small perturbation may be tested as a diagnostic, not silently assumed.
+
+---
+
+## 4. Training protocol
+
+### 4.1 Base recipe (unchanged from D3a `const`)
+
+- Objective/loss: same all-frame equalized attack loss as D3a constant-lr baseline; no coverage
+  weights, no distance target, no delayed/cosine schedule, no new far-consistency loss in the first
+  batch.
+- Optimizer: Adam, constant lr 0.1; 300 rounds; checkpoint every 10 rounds.
+- `exp.equalize_frames=true`; `model.loss.period_k=1`; `deploy.area_samples=4`;
+  `exp.strict_deterministic=true`; CPU grid-sample strict path; `DPA_RENDER_EMPTY_CACHE=0`.
+- Training frames: 270–306 minus holdout (29 frames); holdout 277–280, 291–294 scored only, never
+  used for selection.
+- Initial details zero; no random coarse initialization. The anchor is loaded, not retrained.
+
+The first batch isolates representation only. If the primary run shows no progress, an
+optimization-only fallback may be run with constant lr 0.05 and the same structure/gates to
+distinguish “representation not useful” from “optimization failed”; it is a diagnostic and must be
+declared in the log, not used to post-hoc redefine the main gate.
+
+### 4.2 D2-A — G1 refinement (main experiment)
+
+1. Load and verify `B0`; construct the fixed `G0→G1→G2` maps.
+2. Optimize only `w1` (216 effective DOF); `B0` is frozen, `w2=0`.
+3. Render the full 32×45 unit as `U2 B1`; take gradients from the same D3a training loss.
+4. At each checkpoint evaluate `B0` (reference) and the current `B1` (rendered at 32×45) on training
+   frames, holdout, and all 37 for reporting.
+5. Select a checkpoint by the rule in §6. If no checkpoint satisfies the D2-A success gate, record
+   D2-A as negative, keep `B0`, and stop (do not launch D2-B).
+6. If successful, freeze the selected `B1` and its artifacts for D2-B.
+
+### 4.3 D2-B — G2 refinement (conditional)
+
+Only after D2-A selects an accepted `B1`:
+
+1. Load the accepted `B1`; freeze it.
+2. Optimize only `w2` (1152 effective DOF relative to `B1`), initialised at zero.
+3. Render `B2 = U2 B1 + w2`; evaluate prefixes `B0`, `B1`, `B2`.
+4. Select a checkpoint with the same overall-first principle relative to `B1`, with far guard
+   always referenced to `B0`.
+5. If D2-B is not better than `B1` or fails far guard, roll back to `B1`.
+
+### 4.4 Run order and decision points
+
+1. **Step 0 — preflight** (`d2_preflight`): anchor hash/readback, operator identities, zero-detail
+   round-0 equivalence, non-zero gradient, 2-round strict smoke. No 300-round run starts until
+   preflight passes.
+2. **Step 1 — D2-A** (`d2a_g1_s2024`): 300 rounds from `B0`. Analyze and decide.
+3. **Step 2 — D2-B** (`d2b_g2_s2024`): only if D2-A is positive; otherwise stop.
+4. **Step 3 — replication/validation**: if D2-A/B positive, replicate the frozen protocol on the
+   second dev anchor (`const/seed4`, r290) and later validation seeds 9–12; D4 owns the n≥3
+   graded freeze.
+
+No D2-B or replication runs are launched in the first step.
+
+---
+
+## 5. Checkpoint selection
+
+Selection is on training frames only. At each checkpoint compute the whole-window (29 training
+frames) and band metrics; holdout and all-37 are reported but not used.
+
+**Proposed selection rule (D2-A, relative to `B0`):**
+
+1. **Far guard (hard, absolute reference to `B0` training far frames):**
+   - far coverage@0.3 ≥ 0.90 × 1.000 = **0.90**;
+   - far min suppression ≥ 0.90 × .3035 = **0.273**;
+   - far mean suppression ≥ 0.95 × .4321 = **0.410**.
+2. **Safety:** no training-frame suppression below 0; training overall mean ≥ 0.95 × .4387 =
+   **.4168**.
+3. Among checkpoints satisfying (1) and (2), select by lexicographic
+   `(overall coverage@0.3, overall mean, overall worst)` on training frames.
+4. **D2-A is positive** if the selected checkpoint satisfies:
+   - overall coverage@0.3 at least +1 frame over `B0` (27/29 or more), **or**
+   - overall coverage@0.3 unchanged and overall mean at least +.005, with worst-frame not lower.
+5. Otherwise D2-A is negative.
+
+**D2-B (relative to accepted `B1`):** same far guard referenced to `B0`; safety relative to `B1`
+(training mean ≥ 0.95 × `B1` mean; no negative frame); progress relative to `B1` by the same
+coverage/mean rule. If D2-B fails, keep `B1`.
+
+No old D2 mid +.1 / worst +.1 gate is used. Far/mid/near and distance profiles are reported as
+profiles and used to interpret where any gain comes from. All-37 and holdout metrics are reported
+for every checkpoint; adoption beyond mechanism requires replication/validation.
+
+---
+
+## 6. Metrics and outputs
+
+- Primary overall readout: training whole-window coverage@0.3; companions: overall mean, worst,
+  coverage@0.5.
+- Band profiles: far/mid/near coverage@0.3/@0.5, mean, worst, per-frame suppression; target-frame
+  reporting for 293/294 (holdout) and 297/298/300 (training).
+- Audit: exact readback errors (`C1 C2 B2 - B0`, `C2 B2 - B1`), tone range, active/frozen parent
+  cells, operator identities; far guard checks; level contribution (`B0` vs `B1`, `B1` vs `B2`).
+- Every checkpoint saves `_unit.npy` (full B2/rendered unit), `_b1.npy`, `_w1.npy`/`_w2.npy`, a
+  readback report, resolved config, log, effect.csv, and manifest (git rev, anchor SHA-256).
+- Outputs:
+  - `results/temporal/scale_multiplex/D2/D2A_g1_s2024/`
+  - `results/temporal/scale_multiplex/D2/D2B_g2_s2024/` (conditional)
+  - `results/temporal/scale_multiplex/D2/analysis/<stamp>/`
+
+---
+
+## 7. Implementation map (to build next)
+
+| path | purpose |
+|---|---|
+| `src/utils/d2_hierarchy.py` | `D2HierarchyBoard`: load anchor, build G0/G1/G2 maps, `C1/C2/U1/U2`, zero-mean projection, `assemble_unit()`, readback audit |
+| `src/opt_video_case_d2.py` | D2 fork of the D3 trainer; uses `D2HierarchyBoard`, otherwise same equalization/loss/checkpoint machinery |
+| `src/config/temporal/deeppruner.py` | default-off D2 keys, e.g. `exp.d2_stage=off\|g1\|g2`, `exp.d2_anchor`, `exp.d2_parent`, `exp.d2_anchor_sha256` |
+| `experiments/probes/scale_multiplex/d2_preflight.py` | anchor/grid/operator/round-0/gradient/strict-smoke checks |
+| `experiments/probes/scale_multiplex/launch_d2_strict_3gpu.sh` | preflight; D2-A; analysis; conditional D2-B; rollback-safe |
+| `experiments/probes/scale_multiplex/d2_analyze.py` | training-only selection, far guard, overall-first ranking, band profiles, holdout/all-37, readback audit |
+
+Implementation constraints:
+
+- Do not modify D3a/D3b scripts or results; D2 uses a separate fork with default-off config keys.
+- Reuse existing renderer/tiling/strict-determinism code; only the unit parameterization changes.
+- `D2HierarchyBoard` must expose the same unit/board interface the D3 trainer expects; if a wrapper
+  is needed, keep `DPABoard` untouched.
+- Raw anchor `_unit.npy` must be fetched from the server D3a strict results; record SHA-256.
+- Preflight must pass before any training. It checks:
+  1. anchor exists/shape/hash; anchor is block-constant on `G0` (or stop and investigate);
+  2. `C1 U1 = I`, `C2 U2 = I`; random `w1`/`w2` readback error within tolerance;
+  3. `w1=w2=0` reproduces `B0`'s baseline per-frame metrics;
+  4. `w1` gradient is finite and non-zero at zero detail;
+  5. 2-round strict smoke completes and saves artifacts.
+
+---
+
+## 8. Risks and interpretation
+
+- **Far leakage:** block-mean preservation is algebraic; actual far frames use perspective, area4
+  and discrete sampling. Far guard is the empirical test. If far guard fails consistently while
+  readback is exact, the structural constraint is insufficient for the real forward; record that
+  as an important negative/modification point rather than weakening the guard post hoc.
+- **No mid-effective directions:** if D2-A has no progress, the likely interpretation is that the
+  fine-scale space at 2–3 board px does not yield far-null, mid-effective matching for this
+  baseline; it may also be an optimization failure (hence the pre-registered lr diagnostic).
+- **Print/camera:** fine detail at 2–2.5 board px at 5–6 m must eventually survive P0; D2 is
+  digital-first and cannot by itself guarantee physical retention.
+- **Single-anchor result:** D2-A/B are mechanism tests on one dev anchor; replication on
+  `const/seed4` and validation seeds 9–12 is required before any graded/adopted claim.
+- **Near/far ceilings:** current far and near coverage are already 1.00; D2's likely coverage
+  upside is the 5 failing mid frames. Far ceiling is not a D2 lever.
+
+---
+
+## 9. What is fixed vs expected to change
+
+Fixed in v0.1: anchor `const/seed2024` r250; hierarchy G0/G1/G2; exact readback constraints;
+training-frame split; far guard reference; overall-first selection; D2-A before D2-B; rollback
+semantics.
+
+Expected to evolve with results (record every change): learning rate/optimization fallback,
+number of rounds/checkpoints, projection/clipping implementation details, far-consistency
+amendments if needed, second-anchor/validation schedule, and any `B2`/further-level decision.
+Changes that affect pass/fail interpretation must be logged before citing results; do not silently
+reinterpret a failed primary.
+
+---
+
+## 10. Results (to fill after runs)
 
 **Executed by:** TODO
 **Date(s):** TODO
 **git rev:** TODO
+**anchor SHA-256:** TODO
 
-| arm | representation | far cov@0.3 | far cov@0.5 | mid cov@0.3 | near cov@0.3 | worst frame | mid or worst delta vs A |
-|---|---|---|---|---|---|---|---|
-| A | envelope-only | TODO | TODO | TODO | TODO | TODO | - |
-| B | multiscale | TODO | TODO | TODO | TODO | TODO | TODO |
-| C | single-scale fine | TODO | TODO | TODO | TODO | TODO | TODO |
+| stage | board | selected r | overall c03 (train) | overall mean | far c03/min/mean | mid c03 | near c03 | far guard | decision |
+|---|---|---:|---:|---:|---|---:|---:|---|---|
+| D2-A | `B1` | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| D2-B | `B2` | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
 
-**Decision:** TODO (D2 has value / not; chosen representation for D4; if B hurt far, the structural
-evidence for why; D2 base recipe = D3 winner + chosen level configuration).
+**Decision:** TODO (D2-A positive/negative; D2-B positive/rollback; chosen board; next step).
 
-## 8. Notes and risks
+---
 
-- The main failure mode is energy split: the fine levels may weaken the far envelope or the
-  optimisation may not separate cleanly. Fallbacks are listed in `video_attack_design.md` §9
-  (single-scale coarse + structure regularisers; spatially separated regions; distance-band
-  reweighting).
-- If only near/mid coverage is short while far is fine, D2 is the intended fix; if far is short,
-  the answer is P2, not D2.
+## 11. Initial-draft amendment log
+
+| date | version | change | reason |
+|---|---|---|---|
+| 2026-12-28 | v0.1 | initial draft: G0/G1/G2 hierarchy, D2-A/D2-B staged protocol, overall-first gates, implementation map | user-approved starting point; settings to be refined as experiments run |

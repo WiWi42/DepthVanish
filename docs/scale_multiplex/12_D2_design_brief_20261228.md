@@ -1,9 +1,14 @@
 # D2 design brief — background, evidence, constraints, and open design questions
 
 **Date:** 2026-12-28
-**Status:** background handoff only. **No D2 design is approved and D2 has not been launched.**
-**Audience:** the design agent asked to design D2, and the user / coding team who will review and
-implement the result.
+**Status (updated 2026-12-28):** background/evidence document. The active D2 **v0.1 initial
+implementation draft** is now recorded in
+[`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); D2 has not been launched yet.
+The independent design-agent handoff is no longer pending. This brief remains the evidence,
+failure-history and user-direction background; sections that speak of a pending design or a
+design-agent deliverable describe the earlier state of the discussion.
+**Audience:** the user and coding team implementing D2; the original design-agent handoff context
+is retained in the document for traceability.
 
 **Why this document exists.** The coding/experiment assistant and the user have gone back and forth
 on D2 without converging on the intended design. The user asked for all D2-related context to be
@@ -43,7 +48,7 @@ tree when a gate fails.
 | D3a | complete 2026-12-27 | strict objective screen; no clean objective winner; `deficit` is only mid-first candidate, with far trade-off; `disttarget` negative; `noeq` fails; equalisation stays ON |
 | D3b | complete 2026-12-28 | onset-aware delayed cosine mechanically valid (4/4 prefix PASS) but negative/mixed; 0/4 full-success; not adopted |
 | **D3** | **closed 2026-12-28** | mid-first objective/schedule loop stopped; constant lr retained; no D3 winner |
-| **D2** | **planned, not run; design being handed off** | old D2 plan is historical; entry base/readout/gate not set; no D2 code, launcher, or results exist |
+| **D2** | **v0.1 initial draft recorded; not run** | scale-inherited refinement plan in `03_D2_multiscale_decoupling.md` (G0/G1/G2, D2-A → D2-B, overall-first + far guard); old A/B/C plan archived; no D2 code or results yet |
 | D4 | planned | digital candidate freeze (n ≥ 3 seeds, print-ready artefact, legality audit, cross-model inference) |
 | P0 / P1 / P2 | not started | print-capture calibration; physical verification; conditional decision tree |
 
@@ -53,9 +58,11 @@ tree when a gate fails.
   no longer has an object.
 - The user's direction of 2026-12-28 is **overall effect first, distance-specific adjustment
   later**. The old mid-first D2 gate and the D3 mid-first loop are not current targets.
-- D2 was previously approved and explicitly “not skipped” (user decision 2026-12-13). After the
-  D3 closure, the reorientation, and this design handoff, **whether D2 remains the immediate next
-  stage, what it should contain, and how it is gated are open design questions**.
+- D2 was previously approved and explicitly “not skipped” (user decision 2026-12-13). After D3
+  closure and the overall-first reorientation, the user approved the D2 v0.1 scale-inherited
+  refinement initial draft on 2026-12-28 and asked for stepwise experiments; the old A/B/C plan is
+  archived and the active plan is in
+  [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md).
 - No new D2 design, code, or experiment has been produced since these discussions.
 
 ---
@@ -356,12 +363,14 @@ D3a conclusions:
 
 - D2 has **not been launched**; no D2 result directories, launcher, analysis, or `_unit.npy`
   artifacts under a D2 path exist.
-- [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) still contains the old A/B/C
-  plan and old gate; its status has been amended to mark the plan as historical and point to this
-  brief. Treat that plan as historical, not executable.
-- No D2 anchor has been frozen. Candidate strong boards exist in D3a (e.g. `const/seed2024` r250,
-  `deficit/seed4` r240, `const/seed4` r290, `deficit/seed2024` r170); choosing an anchor is a D2
-  design decision, not settled here.
+- [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now contains the approved
+  **v0.1 scale-inherited refinement initial draft** (anchor `const/seed2024` r250; G0/G1/G2;
+  D2-A → conditional D2-B; overall-first with far guard; exact readback/rollback). The old A/B/C
+  plan is preserved in git history (`git show 882ad84:docs/scale_multiplex/03_D2_multiscale_decoupling.md`)
+  and summarised in §5.1 below; do not execute it.
+- The D2 v0.1 anchor choice is `const/seed2024` r250; `const/seed4` r290 is the planned replication
+  anchor and validation seeds 9–12 are deferred to D4. No D2 implementation or preflight has run
+  yet.
 
 ---
 
@@ -369,7 +378,9 @@ D3a conclusions:
 
 ### 5.1 What the old D2 document says
 
-Source: [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (historical).
+Source: the old A/B/C plan, archived in git history
+(`git show 882ad84:docs/scale_multiplex/03_D2_multiscale_decoupling.md`) and summarised here; the
+active v0.1 plan is in [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md).
 
 - Question: does adding fine levels above the legal envelope recover mid/near **without losing
   far**? Explicitly a “coupling/feasibility device”, not a far-ceiling lever.
@@ -727,7 +738,7 @@ and the failure history above.
 |---|---|
 | [`11_progress_review_20261228.md`](11_progress_review_20261228.md) | current whole-project status after D3 closure; archive paths; overall-first reorientation |
 | [`video_attack_design.md`](video_attack_design.md) | original design hypotheses, fixed settings, stage plan, guardrails; some D2 assumptions are historical |
-| [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | old (unrun) D2 A/B/C plan and gate; historical, not executable as-is |
+| [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | active D2 v0.1 initial implementation draft (scale-inherited refinement); old A/B/C plan archived in git history |
 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | D3a/D3b protocols, results, closure; baseline numbers and objective/schedule conclusions |
 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | D0 envelope/frontier evidence and C1 flags |
 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | D1/D1b base, B1 vs B2, far/mid/near findings |

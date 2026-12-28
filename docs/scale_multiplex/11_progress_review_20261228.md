@@ -178,8 +178,12 @@ then tune distance-specific performance.** Accordingly:
 No new experiments have been launched from this review; this document records the closed D3
 state and the reoriented entry point for the next decision.
 
-**Update (2026-12-28, D2 design handoff).** D2 has not been launched and its old A/B/C plan is
-historical only. The user rejected both the old multiscale mixture direction and the coding
-assistant's subsequent reformulations, and asked for an independent design agent. All D2-related
-background, evidence, user direction, constraints and open questions are collected in
-[`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md).
+**Update (2026-12-28, D2 design handoff and v0.1 plan).** The user rejected both the old multiscale
+mixture direction and the coding assistant's earlier reformulations, and initially asked for an
+independent design agent; the D2 background, evidence, user direction, constraints and open
+questions are collected in [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md).
+After further analysis, the user approved a **D2 v0.1 initial implementation draft**
+(scale-inherited refinement, anchored on `const/seed2024` r250; G0/G1/G2; D2-A → conditional D2-B;
+overall-first with far guard; exact readback and rollback). It is now recorded in
+[`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); the old A/B/C plan is archived
+in git history. D2 has not yet been implemented or launched; next step is preflight, then D2-A.
