@@ -224,6 +224,85 @@ def check_layout(layout: D2GridLayout | None = None, *, atol: float = 1e-10) -> 
     assert np.linalg.matrix_rank(L.C2) == G1_H * G1_W
 
 
+def child_groups(level: str, layout: D2GridLayout | None = None):
+    """Return padded child-index/weight/mask tables for per-parent projection.
+
+    Returns ``(children, weights, mask)`` with shapes ``(P, K)``:
+      * level='g1': P=72, K=4, G1 children per G0 parent, area/20 weights.
+      * level='g2': P=288, K=6, pixels per G1 parent; the last two slots are padding
+        (weight 0, mask False) for the 4-child cells.
+    """
+    L = layout or get_layout()
+    if level == "g1":
+        parent = L.g1_parent.reshape(-1)
+        area = L.g1_area.reshape(-1)
+        n_parent, k = G0_H * G0_W, 4
+        weights_all = area / PARENT_AREA
+    elif level == "g2":
+        parent = L.g2_parent.reshape(-1)
+        counts = L.g2_count.reshape(-1)
+        n_parent, k = G1_H * G1_W, 6
+        weights_all = 1.0 / counts[parent]
+    else:
+        raise ValueError(f"unknown level {level!r}")
+
+    children = np.zeros((n_parent, k), dtype=np.int64)
+    weights = np.zeros((n_parent, k), dtype=np.float64)
+    mask = np.zeros((n_parent, k), dtype=bool)
+    for p in range(n_parent):
+        idx = np.flatnonzero(parent == p)
+        assert len(idx) <= k, (level, p, len(idx))
+        children[p, : len(idx)] = idx
+        weights[p, : len(idx)] = weights_all[idx]
+        mask[p, : len(idx)] = True
+    return children, weights, mask
+
+
+def project_parents_values(
+    x: np.ndarray,
+    target: np.ndarray,
+    weights: np.ndarray,
+    eps: float = 0.5,
+    iters: int = 80,
+) -> np.ndarray:
+    """Euclidean projection of child values onto box AND weighted-mean constraints.
+
+    For each parent, solves
+        min 0.5 ||x - y||^2  s.t.  sum_k w_k x_k = target,  -eps <= x_k <= eps
+    through bisection on the Lagrange multiplier:
+        x_k(lam) = clip(y_k - lam * w_k, -eps, eps),
+        sum_k w_k x_k(lam) = target.
+
+    ``x``/``target`` may have arbitrary leading dims; ``weights`` has shape (P,K) and
+    must sum to 1 over each parent.  Zero weights are padding and do not constrain the
+    matching padded y values.  Returns x_proj with the same shape as x.
+    """
+    y = np.asarray(x, dtype=np.float64)
+    b = np.asarray(target, dtype=np.float64)
+    w = np.asarray(weights, dtype=np.float64)
+    eps = float(eps)
+    assert y.shape[-2:] == w.shape, (y.shape, w.shape)
+    assert y.shape[:-1] == b.shape, (y.shape, b.shape)
+    assert np.allclose(w.sum(axis=-1), 1.0, atol=1e-12), "weights must sum to 1 per parent"
+    positive = w[w > 0]
+    assert positive.size > 0
+    w_min = float(positive.min())
+
+    max_abs = np.max(np.abs(y), axis=-1)
+    L = (max_abs + eps) / w_min + 1.0
+    lo = -L
+    hi = L
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        z = np.clip(y - mid[..., None] * w, -eps, eps)
+        s = np.sum(z * w, axis=-1)
+        above = s > b
+        lo = np.where(above, mid, lo)
+        hi = np.where(above, hi, mid)
+    mid = 0.5 * (lo + hi)
+    return np.clip(y - mid[..., None] * w, -eps, eps)
+
+
 def selftest_arrays() -> Dict[str, float]:
     """Run a deterministic numpy smoke test; return key residuals for logging/tests."""
     L = get_layout()

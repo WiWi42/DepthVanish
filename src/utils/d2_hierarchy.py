@@ -37,6 +37,7 @@ from .d2_grid import (
     G2_W,
     UNIT_H,
     UNIT_W,
+    child_groups,
     get_layout,
 )
 
@@ -93,6 +94,7 @@ class D2HierarchyBoard(DPABoard):
         parent_path: Optional[str] = None,
         anchor_sha256: Optional[str] = None,
         readback_tol: float = 1e-5,
+        tone_bound: float = 0.5,
     ):
         if tuple(unit_size) != (UNIT_H, UNIT_W):
             raise ValueError(f"D2 v0.1 expects unit_size {(UNIT_H, UNIT_W)}, got {unit_size}")
@@ -119,6 +121,7 @@ class D2HierarchyBoard(DPABoard):
         self.device = torch.device(device)
         self.stage = stage
         self.readback_tol = float(readback_tol)
+        self.tone_bound = float(tone_bound)
         self.layout = get_layout()
 
         # Maps as tensors on the selected device.  These are fixed geometry, not parameters.
@@ -135,6 +138,26 @@ class D2HierarchyBoard(DPABoard):
         g2_weights = 1.0 / counts[self.layout.g2_parent.reshape(-1)]
         self._g2_weight = torch.as_tensor(g2_weights, dtype=torch.float32, device=self.device)
 
+        # Per-parent child tables for the exact box + weighted-mean projection used by
+        # clamp_units().  G1 has 4 children per parent; G2 has 4 or 6 pixels (padded to 6).
+        g1_children, g1_child_weights, _ = child_groups("g1", self.layout)
+        g2_children, g2_child_weights, g2_mask = child_groups("g2", self.layout)
+        self._g1_children = torch.as_tensor(
+            g1_children.reshape(-1), dtype=torch.long, device=self.device
+        )
+        self._g1_child_weights = torch.as_tensor(
+            g1_child_weights, dtype=torch.float32, device=self.device
+        )
+        self._g2_children = torch.as_tensor(
+            g2_children.reshape(-1), dtype=torch.long, device=self.device
+        )
+        self._g2_child_weights = torch.as_tensor(
+            g2_child_weights, dtype=torch.float32, device=self.device
+        )
+        self._g2_mask = torch.as_tensor(g2_mask, dtype=torch.bool, device=self.device)
+        self._g2_real_mask_flat = self._g2_mask.reshape(-1)
+        self._g2_real_children = self._g2_children[self._g2_real_mask_flat]
+
         # Anchor + exact G0 parent state.
         self.anchor_path = os.path.abspath(anchor_path)
         self.anchor_sha256 = _sha256_file(self.anchor_path)
@@ -145,7 +168,25 @@ class D2HierarchyBoard(DPABoard):
         anchor_np = load_unit_array(self.anchor_path, expected_hw=(UNIT_H, UNIT_W), label="anchor")
         anchor = torch.as_tensor(anchor_np, dtype=torch.float32, device=self.device)
         self.anchor_unit = anchor
+        self.anchor_min = float(anchor.min().item())
+        self.anchor_max = float(anchor.max().item())
+        if self.anchor_min < -self.tone_bound - self.readback_tol or \
+                self.anchor_max > self.tone_bound + self.readback_tol:
+            raise ValueError(
+                f"anchor lies outside [-{self.tone_bound:g}, {self.tone_bound:g}]: "
+                f"min={self.anchor_min:.6f}, max={self.anchor_max:.6f}. "
+                "D2 v0.1 requires a baseline artifact in the documented unit range; "
+                "check the anchor path/source (do not silently clip an out-of-range anchor)."
+            )
         self.B0 = self._c1(self._c2(anchor)).detach()
+        self.B0_min = float(self.B0.min().item())
+        self.B0_max = float(self.B0.max().item())
+        if self.B0_min < -self.tone_bound - self.readback_tol or \
+                self.B0_max > self.tone_bound + self.readback_tol:
+            raise ValueError(
+                f"G0 parent means outside [-{self.tone_bound:g}, {self.tone_bound:g}]: "
+                f"min={self.B0_min:.6f}, max={self.B0_max:.6f}"
+            )
         recon = self._u2(self._u1(self.B0))
         anchor_err = float(torch.max(torch.abs(anchor - recon)).item())
         if anchor_err > self.readback_tol:
@@ -251,36 +292,73 @@ class D2HierarchyBoard(DPABoard):
         """Only the new detail field is optimizable; the anchor/parent is frozen."""
         return [self.raw]
 
-    def clamp_units(self, eps: float = 0.5):
-        """Clamp the rendered state to [-eps, eps] while preserving exact parent readback.
+    def _project_children(
+        self,
+        x: torch.Tensor,
+        target: torch.Tensor,
+        weights: torch.Tensor,
+        eps: float,
+    ) -> torch.Tensor:
+        """Euclidean projection of (C,P,K) child values onto box + weighted-mean target.
 
-        Alternating projection between the box and the affine parent-mean constraint.  For
-        ordinary D2 states the detail is small and clipping is inactive; the loop is still
-        needed because optimizer steps are unconstrained before this call.  Feasibility is
-        guaranteed whenever each parent mean lies in [-eps, eps] (the constant parent is a
-        feasible point), which preflight checks for the anchor.
+        Vectorised bisection on the Lagrange multiplier, per (channel, parent):
+            x_k(lam) = clip(y_k - lam * w_k, -eps, eps)
+            sum_k w_k x_k(lam) = target
+        Padding slots have w_k=0 and therefore do not affect the constraint.
+        """
+        w = weights.to(dtype=x.dtype, device=x.device).unsqueeze(0)  # (1,P,K)
+        b = target.to(dtype=x.dtype, device=x.device)  # (C,P)
+        positive = w[w > 0]
+        w_min = float(positive.min().item())
+        max_abs = x.abs().amax(dim=-1)  # (C,P)
+        L = (max_abs + eps) / w_min + 1.0
+        lo = -L
+        hi = L
+        for _ in range(80):
+            mid = 0.5 * (lo + hi)
+            z = torch.clamp(x - mid.unsqueeze(-1) * w, -eps, eps)
+            s = (z * w).sum(dim=-1)
+            above = s > b
+            lo = torch.where(above, mid, lo)
+            hi = torch.where(above, hi, mid)
+        mid = 0.5 * (lo + hi)
+        return torch.clamp(x - mid.unsqueeze(-1) * w, -eps, eps)
+
+    def clamp_units(self, eps: float = 0.5):
+        """Project the rendered state into [-eps, eps] with exact parent readback.
+
+        Per parent, solve the Euclidean projection onto the intersection of the tone box
+        and the weighted-mean (G1) / pixel-mean (G2) constraint.  This handles saturated
+        parents correctly (if a parent mean is +/-eps, the only feasible children are all
+        +/-eps), unlike naive clamp+reproject fixed-point iteration.
         """
         eps = float(eps)
         with torch.no_grad():
-            iters = 0
-            for iters in range(1, 51):
-                if self.stage == "g1":
-                    cur = self._b1_g1().detach()
-                    clipped = cur.clamp(-eps, eps)
-                    new = self._u1(self.B0) + self.project_w1(clipped - self._u1(self.B0))
-                else:
-                    cur = self.assemble_unit().detach()
-                    clipped = cur.clamp(-eps, eps)
-                    new = self._u2(self.B1_fixed) + self.project_w2(clipped - self._u2(self.B1_fixed))
-                if float(torch.max(torch.abs(new - cur)).item()) < 1e-7:
-                    break
-            self._clamp_iters = iters
             if self.stage == "g1":
-                new_w = self.project_w1(new - self._u1(self.B0))
-                self.raw.data.copy_(new_w)
+                b1 = self._b1_g1().detach()
+                c = b1.shape[0]
+                flat = b1.reshape(c, -1)
+                x = flat[:, self._g1_children].reshape(c, G0_H * G0_W, 4)
+                proj = self._project_children(
+                    x, self.B0.reshape(c, -1), self._g1_child_weights, eps
+                )
+                new_flat = flat.clone()
+                new_flat[:, self._g1_children] = proj.reshape(c, -1)
+                b1_new = new_flat.reshape(c, G1_H, G1_W)
+                self.raw.data.copy_(self.project_w1(b1_new - self._u1(self.B0)))
             else:
-                new_w = self.project_w2(new - self._u2(self.B1_fixed))
-                self.raw.data.copy_(new_w)
+                b2 = self.assemble_unit().detach()
+                c = b2.shape[0]
+                flat = b2.reshape(c, -1)
+                x = flat[:, self._g2_children].reshape(c, G1_H * G1_W, 6)
+                proj = self._project_children(
+                    x, self.B1_fixed.reshape(c, -1), self._g2_child_weights, eps
+                )
+                new_flat = flat.clone()
+                new_flat[:, self._g2_real_children] = proj.reshape(c, -1)[:, self._g2_real_mask_flat]
+                b2_new = new_flat.reshape(c, G2_H, G2_W)
+                self.raw.data.copy_(self.project_w2(b2_new - self._u2(self.B1_fixed)))
+            self._clamp_iters = 80
 
     # ------------------------------------------------------------------ audit helpers
     def audit(self) -> Dict[str, float]:
@@ -293,6 +371,10 @@ class D2HierarchyBoard(DPABoard):
             c1c2_b2 = self._c1(c2_b2)
             out = {
                 "anchor_recon_err": float(self.anchor_reconstruction_error),
+                "anchor_min": self.anchor_min,
+                "anchor_max": self.anchor_max,
+                "B0_min": self.B0_min,
+                "B0_max": self.B0_max,
                 "C1_B1_minus_B0": float(torch.max(torch.abs(c1_b1 - self.B0)).item()),
                 "C2_B2_minus_B1": float(torch.max(torch.abs(c2_b2 - b1)).item()),
                 "C1C2_B2_minus_B0": float(torch.max(torch.abs(c1c2_b2 - self.B0)).item()),
@@ -311,6 +393,10 @@ class D2HierarchyBoard(DPABoard):
             "stage": self.stage,
             "anchor_path": self.anchor_path,
             "anchor_sha256": self.anchor_sha256,
+            "anchor_min": self.anchor_min,
+            "anchor_max": self.anchor_max,
+            "B0_min": self.B0_min,
+            "B0_max": self.B0_max,
             "parent_path": self.parent_path,
             "g0_shape": [G0_H, G0_W],
             "g1_shape": [G1_H, G1_W],

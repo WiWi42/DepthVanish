@@ -80,6 +80,8 @@ def run(args) -> dict:
 
     # 2. Algebraic audit at zero detail.
     audit0 = board.audit()
+    checks["anchor_bounds"] = [board.anchor_min, board.anchor_max]
+    checks["B0_bounds"] = [board.B0_min, board.B0_max]
     for key in ("C1_B1_minus_B0", "C2_B2_minus_B1", "C1C2_B2_minus_B0"):
         assert audit0[key] <= args.readback_tol, (key, audit0)
     checks["audit_zero"] = audit0
@@ -154,7 +156,17 @@ def main() -> int:
         result = run(args)
     except Exception as exc:  # keep a readable failure artifact for the server log
         print(f"D2 preflight: FAIL: {exc}", file=sys.stderr)
-        traceback.print_exc()
+        tb = traceback.format_exc()
+        print(tb, file=sys.stderr)
+        if args.out:
+            try:
+                out_dir = Path(args.out)
+                out_dir.mkdir(parents=True, exist_ok=True)
+                (out_dir / "preflight_failure.txt").write_text(
+                    f"D2 preflight: FAIL\n{exc}\n\n{tb}\n", encoding="utf-8"
+                )
+            except Exception:
+                pass
         return 1
 
     text = json.dumps(_to_python(result), indent=2, sort_keys=True)

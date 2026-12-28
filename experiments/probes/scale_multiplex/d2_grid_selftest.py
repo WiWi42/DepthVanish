@@ -66,6 +66,20 @@ def main() -> int:
     assert summary["dof_g2_relative_g1"] == 1152
     assert summary["dof_total_beyond_g0"] == 1368
 
+    # Exact per-parent projection: box + weighted-mean constraints, including saturation.
+    ch1, wt1, _ = G.child_groups("g1", layout)
+    b0_sat = np.zeros((1, 8, 9), dtype=np.float64)
+    b0_sat.flat[:5] = [-0.5, 0.5, 0.49, -0.49, 0.0]
+    raw = rng.normal(scale=0.2, size=(1, 16, 18))
+    b1 = G.lift1(b0_sat, layout) + G.project_w1(raw, layout)
+    x = b1.reshape(1, -1)[:, ch1.reshape(-1)].reshape(1, 72, 4)
+    proj = G.project_parents_values(x, b0_sat.reshape(1, -1), wt1, eps=0.5)
+    proj_min, proj_max = float(proj.min()), float(proj.max())
+    mean_err = float(np.max(np.abs((proj * wt1).sum(-1) - b0_sat.reshape(1, -1))))
+    print(f"  projection_min/max: {proj_min:.6f} / {proj_max:.6f}  mean_err: {mean_err:.3e}")
+    if proj_min < -0.5 - 1e-9 or proj_max > 0.5 + 1e-9 or mean_err > 1e-8:
+        raise AssertionError(f"parent projection failed: min={proj_min}, max={proj_max}, mean_err={mean_err}")
+
     print("\nD2 grid self-test: PASS")
     return 0
 

@@ -11,6 +11,14 @@ the local NumPy self-test; the D2 board wrapper, D2 trainer fork, default-off co
 preflight and preflight launcher are written and syntax-checked. Server preflight (anchor fetch,
 torch readback, 2-round strict smoke) and D2-A are **not yet run**; see §7.
 
+**Preflight debugging (2026-12-28).** First server preflight (via
+`launch_d2_preflight.sh`) passed Step 0a grid/readback math, then failed Step 0b at the
+`clamp_units` tone-bound assertion: `unit_min=-0.517797`, `unit_max=0.514971`, with exact
+readback errors 5.96e-8. The alternating clamp/projection was replaced by a per-parent exact
+box + weighted-mean projection (`project_parents_values` / `_project_children`), and an explicit
+anchor/B0 range check + failure-artifact logging were added. Local NumPy projection tests pass;
+the server preflight needs a rerun before any training.
+
 D2 builds on a successful far-effective coarse board `B0`: refine it through nested, deterministic
 coarse-to-fine projections, with fine detail that is invisible (or nearly invisible) at far and
 can produce new attack-relevant behaviour at closer distances. The hierarchy is anchored on `B0`
@@ -346,5 +354,6 @@ reinterpret a failed primary.
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-28 | v0.1 implementation 0b | first server preflight: grid math PASS; clamp tone-bound assertion failed (`unit_min=-0.5178`, `unit_max=0.5150`, readback 5.96e-8). Replaced alternating clamp by exact per-parent box+weighted-mean projection; added anchor/B0 range checks and preflight failure logging | preflight debugging; no plan/gate change; rerun pending |
 | 2026-12-28 | v0.1 implementation 0a | added grid/operator module, D2 board class, D2 trainer fork, default-off config keys, preflight/selftest scripts and launcher; local NumPy selftest PASS | begin Step 0; no plan/gate change |
 | 2026-12-28 | v0.1 | initial draft: G0/G1/G2 hierarchy, D2-A/D2-B staged protocol, overall-first gates, implementation map | user-approved starting point; settings to be refined as experiments run |

@@ -46,13 +46,13 @@ mkdir -p "$OUT"
 # ---------------------------------------------------------------- Step 0a: NumPy math
 log "Step 0a: D2 grid/readback self-test"
 PYTHONPATH="$REPO/src" "$PY" experiments/probes/scale_multiplex/d2_grid_selftest.py \
-  | tee "$OUT/d2_grid_selftest.log"
+  2>&1 | tee "$OUT/d2_grid_selftest.log"
 
 # ---------------------------------------------------------------- Step 0b: anchor/board preflight
 log "Step 0b: D2 anchor/board preflight"
 PYTHONPATH="$REPO/src" "$PY" experiments/probes/scale_multiplex/d2_preflight.py \
   --stage g1 --anchor "$ANCHOR" --out "$OUT" \
-  | tee "$OUT/d2_preflight.log"
+  2>&1 | tee "$OUT/d2_preflight.log"
 
 # ---------------------------------------------------------------- Step 0c: 2-round strict smoke
 if [ "$RUN_SMOKE" = "1" ]; then
