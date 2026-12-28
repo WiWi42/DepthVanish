@@ -1,10 +1,15 @@
 # D2 — Scale-inherited refinement (v0.1 initial draft)
 
 **Status (2026-12-28).** **Initial implementation draft v0.1, approved by the user as the
-starting point for D2; not yet implemented or launched.** The user approved this version with
-the understanding that more specific settings will be updated stepwise as experiments are run.
-Every change from this baseline must be recorded (see §11 and the P2 decision log); do not reword
-gates after seeing results.
+starting point for D2; Step 0a implementation is in place, server preflight and training are not
+yet run.** The user approved this version with the understanding that more specific settings
+will be updated stepwise as experiments are run. Every change from this baseline must be
+recorded (see §11 and the P2 decision log); do not reword gates after seeing results.
+
+**Implementation progress (2026-12-28).** Step 0a math/readback layer is implemented and passed
+the local NumPy self-test; the D2 board wrapper, D2 trainer fork, default-off config keys, torch
+preflight and preflight launcher are written and syntax-checked. Server preflight (anchor fetch,
+torch readback, 2-round strict smoke) and D2-A are **not yet run**; see §7.
 
 D2 builds on a successful far-effective coarse board `B0`: refine it through nested, deterministic
 coarse-to-fine projections, with fine detail that is invisible (or nearly invisible) at far and
@@ -248,16 +253,19 @@ for every checkpoint; adoption beyond mechanism requires replication/validation.
 
 ---
 
-## 7. Implementation map (to build next)
+## 7. Implementation map and current build status
 
 | path | purpose |
 |---|---|
+| `src/utils/d2_grid.py` | pure-NumPy G0/G1/G2 layout + dense C/U operators; self-test and exact DOF audit (216/1152/1368) |
 | `src/utils/d2_hierarchy.py` | `D2HierarchyBoard`: load anchor, build G0/G1/G2 maps, `C1/C2/U1/U2`, zero-mean projection, `assemble_unit()`, readback audit |
 | `src/opt_video_case_d2.py` | D2 fork of the D3 trainer; uses `D2HierarchyBoard`, otherwise same equalization/loss/checkpoint machinery |
 | `src/config/temporal/deeppruner.py` | default-off D2 keys, e.g. `exp.d2_stage=off\|g1\|g2`, `exp.d2_anchor`, `exp.d2_parent`, `exp.d2_anchor_sha256` |
+| `experiments/probes/scale_multiplex/d2_grid_selftest.py` | pure-NumPy grid/readback self-test (local and server) |
 | `experiments/probes/scale_multiplex/d2_preflight.py` | anchor/grid/operator/round-0/gradient/strict-smoke checks |
-| `experiments/probes/scale_multiplex/launch_d2_strict_3gpu.sh` | preflight; D2-A; analysis; conditional D2-B; rollback-safe |
-| `experiments/probes/scale_multiplex/d2_analyze.py` | training-only selection, far guard, overall-first ranking, band profiles, holdout/all-37, readback audit |
+| `experiments/probes/scale_multiplex/launch_d2_preflight.sh` | Step 0 runner: NumPy self-test, torch anchor/board preflight, optional 2-round strict trainer smoke |
+| `experiments/probes/scale_multiplex/launch_d2_strict_3gpu.sh` | **not yet built**: preflight; D2-A; analysis; conditional D2-B; rollback-safe |
+| `experiments/probes/scale_multiplex/d2_analyze.py` | **not yet built**: training-only selection, far guard, overall-first ranking, band profiles, holdout/all-37, readback audit |
 
 Implementation constraints:
 
@@ -272,6 +280,17 @@ Implementation constraints:
   3. `w1=w2=0` reproduces `B0`'s baseline per-frame metrics;
   4. `w1` gradient is finite and non-zero at zero detail;
   5. 2-round strict smoke completes and saves artifacts.
+
+**Current build status (2026-12-28).**
+
+- Implemented: `d2_grid.py`, `d2_hierarchy.py`, `opt_video_case_d2.py`, D2 config keys,
+  `d2_grid_selftest.py`, `d2_preflight.py`, `launch_d2_preflight.sh`.
+- Passed locally (bundled NumPy): `d2_grid_selftest.py` — `C1 U1=I`, `C2 U2=I`, readback errors
+  ~1e-16, DOF 216 / 1152 / 1368.
+- Syntax-checked only (no local torch or anchor): `d2_hierarchy.py`, `opt_video_case_d2.py`,
+  `d2_preflight.py`, launcher.
+- Not yet run: server anchor fetch, torch preflight, 2-round strict smoke, D2-A.
+- Not yet built: D2-A launcher, `d2_analyze.py`; they follow once preflight passes.
 
 ---
 
@@ -327,4 +346,5 @@ reinterpret a failed primary.
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-28 | v0.1 implementation 0a | added grid/operator module, D2 board class, D2 trainer fork, default-off config keys, preflight/selftest scripts and launcher; local NumPy selftest PASS | begin Step 0; no plan/gate change |
 | 2026-12-28 | v0.1 | initial draft: G0/G1/G2 hierarchy, D2-A/D2-B staged protocol, overall-first gates, implementation map | user-approved starting point; settings to be refined as experiments run |

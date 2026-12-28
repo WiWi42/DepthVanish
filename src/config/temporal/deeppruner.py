@@ -41,6 +41,13 @@ exp = dict(
     dist_target_c_far=0.60,
     dist_target_c_mid=0.75,
     dist_target_c_near=1.00,
+    # --- D2 v0.1 options (read ONLY by src/opt_video_case_d2.py; all default OFF) ---
+    # stage: off | g1 | g2.  g1 learns the 16x18 G1 detail on the frozen D3a r250 anchor;
+    # g2 learns the 32x45 G2 detail on top of an accepted g1 _b1.npy artifact.
+    d2_stage='off',
+    d2_anchor='',          # exact D3a r250 _unit.npy (float32, [-0.5, 0.5])
+    d2_parent='',          # accepted g1 _b1.npy; required for d2_stage=g2
+    d2_anchor_sha256='',   # optional expected SHA-256 for the anchor artifact
 )
 
 dataset = dict(
