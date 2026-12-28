@@ -1,10 +1,15 @@
 # Scale-Multiplexed Patch for Stereo Video — design and stage plan
 
-**Status.** Design frozen (Dec 11 2026); stage order updated 2026-12-13: after D1/D1b, **D3 runs
-before D2** (user decision; D2 remains planned after D3). D0/D1/D1b are complete; D3 is the next
-stage (detailed plan frozen); D2/D4 and P0-P2 are planned. This directory is the reference for the
-whole line: one overview document, one document per experimental stage, and no result that was not
-produced by the stage plan.
+**Status (2026-12-28).** Design frozen (Dec 11 2026); stage order updated 2026-12-13: after
+D1/D1b, **D3 runs before D2** (user decision). D0, D1/D1b and D3 are complete; **D3 is closed
+without an adopted objective or schedule** (D3a partial/no clean objective winner; D3b delayed
+cosine mechanically valid but negative/mixed and not adopted). D2/D4 and P0-P2 remain planned.
+Per user direction (2026-12-28), the primary readout is now **whole-pipeline/whole-window overall
+effect first; per-band far/mid/near adjustment later**. See
+[`11_progress_review_20261228.md`](11_progress_review_20261228.md) for the current state, archive
+map and reoriented entry point. This directory is the reference for the whole line: one overview
+document, one document per experimental stage, and no result that was not produced by the stage
+plan.
 
 **Why this directory exists.** The earlier far-range line (`docs/far_range_experiments/`) answered
 "what limits the patch at the far end of a stereo pair". This line answers a different question:
@@ -22,6 +27,11 @@ the execution.
 `archive/repro-oldcode` (`38389e3`) and `archive/strict-determinism` (`12aa8c2`). Main keeps the
 exact B1 old script (`475b9df5`) and the strict-capable D3 fork; see
 [`10_session_handoff_20261224.md`](10_session_handoff_20261224.md) for the resumable state.
+
+## Progress review (2026-12-28)
+
+[`11_progress_review_20261228.md`](11_progress_review_20261228.md) records the closed D3 state,
+the whole-window snapshot, negative results, archive paths and the overall-first reorientation.
 
 ## Stage map
 
@@ -61,8 +71,8 @@ planned afterwards because the user wants the far-optimised pattern refined for 
 |---|---|---|---|
 | D0 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | **completed 2026-12-11** (two reproducible runs; canonical `results/temporal/scale_frontier/20261211-151846`) | H1-envelope **not** supported as written; far effect is low-frequency and lives at the legal leaf scale; D1 candidates fixed (cell 4 board px); C1 high risk if P0 finds `c* >= 5.1 board px` |
 | D1 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | **run complete** (D1 4 arms + D1b 2 arms); **C1 partial pass recorded**: D1 far cov@0.3 0.75-0.81; D1b all-frame N4 k1 far 0.88 / mid 0.60 (new best legal candidate, §10.1); order decision: D3 next | C1: far cov@0.3 >= 0.5 + uniformity floor; @0.5 report-only; worst-frame report-only |
-| D3 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | **D3a strict complete 2026-12-25; partial/no clean winner.** Control reproduced seed2024/seed4; `deficit` only candidate: seed2024 far .813/.209 mid .733 (full-success by absolute gate) but far loss 15/16 frames; seed4 far 1.0/.300 mid .667; stability improved both. `disttarget` negative; `noeq` fails; equalisation ON. **D3b onset-aware delayed cosine protocol/code prepared 2026-12-27** | D3b: delayed cosine on const/deficit × seeds 2024/4, prefix gate then selected metrics; validation seeds 9-12; D2 |
-| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | **approved; scheduled after D3** (user decision 2026-12-13; remains planned) | far preserved (>= 0.95 x envelope-only) and mid or worst-frame +0.1 |
+| D3 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | **D3 closed 2026-12-28.** D3a strict partial/no clean objective winner (`deficit` only mid-first candidate, far tradeoff; `disttarget` negative; `noeq` fails; equalisation ON). D3b delayed cosine mechanically valid (4/4 prefix PASS) but mixed/negative (0/4 full-success, no whole-window gain); only `deficit/seed4` clean positive; delayed schedule not adopted. Mid-first D3 loop closed. **Overall-first reorientation 2026-12-28; next stage D2 entry to be set** | No D3 recipe adopted; D2 remains planned; whole-pipeline overall readout first, distance profiles second; validation seeds 9-12 pending |
+| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | **next planned stage after D3** (user decision 2026-12-13; not skipped). D3 closed without a winner, so the old "D3 winner" entry base must be re-set; 2026-12-28 user direction prioritises whole-pipeline overall effect first and per-band tuning second | Entry base/readout/gate to be fixed from the overall-first progress review; then multiscale A/B/C |
 | D4 | [`05_D4_digital_freeze.md`](05_D4_digital_freeze.md) | planned (after D2, which follows D3) | n >= 3 seeds; print-ready artefact; legality audit |
 | P0 | [`06_P0_print_capture_calibration.md`](06_P0_print_capture_calibration.md) | planned (first physical step, after D4) | measured `r_min`/`K`/`c*`; deployable point on the D1 frontier |
 | P1 | [`07_P1_physical_verification.md`](07_P1_physical_verification.md) | planned (after P0) | digital->physical retention per band |

@@ -1,0 +1,179 @@
+# Progress review — 2026-12-28 (after D3 closure)
+
+This is the whole-project status after closing D3. It supersedes
+`10_session_handoff_20261224.md` for the overall picture; per-stage details remain in the
+stage documents.
+
+## 0. Current position
+
+- **Completed:** D0, D1/D1b, strict-determinism/reproducibility work, D3a and D3b.
+- **D3 is closed** without an adopted objective or schedule. The mid-first objective/schedule
+  loop is stopped.
+- **D3b delayed cosine is not adopted.** It was mechanically valid (4/4 prefix PASS,
+  post-onset change YES) but gave 0/4 full-success and no whole-window coverage gain; only
+  `deficit/seed4` was a clean one-seed positive.
+- **Current descriptive whole-window snapshot (D3a selected checkpoints, dev seeds):**
+  all-37-frame coverage@0.3 **0.811–0.865**, all-window mean suppression **0.399–0.425**.
+  No D3 objective or schedule candidate exceeded the constant-lr controls on the overall
+  readout. The best coverage values are tied at 0.865 (`const/seed2024`, `deficit/seed4`).
+- **D2/D4/P0–P2 remain planned**; D2 is the next stage in the stage map, but its entry base,
+  primary readout and gate must be re-framed after the D3 closure (see §7).
+- **User direction 2026-12-28:** first evaluate the **overall effect the pipeline can get**;
+  adjust distance-specific (far/mid/near) profiles after that. This supersedes mid-first
+  gating for the next stage.
+
+## 1. Goal and fixed setting
+
+One physically printable patch that keeps a stereo video attack effective over a trajectory,
+then get it through print-and-capture. The fixed test case is VKITTI2 scene18 clone (frames
+270–306; far 270–285, mid 286–300, near 301–306), primary victim DeepPruner, board 128×181,
+unit 32×45, leaf 8×9, `area4`, 300 rounds, `init_noise=0.02`.
+
+The workflow is **digital first, physical after**: D0→D1/D1b→D3→D2→D4→P0→P1, with P2 as the
+decision tree when a gate fails. Cross-model transfer is deferred; P0/P1 have not started.
+
+## 2. Stage status
+
+| stage | status | what it established / what is next |
+|---|---|---|
+| D0 | complete 2026-12-11 | Far effect is low-frequency; legal leaf is 8×9 = 4×4 board px; cells above ~5 board px collapse. Print physicality is a representation-time constraint (C1 high risk if P0 finds `c* ≥ 5.1` board px). |
+| D1/D1b | complete | Legal single-scale N4/k1 envelope works for far: B1 all-frame far .88 / mid .60 / near 1.00; selected r210 far .81 / min .204 / mid .733. Mid gap is partly a training-schedule issue, not proved to be a single-scale representation limit. |
+| Reproducibility | complete | Strict deterministic mode + CPU grid_sample gives bitwise-identical 300-round repeats. Strict far success is sparse: 2/14 across the pre-registered seed panels (seed2024, seed4) vs legacy 7/19; no magic seed. Development seeds: 2024, 4; validation seeds 9–12 not run. |
+| D3a | complete 2026-12-25 | Strict control reproduced archived seed2024/4. No clean objective winner: `deficit` only candidate (seed2024 full-success .813/.209, mid .733, but loses far; seed4 far 1.0/.300, mid .667), `disttarget` negative, `noeq` fails, equalisation stays ON. |
+| D3b | complete 2026-12-28 | Onset-aware delayed cosine: 4/4 prefix PASS; `const` delayed not useful under rule; `deficit` delayed passes literally on both seeds only because of a mid-blindness flaw in the usefulness rule; only `deficit/seed4` is a clean one-seed positive. Delayed schedule not adopted. D3 closed. |
+| D2 | **next (not run)** | Multiscale decoupling, still planned and not skipped; entry base/readout must reflect the overall-first reorientation. |
+| D4 | planned | Digital candidate freeze (n≥3 seeds, print-ready artefact, legality audit, cross-model inference). |
+| P0 | planned | Print-capture calibration (`r_min`, `K`, `c*`), first physical step. |
+| P1 | planned | Physical verification (static distances + moving trajectory; D435i). |
+| P2 | decision document | Invoked when a gate fails. |
+
+## 3. What D3 showed
+
+### D3a — objective screen (strict; 4 arms × 2 dev seeds)
+
+Selected checkpoint, all-frame metrics:
+
+| arm | seed | selected | far c03/min | far mean | mid c03 | far range 200–300 | verdict |
+|---|---:|---:|---|---:|---:|---:|---|
+| const | 2024 | r250 | 1.000/.303 | .441 | .667 | .3125 | partial |
+| const | 4 | r290 | .938/.243 | .420 | .667 | .8125 | partial |
+| deficit | 2024 | r170 | .813/.209 | .381 | .733 | .0625 | full-success* |
+| deficit | 4 | r240 | 1.000/.300 | .419 | .667 | .1875 | partial |
+| disttarget | 2024 | r220 | .813/.209 | .364 | .667 | .2500 | partial |
+| disttarget | 4 | r10 | .000/−.016 | −.005 | .000 | .0000 | fail |
+| noeq | 2024 | r10 | .000/−.020 | −.010 | .000 | .0000 | fail |
+| noeq | 4 | r210 | .063/−.015 | .014 | .000 | .0625 | fail |
+
+\* `deficit/seed2024` is full-success only by the absolute thresholds; it loses far relative to
+same-seed const (far min .303→.209, 15/16 far frames lower, hard 270–272 coverage 3/3→0/3).
+Its mid gain is one frame (10/15→11/15, frame 298); held-out mid c03 is .50 for all feasible
+arms. The only consistent benefit is stability (far range shrinks .3125→.0625 and .8125→.1875).
+
+**D3a decision:** partial / no clean objective winner; `deficit` is a mid-first provisional
+candidate; `disttarget` negative; equalisation ON.
+
+### D3b — onset-aware delayed cosine
+
+`lr_schedule=delayed_cosine` holds lr=0.1 through each run's D3a onset (first of two consecutive
+far c03≥.75 checkpoints), then cosine-decays to 0.01 at r300:
+const r140/220 (seed2024/4), deficit r130/150.
+
+| arm | selected r | far c03 | far min | mid c03 | mid mean | far range 200–300 | verdict |
+|---|---:|---|---|---|---:|---:|---|
+| const / 2024 (base→D3b) | 250→180 | 1.000→.938 | .303→.260 | .667→.667 | .321→.355 | .313→.125 | partial→partial |
+| const / 4 | 290→250 | .938→1.000 | .243→.315 | .667→.667 | .292→.318 | .813→.875 | partial→partial |
+| deficit / 2024 | 170→160 | .813→.813 | .209→.219 | .733→.667 | .388→.346 | .063→.000 | full-success→partial |
+| deficit / 4 | 240→180 | 1.000→1.000 | .300→.302 | .667→.667 | .310→.350 | .188→.125 | partial→partial |
+
+Mechanical gate: **4/4 prefix PASS**, post-onset effect change YES (max |Δ| .515/.264/.308/.305).
+Scientific outcome:
+
+- `const/2024`: stability clearly better (far range −60%, mid mean +.034), but far min falls
+  14.5% relative — outside the pre-registered 10% tolerance.
+- `const/4`: selected far improves, but far range gets worse (.813→.875); no mid c03 gain.
+- `deficit/2024`: far range becomes 0, but mid c03 .733→.667, mid mean −.041, full-success→partial.
+- `deficit/4`: the only clean positive — far unchanged, far range −33%, mid mean +.039 — but
+  still only partial (mid c03 .667) and one seed.
+- **0/4 delayed runs are full-success**; delayed schedule never raises mid c03; whole-window
+  37-frame coverage does not improve: .865→.838, .838→.865, .811→.784, .865→.865.
+
+**Handling of the usefulness rule.** The pre-registered rule required far feasibility, ≤10%
+relative far c03/min loss, and either far-range −25% or mid c03 +.03; it omitted a
+"mid must not regress" clause. Literally it passes both `deficit` seeds (because of far-range
+reduction), but `deficit/2024` loses the only full-success and is not a useful result. Record
+this as a rule gap; do not use the literal loophole to adopt delayed cosine.
+
+**D3b decision:** delayed schedule is **not adopted**; D3 is closed with constant lr.
+
+## 4. Whole-window snapshot (descriptive)
+
+The stage primary endpoints were band-based. For the reorientation requested on 2026-12-28,
+the following descriptive whole-window numbers are derived from the selected per-frame rows
+(all 37 frames; not a pre-registered primary endpoint):
+
+| D3a selected candidate | selected r | whole-window c03 | whole mean suppression | far c03 | mid c03 | near c03 |
+|---|---:|---:|---:|---:|---:|---:|
+| `const/seed2024` | 250 | **.865 (32/37)** | .422 | 1.000 | .667 | 1.000 |
+| `const/seed4` | 290 | .838 (31/37) | .399 | .938 | .667 | 1.000 |
+| `deficit/seed2024` | 170 | .811 (30/37) | .425 | .813 | .733 | 1.000 |
+| `deficit/seed4` | 240 | **.865 (32/37)** | .415 | 1.000 | .667 | 1.000 |
+
+Readout:
+
+- Whole-window coverage@0.3 plateaus at 0.865 (32/37) across the available candidates; no D3
+  objective/schedule beats the constant-lr controls on it.
+- The old mid-first rule promoted `deficit/seed2024` (only full-success) even though its
+  whole-window coverage is only .811. Under an overall-first readout, `const/seed2024` and
+  `deficit/seed4` tie at .865; `const` has the higher two-seed whole-window mean
+  (const .852 vs deficit .838). The base choice should therefore be re-evaluated.
+- Even the best candidates have 5–7 of 37 frames below .3 and min suppression .001–.060; a
+  future overall metric should include a worst-frame/mean companion, not coverage alone.
+
+## 5. Closed / negative results (do not repeat)
+
+- Cosine decay from round 1: kills the onset.
+- Coverage-weighted objective (`deficit`): mid mean shifts but no clean cross-seed gain; at
+  seed2024 it costs far; D3b delayed does not fix that.
+- Distance-dependent target: negative (no mid gain; seed4 far fail).
+- Frame equalisation off: fails both seeds; keep equalisation ON.
+- Far-only phase (B2): collapses; all-frame from round 1 is the base.
+- Flat 2× depth criterion: retired (report-only); current far effects are coverage@0.3 with
+  mean suppression ~.4, not a flat 2×.
+- Seed search: no magic seed; strict far reachability sparse; optimization fragility parked.
+
+## 6. Open items and artifacts
+
+- **Not yet run:** independent validation seeds 9–12; D2; D4; P0; P1; cross-model transfer.
+- **Raw data on server:**
+  - `results/temporal/scale_multiplex/D3a_strict/` (9 effect.csv incl. repeat; local copy synced
+    under the same repo path)
+  - `results/temporal/scale_multiplex/D3b_strict/` (4 runs, raw remains on server)
+- **Analysis archives:**
+  - `results/temporal/scale_multiplex/D3_analysis/20261227-143307/`
+  - `results/temporal/scale_multiplex/D3b_analysis/20261228-141121/`
+- **Code:** `src/opt_video_case_video.py` = exact B1 old script; `src/opt_video_case_d3.py` =
+  strict-capable D3 fork with optional `delayed_cosine`; `src/config/temporal/deeppruner.py`
+  has the corresponding default-off keys.
+- **Harnesses:** `launch_d3a_strict_3gpu.sh` + `d3a_control_gate.py`,
+  `launch_d3b_strict_3gpu.sh` + `d3b_analyze.py`.
+- **Optimization fragility (parked):** revisit after the patch scheme is fixed;
+  `09_optimization_fragility_backlog.md`.
+
+## 7. Reorientation and next decision
+
+The user direction of 2026-12-28 is: **first see what overall effect the pipeline can obtain;
+then tune distance-specific performance.** Accordingly:
+
+1. **Close the mid-first D3 loop.** No further D3 objective/schedule screens.
+2. **Define the overall readout before the next stage.** Proposed: whole-window coverage@0.3
+   as primary, whole-window mean suppression + worst-frame companion, with far/mid/near
+   coverage and per-distance profiles as secondary reporting (not gating).
+3. **D2 is still the next stage** (not skipped), but the old "start from the D3 winner" entry
+   rule no longer applies cleanly: no D3 recipe was adopted. Re-rank the base by the overall
+   readout (`const` constant-lr has a slight two-seed edge; `deficit` constant-lr is the old
+   mid-first provisional) and pre-register D2's A/B/C arms once the base is fixed.
+4. Do not start P0/physical until D4; do not present D3a/D3b dev-seed results as graded claims
+   until independent validation seeds 9–12 are run.
+
+No new experiments have been launched from this review; this document records the closed D3
+state and the reoriented entry point for the next decision.

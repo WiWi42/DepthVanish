@@ -1,14 +1,16 @@
 # D3 — Coverage objective, stability, and distance-dependent target (runs BEFORE D2)
 
-**Status.** **D3a strict complete 2026-12-25; analysis `D3_analysis/20261227-143307` reviewed
-2026-12-27.** The strict control reproduced the archived seed2024/seed4 results (r250/r290); no
-objective is a clean winner. `deficit` is the only candidate: it gives seed2024 a marginal
-`full-success` (far .813/.209, mid .733) but loses far on that seed (15/16 far frames lower;
-best-far checkpoint .875 vs const 1.0); on seed4 it holds far at 1.0/.300 and mid .667. Stability
-improves on both seeds (far range .3125 -> .0625 and .8125 -> .1875). `disttarget` is negative;
-`noeq` fails both seeds and equalisation stays ON. D3a is recorded as **partial / no clean
-objective winner**; `deficit` is provisional. Next: **D3b onset-aware delayed cosine**
-(§8.27), then validation seeds 9-12 and D2. D2 is not skipped; history below is kept as-is.
+**Status.** **D3 closed 2026-12-28.** D3a strict (analysis `D3_analysis/20261227-143307`,
+reviewed 2026-12-27) was **partial / no clean objective winner**: the strict control reproduced
+the archived seed2024/seed4 results; `deficit` was the only mid-first candidate (seed2024
+full-success .813/.209, mid .733, but far loss; seed4 far 1.0/.300, mid .667); `disttarget`
+negative; `noeq` fails; equalisation stays ON. D3b onset-aware delayed cosine (analysis
+`D3b_analysis/20261228-141121`) was mechanically valid (4/4 prefix PASS, post-onset change YES)
+but **negative/mixed**: 0/4 full-success, no whole-window coverage gain, only `deficit/seed4`
+clean positive; delayed schedule **not adopted**. The mid-first D3 loop is closed. Per user
+direction (2026-12-28), the next phase evaluates **whole-pipeline/whole-window overall effect
+first, then distance-specific profiles**; see `11_progress_review_20261228.md`. D2 is not
+skipped. History below is kept as-is.
 
 **Depends on.** D1/D1b: the all-frame legal-envelope base B1 (`d1b_allframe`: N=4, leaf 8x9,
 `period_k=1`, all-frame from round 1; final far cov@0.3 0.88, far mean 0.413, mid cov 0.60,
@@ -1033,6 +1035,53 @@ nohup bash experiments/probes/scale_multiplex/launch_d3b_strict_3gpu.sh 2 4 5 7 
   --d3a-dir results/temporal/scale_multiplex/D3a_strict \
   --d3b-dir results/temporal/scale_multiplex/D3b_strict
 ```
+
+### 8.28 D3b results (2026-12-28): mechanically valid, negative/mixed; delayed schedule not adopted
+
+`D3b_strict` completed 4 runs (const/deficit × seed2024/4); analysis
+`D3b_analysis/20261228-141121`. All four prefix gates PASS (effect identical to the same-seed
+D3a baseline through `lr_decay_start`) and post-onset change is YES (max |effect delta|
+.515/.264/.308/.305), so the delayed-cosine implementation is active and aligned.
+
+Selected checkpoint, all frames; cells are baseline -> delayed:
+
+| arm | selected r | far c03 | far min | mid c03 | mid mean | far range 200-300 | verdict |
+|---|---:|---|---|---|---:|---:|---|
+| const / seed2024 | 250 -> 180 | 1.000 -> .938 | .303 -> .260 | .667 -> .667 | .321 -> .355 | .313 -> .125 | partial -> partial |
+| const / seed4 | 290 -> 250 | .938 -> 1.000 | .243 -> .315 | .667 -> .667 | .292 -> .318 | .813 -> .875 | partial -> partial |
+| deficit / seed2024 | 170 -> 160 | .813 -> .813 | .209 -> .219 | .733 -> .667 | .388 -> .346 | .063 -> .000 | full-success -> partial |
+| deficit / seed4 | 240 -> 180 | 1.000 -> 1.000 | .300 -> .302 | .667 -> .667 | .310 -> .350 | .188 -> .125 | partial -> partial |
+
+- `const/2024`: far range -60% and mid mean +.034, but far min falls 14.5% relative, outside the
+  pre-registered 10% tolerance -> not useful.
+- `const/4`: selected far improves, but far range gets worse (.813 -> .875); no range/mid gain ->
+  not useful.
+- `deficit/2024`: far range becomes 0, but mid c03 .733 -> .667, mid mean .388 -> .346 and
+  full-success -> partial. The usefulness rule omitted a "mid must not regress" clause; the
+  literal rule passes it only through that gap. Flag as a rule defect and do not adopt it.
+- `deficit/4`: the only clean pass - far unchanged, far range -33%, mid mean +.039 - but still
+  partial and one seed only.
+- **0/4 delayed runs are full-success**; delayed cosine never raises mid c03; whole-window
+  37-frame coverage does not improve: baseline -> delayed is .865 -> .838, .838 -> .865,
+  .811 -> .784, .865 -> .865.
+
+**Decision:** delayed cosine is not adopted; D3b is a negative/mixed schedule result and D3 is
+closed with constant lr. The literal rule would accept both `deficit` seeds; that loophole is
+recorded in the P2 decision log rather than used to choose a candidate that drops a full-success
+seed.
+
+### 8.29 D3 closure, archive and reorientation (2026-12-28)
+
+D3 is **closed**: no D3a objective and no D3b schedule is adopted. The old mid-first D3a
+`deficit` candidate is not automatically the next base; under the user's overall-first
+direction the candidates are re-ranked on descriptive whole-window coverage in
+`11_progress_review_20261228.md` (`const/seed2024` and `deficit/seed4` tie at .865; const has the
+higher two-seed mean, .852 vs .838). No further D3 objective/schedule screen is planned.
+
+Archive: D3a analysis `D3_analysis/20261227-143307/`; D3b analysis
+`D3b_analysis/20261228-141121/`; local D3a raw `effect.csv` under `D3a_strict/`; D3b raw under
+the server path `D3b_strict/`. The overall progress, open items, asset map and the reoriented
+entry conditions for D2/D4/P0-P2 are in `11_progress_review_20261228.md`.
 
 ## 9. Notes and risks
 
