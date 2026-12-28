@@ -5,7 +5,8 @@ D1/D1b, **D3 runs before D2** (user decision). D0, D1/D1b and D3 are complete; *
 without an adopted objective or schedule** (D3a partial/no clean objective winner; D3b delayed
 cosine mechanically valid but negative/mixed and not adopted). D2/D4 and P0-P2 remain planned.
 Per user direction (2026-12-28), the primary readout is now **whole-pipeline/whole-window overall
-effect first; per-band far/mid/near adjustment later**. See
+effect first; per-band far/mid/near adjustment later**. D2 design is pending and has been handed
+off; see [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md). See
 [`11_progress_review_20261228.md`](11_progress_review_20261228.md) for the current state, archive
 map and reoriented entry point. This directory is the reference for the whole line: one overview
 document, one document per experimental stage, and no result that was not produced by the stage
@@ -33,13 +34,22 @@ exact B1 old script (`475b9df5`) and the strict-capable D3 fork; see
 [`11_progress_review_20261228.md`](11_progress_review_20261228.md) records the closed D3 state,
 the whole-window snapshot, negative results, archive paths and the overall-first reorientation.
 
+## D2 design handoff (2026-12-28)
+
+[`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) is the background brief for
+the independent D2 design: project setting, completed evidence, the user's own direction, the
+prior failed weighted-multiscale experiments, technical tensions, code/asset state, and the
+questions the design must answer. D2 has not been launched and no new D2 design is approved;
+the old A/B/C plan in [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) is
+historical only.
+
 ## Stage map
 
 ```
 D0  envelope / frontier pre-analysis        (render-only; no training)
  └─ D1  legal-envelope decisive retraining  (C1 partial pass; D1b all-frame is the base)
      ├─ pass/partial ── D3  coverage objective / stability / distance target
-     │                   └─ D2  multiscale decoupling (refine the far pattern for mid/near)
+     │                   └─ D2  representation / fine-grained refinement (design pending; old multiscale plan historical)
      │                       └─ D4  digital candidate freeze (n>=3 seeds, print-ready artefact)
      │                           └─ P0  print-capture calibration
      │                               └─ P1  physical verification
@@ -72,7 +82,7 @@ planned afterwards because the user wants the far-optimised pattern refined for 
 | D0 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | **completed 2026-12-11** (two reproducible runs; canonical `results/temporal/scale_frontier/20261211-151846`) | H1-envelope **not** supported as written; far effect is low-frequency and lives at the legal leaf scale; D1 candidates fixed (cell 4 board px); C1 high risk if P0 finds `c* >= 5.1 board px` |
 | D1 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | **run complete** (D1 4 arms + D1b 2 arms); **C1 partial pass recorded**: D1 far cov@0.3 0.75-0.81; D1b all-frame N4 k1 far 0.88 / mid 0.60 (new best legal candidate, §10.1); order decision: D3 next | C1: far cov@0.3 >= 0.5 + uniformity floor; @0.5 report-only; worst-frame report-only |
 | D3 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | **D3 closed 2026-12-28.** D3a strict partial/no clean objective winner (`deficit` only mid-first candidate, far tradeoff; `disttarget` negative; `noeq` fails; equalisation ON). D3b delayed cosine mechanically valid (4/4 prefix PASS) but mixed/negative (0/4 full-success, no whole-window gain); only `deficit/seed4` clean positive; delayed schedule not adopted. Mid-first D3 loop closed. **Overall-first reorientation 2026-12-28; next stage D2 entry to be set** | No D3 recipe adopted; D2 remains planned; whole-pipeline overall readout first, distance profiles second; validation seeds 9-12 pending |
-| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | **next planned stage after D3** (user decision 2026-12-13; not skipped). D3 closed without a winner, so the old "D3 winner" entry base must be re-set; 2026-12-28 user direction prioritises whole-pipeline overall effect first and per-band tuning second | Entry base/readout/gate to be fixed from the overall-first progress review; then multiscale A/B/C |
+| D2 | [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) (background); old plan [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (historical) | **design pending; not launched.** D3 closed without a winner; the old "D3 winner" entry base, old mid-first gate and old A/B/C multiscale plan are not executable; the user requested an independent design agent and a separate background brief | Design pending: D2 goal, anchor/base, representation, readout and gate to be proposed by the design agent and approved by the user before coding |
 | D4 | [`05_D4_digital_freeze.md`](05_D4_digital_freeze.md) | planned (after D2, which follows D3) | n >= 3 seeds; print-ready artefact; legality audit |
 | P0 | [`06_P0_print_capture_calibration.md`](06_P0_print_capture_calibration.md) | planned (first physical step, after D4) | measured `r_min`/`K`/`c*`; deployable point on the D1 frontier |
 | P1 | [`07_P1_physical_verification.md`](07_P1_physical_verification.md) | planned (after P0) | digital->physical retention per band |

@@ -177,3 +177,9 @@ then tune distance-specific performance.** Accordingly:
 
 No new experiments have been launched from this review; this document records the closed D3
 state and the reoriented entry point for the next decision.
+
+**Update (2026-12-28, D2 design handoff).** D2 has not been launched and its old A/B/C plan is
+historical only. The user rejected both the old multiscale mixture direction and the coding
+assistant's subsequent reformulations, and asked for an independent design agent. All D2-related
+background, evidence, user direction, constraints and open questions are collected in
+[`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md).

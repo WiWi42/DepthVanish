@@ -1,16 +1,14 @@
-# D2 — Multiscale decoupling (approved; runs AFTER D3)
+# D2 — Multiscale decoupling (historical plan; design handed off 2026-12-28)
 
-**Status.** **Approved; scheduled after D3 (user decision 2026-12-13).** D2 is not skipped: D1b
-showed the far band can be carried by a legal single-scale envelope, and the user's premise is that
-a good far pattern should be refinable for the mid/near bands. D3 runs first to hand D2 the
-strongest, most stable envelope/objective; D2 then adds fine levels above it.
-
-**Entry note (2026-12-28).** D3 is closed without an adopted objective or schedule (D3a partial,
-D3b delayed cosine not adopted; see `04_D3_trajectory_objective.md` §8.28-8.29 and
-`11_progress_review_20261228.md`). D2 remains planned and is the next stage, but its old
-"D3 winner" entry base, primary readout and gate must be re-set with the user's overall-first
-direction: assess the whole-pipeline/whole-window effect first, then per-band distance profiles.
-The A/B/C design below is retained; do not launch it until the base/readout amendment is recorded.
+**Status (2026-12-28).** **Historical; not executable as written; D2 not launched.** D2 was
+approved as a stage after D3 (user decision 2026-12-13). After D3 closed without an adopted
+objective or schedule, the user's overall-first reorientation invalidated the old mid-first gate,
+and the user rejected both the old multiscale A/B/C route and the coding assistant's subsequent
+reformulations. **No new D2 design, anchor/base, readout, or gate is approved yet.** The user
+asked for all D2-related context to be exported to an independent design agent; see
+[`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) for the background, user
+direction, evidence, failed-multiscale history, constraints and open questions. The text below is
+retained only as the record of the old plan; do not launch it without a new approved design.
 
 **Depends on.** D1/D1b envelope (B1 all-frame N=4, k=1) + D3 winner (objective, schedule,
 checkpoint-selection rule).
