@@ -23,6 +23,9 @@ enforces this gate.
 - **Frames.** 270–306 (37 frames); far 270–285, mid 286–300, near 301–306. Training = the 29
   non-holdout frames; holdout = 277–280, 291–294 (report-only). Failing training mid frames are
   297, 298, 300; holdout failures 293, 294 are not used for selection.
+- **Holdout config form.** As in the D2 trainer, `deploy.holdout_frames` stores two
+  `(first, last)` blocks, `(277, 280, 291, 294)`, which the runner expands to the 8 holdout
+  frames above; this is a config-format detail, not an extra holdout set.
 - **Forward setup.** Same actual D2/Deployment evaluator and area-sampling renderer as the D2
   pilot (`area_samples=4`, strict deterministic, `DPA_STRICT_GRID_SAMPLE_CPU=1`).
 - **No training.** Both steps are forward-only; no optimizer, no D2 trainer.

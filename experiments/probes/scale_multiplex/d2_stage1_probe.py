@@ -83,6 +83,9 @@ GRAFT_SCALES = (0.25, 0.50, 1.00)
 RANDOM_CONTROL_SEED = B.RANDOM_CONTROL_SEED
 BRIDGE_MIN_MID_C03 = 0.80
 BRIDGE_MIN_DETAIL_GAIN = 0.20
+# D2 config stores holdout_frames as two (first,last) blocks, i.e. the flat tuple
+# (277, 280, 291, 294); the expanded holdout set is HOLDOUT_FRAMES (8 frames).
+HOLDOUT_BLOCKS = (277, 280, 291, 294)
 
 # --------------------------------------------------------------------------- parity expectations
 # Values from the same-run D2 smoke/preflight and the D0 canonical report.  Step 0 must pass
@@ -522,7 +525,12 @@ def main() -> int:
     assert tuple(cfg.patch.unit_size) == TARGET_UNIT_HW, tuple(cfg.patch.unit_size)
     assert int(cfg.deploy.area_samples) == args.area_samples, cfg.deploy.area_samples
     assert tuple(cfg.deploy.train_frames) == (270, 306), tuple(cfg.deploy.train_frames)
-    assert tuple(cfg.deploy.holdout_frames) == HOLDOUT_FRAMES, tuple(cfg.deploy.holdout_frames)
+    assert tuple(cfg.deploy.holdout_frames) == HOLDOUT_BLOCKS, tuple(cfg.deploy.holdout_frames)
+    assert tuple(
+        f for a, b in ((HOLDOUT_BLOCKS[0], HOLDOUT_BLOCKS[1]),
+                       (HOLDOUT_BLOCKS[2], HOLDOUT_BLOCKS[3]))
+        for f in range(a, b + 1)
+    ) == HOLDOUT_FRAMES
     assert tuple(cfg.deploy.set_cuts) == (285, 300), tuple(cfg.deploy.set_cuts)
 
     configure_strict_determinism()
@@ -613,6 +621,7 @@ def main() -> int:
         f"z_ref={z_ref:.4f} m",
         f"frames=[{frames[0]},{frames[-1]}] n={len(frames)}",
         f"area_samples={args.area_samples}",
+        f"holdout_blocks={list(HOLDOUT_BLOCKS)}",
         f"holdout_frames={list(HOLDOUT_FRAMES)}",
         f"failing_mid_train={list(FAILING_MID_TRAIN)}",
         f"far_guard={FAR_GUARD}",
@@ -682,6 +691,7 @@ def main() -> int:
         frames=[int(frames[0]), int(frames[-1])],
         n_frames=len(frames),
         area_samples=args.area_samples,
+        holdout_blocks=list(HOLDOUT_BLOCKS),
         holdout_frames=list(HOLDOUT_FRAMES),
         failing_mid_train=list(FAILING_MID_TRAIN),
         far_guard=FAR_GUARD,
