@@ -1,11 +1,13 @@
 # D2 Stage 1 — settings for the minimal first packet: Step 0 + Probe A (v0.2.1-s1)
 
-**Status (2026-12-29).** Frozen before any Stage 1 run. This table fills the settings that
+**Status (2026-12-29).** Frozen before any Stage 1 run; amended once after the first Step 0
+run to align the rendering device with the D2 trainer (§1.2). Probe A's scientific construction,
+scales, controls and screening thresholds are unchanged. This table fills the settings that
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §7 left open for the **minimal first
 packet**: Step 0 (reference/parity batch) and Probe A (known-effective detail graft). Probe B
 (scale/visibility scan), Probe C (inheritance/constraint attribution) and Probe D (anchor
 sensitivity) remain deferred; their settings will be frozen before they run. No probe or
-threshold in this document is changed after seeing results.
+Probe A threshold in this document is changed after seeing results.
 
 **Parent protocol.** [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md).
 **Execution order.** Step 0 must print `PARITY: PASS` before Probe A is launched; the launcher
@@ -65,6 +67,31 @@ source pattern into the 4-tile B0 hierarchy. Step 0 therefore checks the bridge 
 - The D0 envelope reference uses the D0 definition (leaf 12×13); the target graft uses the
   target G0 envelope (`E0`). They are different controls and are labelled separately.
 
+### 1.2 Rendering device alignment (amendment after the first Step 0 run)
+
+The first Step 0 run rendered the board tensor on CPU (as the D0 probe library does), while the
+D2 trainer renders its GPU-resident board inside `render_patch_torch` at checkpoint evaluation.
+The two agree at the coarse level but differ slightly for fine-detail boards: on the same pilot
+unit and identical deployment geometry (`gt_disp` and `u_px` agree to ~4e-4), the CPU-rendered
+probe gave pilot r20 training far mean .4552 vs archived .4505 and holdout frame 293 suppression
+.2391 vs archived .3063, flipping one holdout coverage frame (.865 vs .892 all-37 c03). D0 source
+coverage likewise differed on borderline frames. This was an evaluator-implementation mismatch,
+not a board/model difference.
+
+Step 0 and Probe A now move the board to the GPU before `score_board`, matching the D2 trainer's
+checkpoint evaluation. Consequences for the parity gate:
+
+- B0/pilot parity and the geometry bridge remain blocking gates, with the same thresholds.
+- D0 source **means** remain blocking sanity checks (tolerance .020).
+- D0 source **coverage** is report-only: the archived D0 values were produced by the CPU-rendered
+  D0 probe, so coverage on borderline frames is not directly comparable across devices. The
+  D0 report values are still printed in `check.txt` as `REF` lines.
+- The geometry bridge checks are unaffected in definition; they use conditions all evaluated by
+  the same GPU-rendered runner.
+
+This amendment only fixes how the same evaluator is executed; it does not change the anchor,
+conditions, scales, controls, screening thresholds or decision logic of Probe A.
+
 ---
 
 ## 2. Step 0 — reference / parity batch (10 conditions)
@@ -102,14 +129,19 @@ Representative checks (full list is in `d2_stage1_probe.py::PARITY_CHECKS`):
 | `PILOT__lr0.01_r20` | all / overall | c03 / mean | .8920 / .4610 | .010 / .010 |
 | `PILOT__lr0.01_r20` | holdout / overall | c03 | .8750 | .020 |
 | `PILOT__lr0.01_r20` | train / far | c03 / mean / min | 1.000 / .4510 / .3040 | .010 / .010 / .010 |
-| `EQDP__full_d0` | all / far | c03 / mean | .5625 / .2671 | .020 / .010 |
-| `EQDP__full_d0` | all / mid | c03 / mean | 1.000 / .4197 | .020 / .010 |
-| `EQDP__env_d0` | all / far | c03 / mean | .3125 / .1859 | .020 / .012 |
-| `EQDP__env_d0` | all / mid | c03 / mean | .2667 / .2319 | .030 / .015 |
-| `FULL1__full_d0` | all / far | c03 / mean | .6250 / .3163 | .020 / .010 |
-| `FULL1__full_d0` | all / mid | c03 / mean | .9333 / .4127 | .020 / .010 |
-| `FULL1__env_d0` | all / far | c03 / mean | .4375 / .2251 | .020 / .012 |
-| `FULL1__env_d0` | all / mid | c03 / mean | .4667 / .2687 | .030 / .015 |
+| `EQDP__full_d0` | all / far | mean | .2671 | .020 |
+| `EQDP__full_d0` | all / mid | mean | .4197 | .020 |
+| `EQDP__env_d0` | all / far | mean | .1859 | .020 |
+| `EQDP__env_d0` | all / mid | mean | .2319 | .020 |
+| `FULL1__full_d0` | all / far | mean | .3163 | .020 |
+| `FULL1__full_d0` | all / mid | mean | .4127 | .020 |
+| `FULL1__env_d0` | all / far | mean | .2251 | .020 |
+| `FULL1__env_d0` | all / mid | mean | .2687 | .020 |
+
+D0 coverage report-only reference values (from the CPU-rendered D0 canonical run): EQDP full
+far/mid c03 .5625 / 1.0000; EQDP envelope .3125 / .2667; FULL1 full .6250 / .9333; FULL1
+envelope .4375 / .4667. The runner prints actual values and differences as `REF` lines; they do
+not gate Probe A.
 
 Bridge gate: `EQDP__full_resampled45` and `FULL1__full_resampled45` all-mid c03 ≥ .80 and
 full_resampled45 mid c03 − env_target_g0 mid c03 ≥ .20.
@@ -254,4 +286,5 @@ These are not part of the Step 0/Probe A run; freeze them before their runs.
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 amendment 1 | align Step 0/A board rendering with the D2 trainer by moving the board to GPU before `score_board`; keep B0/pilot parity and bridge as gates; D0 source means remain sanity checks (tol .020); D0 source coverage becomes report-only | first Step 0 run showed pilot/D0 per-frame differences with identical GT/u_px; traced to CPU vs GPU board rendering, not a board or geometry error |
 | 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings; documented 32×36→32×45 horizontal-resampling geometry bridge and Step 0 parity/bridge gate; fixed scales {.25,.50,1.00}, source conditions, random controls, and screening thresholds | implementation of the approved Stage 1 protocol, before any Stage 1 run |

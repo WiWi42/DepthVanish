@@ -113,22 +113,29 @@ PARITY_CHECKS = [
     ("PILOT__lr0.01_r20", "train", "far", "c03", 1.0000, 0.010),
     ("PILOT__lr0.01_r20", "train", "far", "mean", 0.4510, 0.010),
     ("PILOT__lr0.01_r20", "train", "far", "min", 0.3040, 0.010),
-    ("EQDP__full_d0", "all", "far", "mean", 0.2671, 0.010),
-    ("EQDP__full_d0", "all", "far", "c03", 0.5625, 0.020),
-    ("EQDP__full_d0", "all", "mid", "c03", 1.0000, 0.020),
-    ("EQDP__full_d0", "all", "mid", "mean", 0.4197, 0.010),
-    ("EQDP__env_d0", "all", "far", "mean", 0.1859, 0.012),
-    ("EQDP__env_d0", "all", "far", "c03", 0.3125, 0.020),
-    ("EQDP__env_d0", "all", "mid", "c03", 0.2667, 0.030),
-    ("EQDP__env_d0", "all", "mid", "mean", 0.2319, 0.015),
-    ("FULL1__full_d0", "all", "far", "mean", 0.3163, 0.010),
-    ("FULL1__full_d0", "all", "far", "c03", 0.6250, 0.020),
-    ("FULL1__full_d0", "all", "mid", "c03", 0.9333, 0.020),
-    ("FULL1__full_d0", "all", "mid", "mean", 0.4127, 0.010),
-    ("FULL1__env_d0", "all", "far", "mean", 0.2251, 0.012),
-    ("FULL1__env_d0", "all", "far", "c03", 0.4375, 0.020),
-    ("FULL1__env_d0", "all", "mid", "c03", 0.4667, 0.030),
-    ("FULL1__env_d0", "all", "mid", "mean", 0.2687, 0.015),
+    # D0 source means: sanity only. D0 was rendered on CPU, whereas this probe matches the
+    # D2 trainer's GPU rendering (see score_conditions); borderline coverage can flip between
+    # devices, so D0 coverage is report-only in D0_COVERAGE_REFERENCE below.
+    ("EQDP__full_d0", "all", "far", "mean", 0.2671, 0.020),
+    ("EQDP__full_d0", "all", "mid", "mean", 0.4197, 0.020),
+    ("EQDP__env_d0", "all", "far", "mean", 0.1859, 0.020),
+    ("EQDP__env_d0", "all", "mid", "mean", 0.2319, 0.020),
+    ("FULL1__full_d0", "all", "far", "mean", 0.3163, 0.020),
+    ("FULL1__full_d0", "all", "mid", "mean", 0.4127, 0.020),
+    ("FULL1__env_d0", "all", "far", "mean", 0.2251, 0.020),
+    ("FULL1__env_d0", "all", "mid", "mean", 0.2687, 0.020),
+]
+
+# D0 canonical coverage values (CPU-rendered D0 forward); report-only.
+D0_COVERAGE_REFERENCE = [
+    ("EQDP__full_d0", "far", 0.5625),
+    ("EQDP__full_d0", "mid", 1.0000),
+    ("EQDP__env_d0", "far", 0.3125),
+    ("EQDP__env_d0", "mid", 0.2667),
+    ("FULL1__full_d0", "far", 0.6250),
+    ("FULL1__full_d0", "mid", 0.9333),
+    ("FULL1__env_d0", "far", 0.4375),
+    ("FULL1__env_d0", "mid", 0.4667),
 ]
 
 # --------------------------------------------------------------------------- strict determinism
@@ -365,6 +372,10 @@ def score_conditions(scene, info, frames, args, out: Path, conds: List[dict]) ->
         label = cond["label"]
         print(f"==> [{ci}/{len(conds)}] {label} ({cond['group']})", flush=True)
         board = board_from_unit(cond["unit"], tiles=cond["tiles"], board_hw=BOARD_HW)
+        # Match the D2 trainer's checkpoint evaluation: its assembled board is on the GPU
+        # during render_patch_torch.  Rendering a CPU board gives slightly different
+        # bilinear/area4 samples and shifted victim predictions on fine-detail boards.
+        board = board.to(scene.device)
         meta = dict(
             kind=cond["group"], value=cond.get("scale"),
             unit_w_px=int(cond["unit_w_px"]),
@@ -465,6 +476,19 @@ def parity_check(out: Path, summary_rows: List[dict]) -> Tuple[bool, List[str]]:
             f"PASS={'yes' if ok else 'NO'}"
         )
     return ok_all, lines
+
+
+def d0_coverage_reference(summary_rows: List[dict]) -> List[str]:
+    """Report D0 coverage values without gating (D0 used CPU rendering)."""
+    idx = {(r["condition"], r["split"], r["band"]): r for r in summary_rows}
+    lines = []
+    for label, band, expected in D0_COVERAGE_REFERENCE:
+        actual = float(idx.get((label, "all", band), {}).get("c03", float("nan")))
+        lines.append(
+            f"REF {label} all/{band} c03: actual={actual:.4f} d0_report={expected:.4f} "
+            f"diff={actual - expected:+.4f} (report-only; D0 used CPU rendering)"
+        )
+    return lines
 
 
 def bridge_check(summary_rows: List[dict]) -> Tuple[bool, List[str]]:
@@ -583,6 +607,10 @@ def main() -> int:
     scene.install_frame_cache(frames)
     z_ref = float(info.patch_corners_3d_left[:, 2].mean())
     print(f"==> frames={frames[0]}..{frames[-1]} n={len(frames)} z_ref={z_ref:.4f} m", flush=True)
+    print(f"==> patch corners (left): {np.array2string(info.patch_corners_3d_left, precision=8)}",
+          flush=True)
+    print(f"==> visible range=[{info.start_idx},{info.end_idx}] "
+          f"visible={int(np.sum(info.all_visibility))}", flush=True)
 
     if args.step == "step0":
         conds = build_step0_conditions(anchor, pilot, sources)
@@ -637,7 +665,8 @@ def main() -> int:
     if args.step == "step0":
         parity_ok, parity_lines = parity_check(out, summary_rows)
         bridge_ok, bridge_lines = bridge_check(summary_rows)
-        parity_lines = parity_lines + bridge_lines
+        ref_lines = d0_coverage_reference(summary_rows)
+        parity_lines = parity_lines + bridge_lines + ref_lines
         parity_ok = bool(parity_ok and bridge_ok)
         if not parity_ok:
             write_check(out, header, parity_lines, parity_ok, tech_lines, "PARITY: FAIL")

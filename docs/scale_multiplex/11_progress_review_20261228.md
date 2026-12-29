@@ -214,3 +214,10 @@ Implementation found D0 sources use 32×36 units (N=5) while B0 uses 32×45 (N=4
 bilinear 32×36→32×45 bridge is recorded and gated by Step 0 parity/bridge checks. Forward-only
 boards/analysis/runner/launcher are implemented and local NumPy self-tests pass; no Stage 1
 server run has completed. Next: run Step 0, require `PARITY: PASS`, then Probe A.
+
+**Update (2026-12-29, first Step 0 run / rendering alignment).** The first Step 0 server run
+completed all 10 reference boards: B0 parity and both geometry bridges passed; pilot/D0 coverage
+parity failed while GT/`u_px` matched the archive. The cause was CPU vs GPU board rendering in
+the probe vs the D2 trainer. The runner now moves boards to GPU before scoring; D0 archived
+coverage is report-only (D0 was CPU-rendered), B0/pilot parity + D0 means + bridge remain gates;
+Probe A conditions/thresholds unchanged. Step 0 rerun pending; Probe A not yet run.

@@ -10,8 +10,10 @@ mid-level reorganization into three stages; this document records that structure
 design was approved on 2026-12-29 and is recorded in the dedicated protocol
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). The Step 0 + Probe A minimal-first-packet
 settings are frozen in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), and the
-forward-only runner/launcher are implemented; no Stage 1 server run has completed yet. Probe
-B/C/D settings and Stage 2/3 settings remain to be discussed and frozen.**
+forward-only runner/launcher are implemented. The first Step 0 server run completed (10 boards)
+but parity failed because the probe rendered boards on CPU while the D2 trainer renders them on
+GPU; the runner is now aligned to GPU rendering and a Step 0 rerun is pending. Probe A has not
+run yet. Probe B/C/D settings and Stage 2/3 settings remain to be discussed and frozen.**
 
 ---
 
@@ -101,7 +103,10 @@ dedicated protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). The
 (reference/parity) + Probe A (known-effective graft) settings are frozen in
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), including the D0 32×36 → target 32×45
 geometry bridge. The forward-only runner and launcher are implemented; no Stage 1 server run
-has completed yet. Probe B/C/D settings remain to be frozen before those probes run.
+had completed before the first Step 0 run. That run evaluated all 10 Step 0 boards and exposed a
+CPU-vs-GPU board-rendering mismatch (identical GT/`u_px`, shifted fine-detail predictions);
+the runner now renders boards on GPU to match D2, and a Step 0 rerun is pending. Probe A has not
+run; Probe B/C/D settings remain to be frozen before those probes run.
 
 **Implementation (2026-12-29).** New forward-only code:
 `src/utils/d2_stage1_boards.py` (resampling, target G0/G1/G2 decomposition, exact inherited
@@ -109,6 +114,15 @@ graft), `src/utils/d2_stage1_analysis.py` (summary/screen rules), and
 `experiments/probes/scale_multiplex/d2_stage1_probe.py` + `launch_d2_stage1.sh` (Step 0 and
 Probe A, with a Step 0 `PARITY: PASS` gate before Probe A). Local pure-NumPy self-tests pass.
 The first server step is `STEP=step0`, followed by `STEP=probe_a` only after parity PASS.
+
+**First Step 0 run (2026-12-29).** All 10 reference conditions ran (~106 s). B0 matched the D2
+baseline exactly; the geometry bridge passed for both sources (EQDP: resampled mid c03 1.000,
+target-G0 envelope .200; FULL1: .933 vs .467). Parity failed on the pilot reference and some D0
+coverage values: GT/`u_px` matched the archive, but fine-detail victim predictions differed
+(e.g. pilot holdout frame 293 suppression .239 vs archived .306). Cause: the probe rendered the
+board on CPU while the D2 trainer renders its GPU-resident board. The board is now moved to GPU
+before `score_board`; D0 coverage is report-only (D0 was CPU-rendered), while B0/pilot parity,
+D0 mean sanity and the bridge remain gates. Step 0 rerun pending; no Probe A result exists.
 
 **Goal.** Establish whether a fine structure exists that is far-safe under the actual
 renderer/victim and produces a useful mid attack gain; and whether nested inheritance can carry
@@ -250,6 +264,7 @@ No D2-A/B training is launched until the Stage 1–3 settings are discussed and 
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 amendment 1 | first Step 0 server run completed; B0 parity and geometry bridge passed, pilot/D0 coverage mismatched on fine-detail frames; traced to CPU vs GPU board rendering; aligned runner to GPU rendering, made D0 coverage report-only, kept Probe A gates unchanged; rerun pending | Step 0 evaluator/geometry validation; no Probe A result |
 | 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); implemented forward-only boards/analysis/runner/launcher and local self-tests; recorded D0 32×36→target 32×45 geometry bridge and Step 0 parity/bridge gate; no server Stage 1 run yet | implement approved Stage 1 protocol stepwise, starting with the minimal first packet |
 | 2026-12-29 | v0.2.1 | approved Stage 1 protocol recorded in [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md): probes A–D, readout definitions, attribution logic, decision table, settings-to-freeze list; no experiment run | user approved the Stage 1 design before implementation |
 | 2026-12-29 | v0.2 | reorganized D2 into three mid-level stages (existence → design comparison → stable training/generalization); recorded LR pilot results; superseded v0.1 D2-A/B training protocol; specific stage settings left open | user direction: focus on whether scale multiplex is reasonable/effective, not low-level hyperparameter tuning |
