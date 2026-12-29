@@ -38,8 +38,10 @@ def make_rows(cond: str, far_override=None, mid_override=None, near_override=Non
             supp = near_override[f]
         row = dict(condition=cond, frame=f, band=band, split=split, suppression=supp)
         # Small per-seed perturbations so seed-summary plumbing is exercised; mean is preserved.
-        for k in range(5):
-            row[f"suppression_s{k}"] = supp + (k - 2) * 0.001
+        for k in range(10):
+            # Mean-preserving perturbations for both the base seeds (0..4) and the confirmation
+            # seeds (5..9), so seed-summary plumbing can be tested for either seed list.
+            row[f"suppression_s{k}"] = supp + ((k % 5) - 2) * 0.001
         rows.append(row)
     return rows
 
@@ -146,6 +148,15 @@ def main() -> int:
                   and r["split"] == "train" and r["band"] == "overall")
     assert abs(b0_seed0["mean"] - (b0_avg["mean"] - 0.002)) < 1e-12
     print("  seed summary / seed0 view: PASS")
+
+    seed_summary_confirm = A.build_seed_summary(rows, (5, 6, 7, 8, 9))
+    assert {int(r["seed"]) for r in seed_summary_confirm} == {5, 6, 7, 8, 9}
+    seed5 = A.summary_for_seed(seed_summary_confirm, 5)
+    assert len(seed5) == len(avg_rows)
+    b0_seed5 = next(r for r in seed5 if r["condition"] == "B0_zero"
+                    and r["split"] == "train" and r["band"] == "overall")
+    assert abs(b0_seed5["mean"] - (b0_avg["mean"] - 0.002)) < 1e-12
+    print("  confirmation seed summary / seed5 view (seeds 5..9): PASS")
 
     print("\nD2 Stage 1 analysis self-test: PASS")
     return 0

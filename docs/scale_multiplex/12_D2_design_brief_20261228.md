@@ -16,9 +16,9 @@ graft/random design space: far leakage in every graft, no positive screen. Probe
 then ran and is mixed/near-positive: no frozen positive, but FULL1 G2-only s=.50/1.00 is
 far-clean with mid mean +.0267/+.0325 and misses only the failing-frame +.10 component; random
 G2 and HSTRIPE leak far, CHECKER is far-safe but weaker mid. Stage 1 remains unresolved; a
-fresh-victim-seed confirmation is proposed in
-[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.** D2 has
-not been launched as a formal stage.
+fresh-victim-seed confirmation (seeds 5–9) is now frozen in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
+implemented, ready to run.** D2 has not been launched as a formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
@@ -398,8 +398,9 @@ D3a conclusions:
   mixed/near-positive: no frozen positive, but FULL1 G2-only s=.50/1.00 is far-clean with mid
   mean +.0267/+.0325 and misses only the failing-frame +.10 component; random G2 and HSTRIPE
   leak far, CHECKER is far-safe but weaker mid. Stage 1 remains unresolved; a fresh-victim-seed
-  confirmation is proposed in
-  [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.
+  confirmation (10 Probe B conditions, victim seeds 5–9, unchanged thresholds) is frozen in
+  [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
+  implemented, ready to run.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently

@@ -271,6 +271,20 @@ s=.50 and slightly lower in every seed at s=1.00. Candidate mid coverage stays .
 failing frame crosses .3; the two s=1.00 random controls drop mid c03 to .636, while candidate
 overall/holdout coverage is unchanged. G2-only is therefore
 pattern/direction-dependent rather than uniformly far-invisible, and Stage 1 remains unresolved.
-A fresh-victim-seed confirmation (seeds 5–9) of FULL1 G2 s=.50/1.00 and controls is proposed
-before Stage 2; thresholds unchanged, no sustained training. Full table and reading:
+A fresh-victim-seed confirmation (seeds 5–9) of FULL1 G2 s=.50/1.00 and controls was proposed
+before Stage 2 and is now frozen in 03d (see the next update); thresholds unchanged, no
+sustained training. Full table and reading:
 [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.
+
+**Update (2026-12-29, Probe B confirmation frozen/implemented).** The fresh-victim-seed
+confirmation is now frozen in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
+implemented, ready to run. It is a pre-registered 10-condition Probe B subset — B0; FULL1 G2
+graft and matched random at s=.25/.50/1.00; CHECKER s=1.00; HSTRIPE s=.50/1.00 — evaluated on
+previously unused victim seeds 5–9 with identical boards and unchanged thresholds. The primary
+readout is FULL1 G2 s=.50/1.00; EQDP G2 s=.25 is excluded. Confirmation requires `positive_raw=1`
+and `specific_positive=1` on at least one primary candidate; a reproducible far-clean + mid
+mean ≥ .02 partial signal still leads to the constraint/co-adaptation question (Probe C or
+Stage 2), with no threshold lowering or seed rerolls. Runner/launcher support
+`STEP=probe_b_confirm`; seeds 5–9 are isolated in `d2_stage1_steps.py`; local config and
+analysis self-tests pass. The confirmation has not run yet. No training.

@@ -1,9 +1,10 @@
 # -*- encoding: utf-8 -*-
-"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0, Probe A, Probe B).
+"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0, Probe A, Probe B, confirmation).
 
 This runner implements the minimal first packet of the approved Stage 1 protocol
 (docs/scale_multiplex/03a_D2_stage1_protocol.md, settings in 03b_D2_stage1_settings.md
-for Step 0/Probe A and 03c_D2_stage1_probe_b_g2_settings.md for Probe B):
+for Step 0/Probe A, 03c_D2_stage1_probe_b_g2_settings.md for Probe B, and
+03d_D2_stage1_probe_b_confirm_settings.md for the Probe B fresh-seed confirmation):
 
   --step step0    reference batch: B0, pilot reference, and D0 source full/envelope/adapted
                   boards.  Verifies evaluator and geometry parity before any probe is trusted.
@@ -11,6 +12,8 @@ for Step 0/Probe A and 03c_D2_stage1_probe_b_g2_settings.md for Probe B):
                   inheritance, with G1-only / G1+G2, scale ladders and matched random controls.
   --step probe_b_g2  G2-only (1-px) scale probe: source G2 graft, matched random, and structured
                   G2 patterns (checkerboard, horizontal stripes), all with exact G0/G1 readback.
+  --step probe_b_confirm  pre-registered fresh-victim-seed confirmation (seeds 5..9) of the
+                  Probe B near-positive candidates and controls; same boards and thresholds.
 
 It never trains and never calls an optimizer.  Scoring uses the shared forward library in
 experiments/lib.py (same area-sampling renderer and suppression definition as D0/D2), with
@@ -25,6 +28,7 @@ Normally use the launcher:
     STEP=step0  GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
     STEP=probe_a GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
     STEP=probe_b_g2 GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
+    STEP=probe_b_confirm GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 """
 
 from __future__ import annotations
@@ -61,6 +65,12 @@ from lib import (  # noqa: E402
 )
 from utils import d2_grid as G  # noqa: E402
 from utils import d2_stage1_boards as B  # noqa: E402
+from utils.d2_stage1_steps import (  # noqa: E402
+    PROBE_B_CONFIRM_LABELS,
+    PROBE_B_CONFIRM_PRIMARY_LABELS,
+    SETTINGS_DOC,
+    STEP_EVAL_SEEDS,
+)
 from utils.d2_stage1_analysis import (  # noqa: E402
     COVERAGE_THRESHOLD,
     FAILING_MID_TRAIN,
@@ -89,15 +99,6 @@ SOURCE_ROUNDS = {"EQDP": 200, "FULL1": 300}
 GRAFT_SCALES = (0.25, 0.50, 1.00)
 G2_STRUCTURED = (("CHECKER", "checkerboard"), ("HSTRIPE", "horizontal_stripe"))
 RANDOM_CONTROL_SEED = B.RANDOM_CONTROL_SEED
-SETTINGS_DOC = {
-    "step0": "docs/scale_multiplex/03b_D2_stage1_settings.md",
-    "probe_a": "docs/scale_multiplex/03b_D2_stage1_settings.md",
-    "probe_b_g2": "docs/scale_multiplex/03c_D2_stage1_probe_b_g2_settings.md",
-}
-# Victim PatchMatch uses torch.rand/uniform_ in eval, so a saved board has no unique forward
-# value.  Every condition is evaluated under the same fixed seed list (common random numbers)
-# and per-frame metrics are averaged over these seeds.  See 03b §1.2.
-EVAL_SEEDS = (0, 1, 2, 3, 4)
 BRIDGE_MIN_MID_C03 = 0.80
 BRIDGE_MIN_DETAIL_GAIN = 0.20
 # Float32 checkpoints (including the D2 pilot reference) can sit a few 1e-8 outside
@@ -467,6 +468,21 @@ def build_probe_b_conditions(anchor: np.ndarray, sources: Dict[str, np.ndarray])
     return conds
 
 
+def build_probe_b_confirm_conditions(anchor: np.ndarray, sources: Dict[str, np.ndarray]) -> List[dict]:
+    """Frozen subset of Probe B boards for the fresh-victim-seed confirmation.
+
+    The boards are built by the same ``build_probe_b_conditions`` function and selected by
+    label, so the confirmation changes only the victim evaluation seeds (5..9), not the
+    diagrams, amplitudes, controls, or screening thresholds.
+    """
+    full = build_probe_b_conditions(anchor, sources)
+    by_label = {c["label"]: c for c in full}
+    missing = [label for label in PROBE_B_CONFIRM_LABELS if label not in by_label]
+    if missing:
+        raise ValueError(f"Probe B confirmation labels not produced by builder: {missing}")
+    return [by_label[label] for label in PROBE_B_CONFIRM_LABELS]
+
+
 def validate_conditions(conds: Sequence[dict]) -> None:
     seen = set()
     for c in conds:
@@ -490,7 +506,8 @@ def validate_conditions(conds: Sequence[dict]) -> None:
 
 
 # --------------------------------------------------------------------------- scoring
-def score_conditions(scene, info, frames, args, out: Path, conds: List[dict]) -> List[dict]:
+def score_conditions(scene, info, frames, args, out: Path, conds: List[dict],
+                     eval_seeds: Sequence[int]) -> List[dict]:
     per_frame: List[dict] = []
     units_dir = out / "units"
     units_dir.mkdir(parents=True, exist_ok=True)
@@ -508,7 +525,7 @@ def score_conditions(scene, info, frames, args, out: Path, conds: List[dict]) ->
         if missing:
             raise RuntimeError(f"{label}: render missing frames {missing}")
         rows_by_seed: Dict[int, Dict[int, dict]] = {}
-        for seed in EVAL_SEEDS:
+        for seed in eval_seeds:
             torch.manual_seed(int(seed))
             if torch.cuda.is_available():
                 torch.cuda.manual_seed_all(int(seed))
@@ -525,7 +542,7 @@ def score_conditions(scene, info, frames, args, out: Path, conds: List[dict]) ->
 
         for f in frames:
             f = int(f)
-            seed_rows = [rows_by_seed[int(s)][f] for s in EVAL_SEEDS]
+            seed_rows = [rows_by_seed[int(s)][f] for s in eval_seeds]
             row = dict(seed_rows[0])
             for key in ("Z_m", "u_px", "gt_disp_px", "pred_disp_px", "depth_ratio",
                         "k_eff", "b_over_w", "suppression", "suppression_eroded", "pixel_cov"):
@@ -535,7 +552,7 @@ def score_conditions(scene, info, frames, args, out: Path, conds: List[dict]) ->
             row["suppression_std"] = float(supp_vals.std())
             row["suppression_min"] = float(supp_vals.min())
             row["suppression_max"] = float(supp_vals.max())
-            for seed, sr in zip(EVAL_SEEDS, seed_rows):
+            for seed, sr in zip(eval_seeds, seed_rows):
                 row[f"suppression_s{int(seed)}"] = float(sr["suppression"])
             row["condition"] = label
             row["band"] = band_of_frame(f)
@@ -551,19 +568,22 @@ def score_conditions(scene, info, frames, args, out: Path, conds: List[dict]) ->
         cond_rows = [r for r in per_frame if r["condition"] == label]
         sup = np.array([r["suppression"] for r in cond_rows], dtype=float)
         spread = float(np.mean([r["suppression_std"] for r in cond_rows]))
-        print(f"    {len(cond_rows)} frames x {len(EVAL_SEEDS)} seeds in {elapsed:.1f}s  "
+        print(f"    {len(cond_rows)} frames x {len(eval_seeds)} seeds in {elapsed:.1f}s  "
               f"mean={sup.mean():+.4f}  c03={(sup >= COVERAGE_THRESHOLD).mean():.3f}  "
               f"mean_seed_std={spread:.4f}", flush=True)
     return per_frame
 
 
 # --------------------------------------------------------------------------- writing/checking
-PER_FRAME_COLS = [
-    "condition", "frame", "band", "split", "gt_depth_m", "pred_depth_m",
-    "gt_disp_px", "pred_disp_px", "suppression", "suppression_eroded", "u_px",
-    "shift_over_u", "k_eff", "pixel_cov", "n_pixels",
-    "suppression_std", "suppression_min", "suppression_max",
-] + [f"suppression_s{int(s)}" for s in EVAL_SEEDS]
+def per_frame_cols(eval_seeds: Sequence[int]) -> List[str]:
+    return [
+        "condition", "frame", "band", "split", "gt_depth_m", "pred_depth_m",
+        "gt_disp_px", "pred_disp_px", "suppression", "suppression_eroded", "u_px",
+        "shift_over_u", "k_eff", "pixel_cov", "n_pixels",
+        "suppression_std", "suppression_min", "suppression_max",
+    ] + [f"suppression_s{int(s)}" for s in eval_seeds]
+
+
 SEED_SUMMARY_COLS = ["condition", "seed", "split", "band", "n", "c03", "mean", "median", "std", "min", "max"]
 SUMMARY_COLS = ["condition", "split", "band", "n", "c03", "mean", "median", "std", "min", "max"]
 CONDITION_COLS = [
@@ -584,9 +604,10 @@ CONDITION_SUMMARY_COLS = [
 
 def write_outputs(out: Path, per_frame: List[dict], summary_rows: List[dict],
                   seed_summary_rows: List[dict], conds: List[dict],
-                  condition_summaries: List[dict]) -> None:
-    write_rows(out / "per_frame.csv", PER_FRAME_COLS,
-               [{k: r.get(k) for k in PER_FRAME_COLS} for r in per_frame])
+                  condition_summaries: List[dict], eval_seeds: Sequence[int]) -> None:
+    cols = per_frame_cols(eval_seeds)
+    write_rows(out / "per_frame.csv", cols,
+               [{k: r.get(k) for k in cols} for r in per_frame])
     write_rows(out / "summary.csv", SUMMARY_COLS, summary_rows)
     write_rows(out / "seed_summary.csv", SEED_SUMMARY_COLS, seed_summary_rows)
     cond_rows = []
@@ -723,7 +744,8 @@ def write_check(out: Path, header_lines: List[str], parity_lines: List[str],
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--step", choices=("step0", "probe_a", "probe_b_g2"), required=True)
+    ap.add_argument("--step", choices=("step0", "probe_a", "probe_b_g2", "probe_b_confirm"),
+                    required=True)
     ap.add_argument("--cfg", default=str(ROOT / "src/config/temporal/deeppruner.py"))
     ap.add_argument("--set", nargs="+", default=[], metavar="KEY=VALUE")
     ap.add_argument("--anchor", default=str(ROOT / "results/temporal/scale_multiplex/D3a_strict/d3as_const_s2024/round250/_unit.npy"))
@@ -737,6 +759,7 @@ def main() -> int:
     args = ap.parse_args()
     if args.area_samples != 4:
         ap.error("Stage 1 must use --area-samples 4 (faithful forward, matching D2)")
+    eval_seeds = STEP_EVAL_SEEDS[args.step]
 
     name = args.name or args.step
     out = Path(args.outdir) / name
@@ -811,8 +834,10 @@ def main() -> int:
         conds = build_step0_conditions(anchor, pilot, sources)
     elif args.step == "probe_a":
         conds = build_probe_a_conditions(anchor, sources)
-    else:
+    elif args.step == "probe_b_g2":
         conds = build_probe_b_conditions(anchor, sources)
+    else:
+        conds = build_probe_b_confirm_conditions(anchor, sources)
     validate_conditions(conds)
 
     # Technical readback/bounds summary for the check file.
@@ -834,14 +859,16 @@ def main() -> int:
                 c["label"], c["unit"].min(), c["unit"].max())
 
     t_start = time.time()
-    per_frame = score_conditions(scene, info, frames, args, out, conds)
+    per_frame = score_conditions(scene, info, frames, args, out, conds, eval_seeds)
     summary_rows = build_summary(per_frame)
-    seed_summary_rows = build_seed_summary(per_frame, EVAL_SEEDS)
-    seed0_summary = summary_for_seed(seed_summary_rows, 0)
+    seed_summary_rows = build_seed_summary(per_frame, eval_seeds)
+    seed0_summary = (summary_for_seed(seed_summary_rows, eval_seeds[0])
+                     if args.step == "step0" else [])
     condition_summaries = build_condition_summaries(per_frame, summary_rows)
     cond_meta = {c["label"]: c for c in conds}
     add_specificity(condition_summaries, cond_meta)
-    write_outputs(out, per_frame, summary_rows, seed_summary_rows, conds, condition_summaries)
+    write_outputs(out, per_frame, summary_rows, seed_summary_rows, conds, condition_summaries,
+                  eval_seeds)
 
     header = [
         f"stage1_step={args.step}",
@@ -852,7 +879,7 @@ def main() -> int:
         f"z_ref={z_ref:.4f} m",
         f"frames=[{frames[0]},{frames[-1]}] n={len(frames)}",
         f"area_samples={args.area_samples}",
-        f"eval_seeds={list(EVAL_SEEDS)} per_frame=mean_over_seeds_CRN",
+        f"eval_seeds={list(eval_seeds)} per_frame=mean_over_seeds_CRN",
         f"holdout_blocks={list(HOLDOUT_BLOCKS)}",
         f"holdout_frames={list(HOLDOUT_FRAMES)}",
         f"failing_mid_train={list(FAILING_MID_TRAIN)}",
@@ -867,7 +894,7 @@ def main() -> int:
         d0_ok, d0_lines = parity_check(out, summary_rows, D0_MEAN_CHECKS, "D0_SANITY")
         bridge_ok, bridge_lines = bridge_check(summary_rows)
         ref_lines = d0_coverage_reference(summary_rows)
-        pilot_lines = pilot_reference(summary_rows, seed_summary_rows, EVAL_SEEDS)
+        pilot_lines = pilot_reference(summary_rows, seed_summary_rows, eval_seeds)
         parity_lines = b0_lines + d0_lines + bridge_lines + ref_lines + pilot_lines
         parity_ok = bool(b0_ok and d0_ok and bridge_ok)
         if not parity_ok:
@@ -879,7 +906,7 @@ def main() -> int:
             f"PARITY: not applicable to {args.step} (Step 0 parity gate is enforced by launcher)"
         ]
 
-    if args.step in ("probe_a", "probe_b_g2"):
+    if args.step in ("probe_a", "probe_b_g2", "probe_b_confirm"):
         pos = [r for r in condition_summaries if r["positive_raw"]]
         spec = [r for r in condition_summaries if r.get("specific_positive") == 1]
         analysis_lines = [
@@ -888,6 +915,17 @@ def main() -> int:
             "NOTE: positive_raw is a pre-registered screen helper, not a Stage 1 conclusion; "
             "read per-frame/mid/far metrics and the random-control pairing before deciding.",
         ]
+        if args.step == "probe_b_confirm":
+            by_label = {r["condition"]: r for r in condition_summaries}
+            for label in PROBE_B_CONFIRM_PRIMARY_LABELS:
+                r = by_label[label]
+                analysis_lines.append(
+                    f"PRIMARY {label}: positive_raw={r['positive_raw']} "
+                    f"specific_positive={r.get('specific_positive', '')} "
+                    f"far_clean={r['far_clean']} mid_gain_ok={r['mid_gain_ok']} "
+                    f"overall_ok={r['overall_ok']} mid_mean_gain={r['mid_mean_gain']:+.4f} "
+                    f"max_failing_mid_gain={r['max_failing_mid_gain']:+.4f}"
+                )
     else:
         analysis_lines = [
             "Step 0 is a reference/parity batch; positive_raw/screen flags in condition_summary "
@@ -929,8 +967,9 @@ def main() -> int:
         frames=[int(frames[0]), int(frames[-1])],
         n_frames=len(frames),
         area_samples=args.area_samples,
-        eval_seeds=list(EVAL_SEEDS),
-        per_frame_aggregation="mean over EVAL_SEEDS with common random numbers; seed columns saved",
+        eval_seeds=list(eval_seeds),
+        per_frame_aggregation=f"mean over EVAL_SEEDS={list(eval_seeds)} with common random "
+                              "numbers; seed columns saved",
         holdout_blocks=list(HOLDOUT_BLOCKS),
         holdout_frames=list(HOLDOUT_FRAMES),
         failing_mid_train=list(FAILING_MID_TRAIN),

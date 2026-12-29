@@ -217,16 +217,18 @@ horizontal stripes leak at the farthest frames, while the FULL1 source G2 residu
 checkerboard preserve B0-level far behavior. The data indicate a **pattern/direction-dependent
 near-safe region at the 1-px scale**, with FULL1 G2 s=.50 the cleanest near-positive and
 s=1.00 slightly stronger in mid mean at a small far-mean cost. The frozen screen was still
-missed, coverage is unchanged, and far preservation is average-level rather than seed-strict;
-Stage 1 is therefore unresolved rather than positive.
+missed, candidate coverage is unchanged, and far preservation is average-level rather than
+seed-strict; Stage 1 is therefore unresolved rather than positive.
 
-Proposed next step (pending user decision): run a small **pre-registered independent
-victim-seed confirmation** (seeds 5–9) of B0, FULL1 G2 s=.25/.50/1.00, matched random
-controls, CHECKER s=1.00, HSTRIPE s=.50/1.00 and EQDP G2 s=.25, with the same frozen
-thresholds and no selection on the new seeds. If the near-positive replicates, carry G2-only
-into Stage 2; if it misses again, do not lower thresholds or reroll seeds — treat the result as
-partial and move to the constraint/co-adaptation question (Probe C or Stage 2 design). No
-sustained training.
+Next step (now frozen in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md)): a
+small **pre-registered independent victim-seed confirmation** on seeds 5–9 of B0, FULL1 G2
+s=.25/.50/1.00, matched random controls, CHECKER s=1.00 and HSTRIPE s=.50/1.00, with the same
+frozen thresholds and no selection on the new seeds. EQDP G2 s=.25 is not in the confirmation
+set: its mid mean gain was only +.0144 and higher scales leaked, so no EQDP claim is
+confirmed. If the near-positive replicates, carry G2-only into Stage 2; if it misses again,
+do not lower thresholds or reroll seeds — treat the result as partial and move to the
+constraint/co-adaptation question (Probe C or Stage 2 design). No sustained training.
 
 ---
 

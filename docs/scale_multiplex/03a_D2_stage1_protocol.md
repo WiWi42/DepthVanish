@@ -5,7 +5,10 @@ settings-frozen; **Step 0 passed its parity/seed-noise gates on 2026-12-29; Prob
 was negative for the tested graft/random conditions. A focused G2-only Probe B has now run and
 is mixed/near-positive**: no frozen positive (`positive_raw=0`), but FULL1 G2-only s=.50/1.00 is
 far-clean with mid mean gain +.0267/+.0325 and misses only the failing-frame +.10 component;
-see [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1. The
+see [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1. A
+fresh-victim-seed confirmation (seeds 5–9) is now frozen in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
+implemented, ready to run. The
 user approved this Stage 1 design
 on 2026-12-29 under the D2 v0.2 three-stage framework. It records the
 questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
@@ -17,7 +20,9 @@ results.
 **Minimal first packet settings (2026-12-29).** Step 0 (reference/parity) and Probe A
 (known-effective detail graft) settings are frozen in
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); the focused G2-only Probe B run is
-recorded in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
+recorded in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md);
+the fresh-seed confirmation is frozen in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md).
 Probe C/D settings remain open.
 
 **Parent plan.** [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.2).
@@ -230,9 +235,10 @@ Stage 1 evidence and cannot replace A/B/C.
 
 ## 4. Execution order and minimal first packet
 
-The implementation runs the original minimal first packet as two forward-only server batches
-so the evaluator/geometry bridge is validated before any graft result is interpreted:
-Step 0 + Probe A first, then Probe B (and C/D as triggered). This changes execution order only,
+The implementation runs the original minimal first packet as forward-only server batches so
+the evaluator/geometry bridge is validated before any graft result is interpreted:
+Step 0 + Probe A first, then Probe B, then the Probe B confirmation (and C/D as triggered).
+This changes execution order only,
 not the probes, controls or decision logic.
 
 1. **Step 0 — reference batch.** Same-run zero-detail B0; pilot reference; source
@@ -243,10 +249,15 @@ not the probes, controls or decision logic.
 3. **Step 1b — Probe B (G2-only focus).** G2-only source graft, matched random controls and
    structured G2 patterns at scales {.25,.50,1.00}; B0 is the G0 anchor control. Settings:
    [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
-4. **Step 2 — attribution.** If a candidate is far-safe and mid-effective, run probe C
+4. **Step 1c — Probe B fresh-seed confirmation (follow-up).** Re-run the 10 frozen Probe B
+   conditions listed in
+   [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) on
+   victim seeds 5–9 with unchanged boards and thresholds; this checks victim-RNG robustness
+   before Stage 2 and is not a new probe or a threshold change.
+5. **Step 2 — attribution.** If a candidate is far-safe and mid-effective, run probe C
    (inherited/free/flat-coarse controls). If far leakage is the dominant limitation, run the
    stronger far-constraint adequacy probe before deciding.
-5. **Step 3 — anchor control and decision.** Run probe D if needed; if a positive signal
+6. **Step 3 — anchor control and decision.** Run probe D if needed; if a positive signal
    survives the controls, consider a small pre-registered second-anchor check before carrying
    the result into Stage 2. Full replication stays in Stage 3.
 
@@ -281,9 +292,18 @@ component. FULL1 random controls and HSTRIPE leak far at frames 270/271; CHECKER
 with mid gain +.0183; EQDP G2 is weaker and leaks above s=.25. Far preservation is
 average-level, not seed-strict (seed 4 loses frame 270); candidate mid coverage stays .727,
 while the s=1.00 random controls drop to .636. Stage 1 is therefore unresolved rather than
-positive. A small fresh-victim-seed confirmation (seeds 5–9) of the near-positive conditions and
-controls is proposed before Stage 2, with thresholds unchanged; the full result and reading are in
+positive. A fresh-victim-seed confirmation (seeds 5–9) of the near-positive conditions and
+controls is now frozen in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md); the
+full Probe B result and reading are in
 [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.
+
+**Probe B confirmation (frozen 2026-12-29).** The follow-up is a pre-registered 10-condition
+subset of Probe B: B0; FULL1 G2 graft and matched random at s=.25/.50/1.00; CHECKER s=1.00;
+HSTRIPE s=.50/1.00. It uses fresh victim seeds 5–9, identical boards and unchanged thresholds;
+the primary readout is FULL1 G2 s=.50/1.00. EQDP G2 s=.25 is not included. The runner/launcher
+support `probe_b_confirm`; local config/analysis self-tests pass. The confirmation has not run
+yet.
 
 Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
 readback audit, anchor note, and a written decision: proceed to Stage 2, test a stronger
@@ -345,9 +365,9 @@ open; they must be filled into a Stage 1 settings table and frozen before runnin
 after results exist goes into the amendment log and P2 decision log.
 
 The Step 0 + Probe A minimal-first-packet settings are frozen in
-[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); the rows below describe the remaining
-open settings (Probe C/D; the Step 0/A rows are in 03b and the focused G2-only Probe B run is
-in 03c).
+[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); the focused Probe B run is in 03c and
+its fresh-seed confirmation is in 03d. The rows below describe the remaining open settings
+(Probe C/D).
 
 | setting | what must be fixed | current status |
 |---|---|---|
@@ -355,17 +375,19 @@ in 03c).
 | Pattern family | random seeds and structured pattern(s); number of patterns | Probe A random G1+G2; Probe B G2 random + checkerboard/horizontal-stripe evaluated in 03c; broader family TBD |
 | Amplitude ladder | geometric amplitude values and units (board tone); maximum amplitude | Probe A and Probe B evaluated at {.25, .50, 1.00}; broader ladder TBD |
 | Graft construction | EQDP/FULL1 detail extraction, G1-only versus G1+G2, graft scaling ladder, retention metric | frozen in 03b (including geometry bridge) |
-| Far-safe criterion | guard-level vs zero-far-loss; exact training-far thresholds | frozen for Step 0/A in 03b (`far_guard_pass` + `far_clean`) |
-| Mid-effective criterion | target training mid frames, minimum continuous/c03 effect size, whether any frame must cross 0.3 | frozen for Step 0/A in 03b (mid mean gain ≥ .02 + failing-frame gain ≥ .10) |
+| Far-safe criterion | guard-level vs zero-far-loss; exact training-far thresholds | frozen for Step 0/A/B/confirmation (`far_guard_pass` + `far_clean`) |
+| Mid-effective criterion | target training mid frames, minimum continuous/c03 effect size, whether any frame must cross 0.3 | frozen for Step 0/A/B/confirmation (mid mean gain ≥ .02 + failing-frame gain ≥ .10) |
 | Attribution controls | exact free-detail definition, flat-coarse construction, matching of amplitude | design fixed; exact implementations TBD |
 | Anchor control | second anchor identity and trigger for the small repeat | proposed `const/seed4` r290; trigger TBD |
 | Execution scope | frames per evaluation, deterministic mode, GPU allocation, output root | frozen for Step 0/A/B: 270–306, area4 strict, `D2/stage1/`; C/D TBD |
+| Confirmation | victim RNG seeds, board identity, decision rule | frozen in 03d: seeds 5–9; 10 Probe B boards; same thresholds; primary FULL1 G2 s=.50/1.00; no threshold/condition search |
 
 The implementation reuses `src/utils/d2_grid.py`, the existing D2/Deployment evaluator and the
 forward library `experiments/lib.py`. New forward-only pieces are
 `src/utils/d2_stage1_boards.py` (geometry adaptation, decomposition, exact inherited graft),
 `src/utils/d2_stage1_analysis.py` (summary/screen rules),
-`experiments/probes/scale_multiplex/d2_stage1_probe.py` (Step 0 / Probe A / Probe B runner) and
+`src/utils/d2_stage1_steps.py` (per-step seeds/conditions/settings mapping),
+`experiments/probes/scale_multiplex/d2_stage1_probe.py` (Step 0 / Probe A / Probe B / confirmation runner) and
 `launch_d2_stage1.sh`; no optimizer or D2 training fork is used.
 
 ---
@@ -374,6 +396,7 @@ forward library `experiments/lib.py`. New forward-only pieces are
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s3 | Probe B fresh-seed confirmation frozen in [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md): 10 Probe B conditions, victim seeds 5–9, same boards/thresholds, primary FULL1 G2 s=.50/1.00; runner/launcher support `probe_b_confirm`; implemented, run pending | Probe B near-positive on seeds 0–4; check victim-RNG robustness before Stage 2; no threshold change or seed shopping |
 | 2026-12-29 | v0.2.1-s2 Probe B result | Probe B complete (`TECHNICAL: PASS`, 1210.4 s): no frozen positive (`positive_raw=0`, `specific_positive=0`); FULL1 G2-only s=.50/1.00 near-positive (far-clean/overall-ok, mid mean +.0267/+.0325 all seeds positive, failing max +.0730/+.0926 below .10); random/FULL1 and HSTRIPE leak far at frames 270/271; CHECKER far-safe but mid +.0183; candidate mid coverage unchanged, s=1 random controls drop to .636; seed-4 extra far-frame loss | mixed near-positive at G2; Stage 1 unresolved; propose fresh victim-seed confirmation (5–9) before Stage 2; no threshold change, no sustained training |
 | 2026-12-29 | v0.2.1-s2 | focused G2-only Probe B settings frozen in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md); runner/launcher support `probe_b_g2`; 19 conditions, 5-seed CRN, same screening gates; run pending | Probe A negative for G1/G1+G2; G2-only 1-px scale untested and is the missing scale window |
 | 2026-12-29 | v0.2.1-s1 Probe A result | Probe A negative for tested graft/random conditions (`positive_raw=0`): far leakage in all grafts (frames 270/271; seed-paired far mean down every seed), best mid-mean +.009, G1+G2 no gain over G1; pilot r20 reference still far-clean/mid-effective; G2-only untested | Block-mean inheritance insufficient for generic detail; propose focused G2-only Probe B; no sustained training |
