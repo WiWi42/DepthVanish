@@ -11,8 +11,9 @@ be frozen. Step 0 + Probe A settings are frozen in
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), and the forward-only runner is
 implemented. Two Step 0 runs gave identical results and identified the real cause of archived
 fine-detail mismatches: DeepPruner's PatchMatch sampler is stochastic in eval. Stage 1 now uses
-fixed seeds (0..4) with common random numbers and seed-averaged metrics; a Step 0 rerun is
-pending. Probe A has not run. D2 has not been launched as a formal stage.
+fixed seeds (0..4) with common random numbers and seed-averaged metrics. **The five-seed Step 0
+rerun passed all gates on 2026-12-29; Probe A is next and has
+not run.** D2 has not been launched as a formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
@@ -386,7 +387,8 @@ D3a conclusions:
   forward-only runner and launcher are implemented. The first Step 0 run completed: B0 parity
   and bridge passed, pilot/D0 coverage mismatched; a second run gave identical results and
   traced this to stochastic PatchMatch sampling in eval. Stage 1 now uses fixed seeds (0..4)
-  with common random numbers and seed-averaged metrics; Step 0 rerun pending. Probe A has not run.
+  with common random numbers and seed-averaged metrics. The five-seed Step 0 run then passed
+  all gates; Probe A is next and has not run.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently

@@ -14,8 +14,9 @@ forward-only runner/launcher are implemented. The first Step 0 server run comple
 and parity failed on fine-detail archived comparisons. A second run gave identical results and
 traced the real cause to DeepPruner's stochastic PatchMatch sampler in eval mode; Stage 1 now
 evaluates every condition under fixed seeds `(0,1,2,3,4)` with common random numbers and
-seed-averaged metrics. A Step 0 rerun is pending; Probe A has not run yet. Probe B/C/D settings
-and Stage 2/3 settings remain to be discussed and frozen.**
+seed-averaged metrics. **The five-seed Step 0 rerun passed all gates on 2026-12-29; Probe A is
+next and has not run yet.** Probe B/C/D settings and Stage 2/3 settings remain to be discussed
+and frozen.**
 
 ---
 
@@ -70,6 +71,17 @@ through the training trajectory. The right response is not to keep tuning lr; it
 whether far-safe, mid-effective structure exists and which mid-level representation/constraint
 choices matter.
 
+**Step 0 CRN re-evaluation note (2026-12-29).** The archived pilot numbers above are single
+victim RNG realizations: DeepPruner's PatchMatch sampler uses `torch.rand`/`.uniform_` in eval.
+Re-evaluating the saved `lr=0.01` r20 unit under fixed seeds 0–4 gives: train overall c03
+`.8966`, train mean `.468`, train far c03/mean/min `1.000/.452/.311`, all-37 c03/mean
+`.865/.459`, holdout c03 `.750`; mid training mean `.400` vs B0 `.341` (gain +.059), best failing
+frame gain +.131. Thus the **mean / mid / failing-frame gains replicate**, but the archived
+coverage/holdout gain (`.892` / `.875`, including frame 293) does **not** replicate under these
+seeds — it was a favorable victim RNG realization. Stage 1 therefore uses common random numbers
+and five fixed seeds; all thresholds and the existence question are unchanged, but single-run
+coverage flips of this kind must not be read as a board effect.
+
 ---
 
 ## 3. Relation to the v0.1 draft
@@ -110,8 +122,11 @@ boards and produced identical results; GT/`u_px`/geometry matched the archives, 
 fine-detail predictions differed because the victim's PatchMatch sampler is stochastic even in
 eval. The runner now uses fixed-seed common random numbers over `(0,1,2,3,4)` and seed-averaged
 metrics; B0 seed-0 parity, D0 mean sanity and the geometry bridge are gates, pilot/D0 coverage
-are report-only. A Step 0 rerun is pending; Probe A has not run. Probe B/C/D settings remain to
-be frozen before those probes run.
+are report-only. Probe B/C/D settings remain to be frozen before those probes run.
+**The five-seed Step 0 rerun passed all gates on 2026-12-29**
+(B0 seed-0 exact, D0 means within .005, bridge EQDP .867/.133 and FULL1 1.000/.533); seed noise
+and threshold checks are recorded in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md)
+§2.2. Probe A is next; no Probe A result exists.
 
 **Implementation (2026-12-29).** New forward-only code:
 `src/utils/d2_stage1_boards.py` (resampling, target G0/G1/G2 decomposition, exact inherited
@@ -130,8 +145,8 @@ CPU/GPU hypothesis. Root cause: DeepPruner's PatchMatch `DisparityInitialization
 `RandomSampler` draw `torch.rand`/`.uniform_` in eval; archived D2/D0 values are single RNG
 realizations. Stage 1 now uses common random numbers over five fixed seeds and seed-averaged
 metrics, with per-seed columns and `seed_summary.csv`; B0 seed-0 parity, D0 mean sanity and the
-bridge are gates, while pilot/D0 coverage are report-only. Step 0 rerun pending; no Probe A
-result exists.
+bridge are gates, while pilot/D0 coverage are report-only. The five-seed Step 0 rerun then
+passed; no Probe A result exists.
 
 **Goal.** Establish whether a fine structure exists that is far-safe under the actual
 renderer/victim and produces a useful mid attack gain; and whether nested inheritance can carry
@@ -273,6 +288,7 @@ No D2-A/B training is launched until the Stage 1–3 settings are discussed and 
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 Step 0 PASS | five-seed Step 0 passed B0 seed-0 parity, D0 mean sanity and bridge gates; seed noise quantified; Probe A thresholds unchanged; Probe A next | Step 0 validation complete |
 | 2026-12-29 | v0.2.1-s1 amendment 2 | victim stochasticity identified (DeepPruner PatchMatch torch.rand/uniform_ in eval); Stage 1 evaluates with fixed EVAL_SEEDS=(0,1,2,3,4), common random numbers, seed-averaged metrics + per-seed columns/seed_summary; B0 seed-0 parity, D0 mean sanity and geometry bridge are gates; pilot/D0 coverage report-only; rerun pending | second Step 0 run gave identical results; CPU/GPU hypothesis disproven, fine-detail archives are single RNG realizations |
 | 2026-12-29 | v0.2.1-s1 amendment 1 | (superseded diagnosis) first Step 0 run: B0 parity and geometry bridge passed, pilot/D0 coverage mismatched; initially attributed to CPU vs GPU board rendering and moved runner to GPU | Step 0 evaluator/geometry validation; disproved by the second run — see amendment 2 |
 | 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); implemented forward-only boards/analysis/runner/launcher and local self-tests; recorded D0 32×36→target 32×45 geometry bridge and Step 0 parity/bridge gate; no server Stage 1 run yet | implement approved Stage 1 protocol stepwise, starting with the minimal first packet |

@@ -1,7 +1,8 @@
 # D2 Stage 1 — Existence and mechanism feasibility probes: protocol (v0.2.1)
 
 **Status (2026-12-29).** Approved Stage 1 protocol; Step 0 + Probe A are implemented and
-settings-frozen, but no Stage 1 server run has completed. The user approved this Stage 1 design
+settings-frozen; **Step 0 passed its parity/seed-noise gates on 2026-12-29**, and Probe A is next
+(not yet run). The user approved this Stage 1 design
 on 2026-12-29 under the D2 v0.2 three-stage framework. It records the
 questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
 exact implementation settings (scale ladder, pattern family, amplitude steps, graft settings,
@@ -244,6 +245,11 @@ seed-averaged metrics. B0 seed-0 parity, D0 mean sanity and the geometry bridge 
 pilot/D0 coverage are report-only. Probe A conditions and thresholds are unchanged; see
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) §1.2.
 
+The five-seed Step 0 run then passed all gates (`PARITY: PASS`): B0 seed-0 exact, D0 means within
+.005, bridge EQDP .867 vs .133 and FULL1 1.000 vs .533. Seed noise (B0 train far c03 range
+.917–1.000; mid mean .333–.345) is recorded in
+[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) §2.2; Probe A thresholds are unchanged.
+
 Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
 readback audit, anchor note, and a written decision: proceed to Stage 2, test a stronger
 constraint, or report a negative result.
@@ -332,6 +338,7 @@ forward library `experiments/lib.py`. New forward-only pieces are
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 Step 0 PASS | five-seed Step 0 passed B0 seed-0 parity, D0 mean sanity and geometry-bridge gates; seed noise recorded; Probe A thresholds unchanged; Probe A next | Step 0 validation complete; begin Probe A only after this gate |
 | 2026-12-29 | v0.2.1-s1 amendment 2 | victim stochasticity identified (PatchMatch torch.rand/uniform_ in eval); evaluate with fixed EVAL_SEEDS=(0,1,2,3,4), common random numbers, seed-averaged metrics; B0 seed-0 parity + D0 means + bridge are gates, pilot/D0 coverage report-only | second Step 0 run disproved the CPU/GPU rendering hypothesis; Probe A design/thresholds unchanged |
 | 2026-12-29 | v0.2.1-s1 amendment 1 | (superseded diagnosis) Step 0/A rendering aligned to the D2 trainer (GPU board rendering); D0 source coverage report-only | first Step 0 run; hypothesis disproved by the second run — see amendment 2 |
 | 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); recorded the 32×36→32×45 horizontal-resampling geometry bridge and Step 0 bridge gate; split the original A+B minimal packet into Step 0 + Probe A first, Probe B next | implementation of the approved Stage 1 protocol before any run; execution-order split only |

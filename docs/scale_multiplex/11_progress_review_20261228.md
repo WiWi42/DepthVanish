@@ -230,3 +230,11 @@ archived D2/D0 values are single RNG realizations. Stage 1 now uses fixed seeds
 `seed_summary.csv`; B0 seed-0 parity, D0 mean sanity and the geometry bridge are gates, while
 pilot/D0 coverage are report-only. Probe A thresholds remain unchanged pending Step 0 noise
 inspection; Step 0 rerun pending; Probe A not yet run.
+
+**Update (2026-12-29, five-seed Step 0 PASS).** The fixed-seed Step 0 run passed all gates
+(`PARITY: PASS`, 430 s): B0 seed-0 parity exact, D0 means within .005, bridge EQDP .867 vs .133
+and FULL1 1.000 vs .533. B0 seed noise: train far c03 [.917,1.000], train mid mean [.333,.345],
+failing-frame std .003–.008. Pilot archived r20 is report-only (seed-avg all c03 .865 vs .892;
+holdout .75 vs .875). Mid thresholds (+.02 mean, +.10 failing frame) remain above B0 seed noise;
+far verdicts are read with seed range. Probe A (19 conditions, same-run B0 and matched random
+controls) is next; no Probe A result exists yet.

@@ -13,8 +13,9 @@ frozen in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) with the forw
 implemented. The first Step 0 server run completed (10 boards): B0 parity and the geometry
 bridge passed, while fine-detail archived comparisons differed. A second run gave identical
 results and traced this to the stochastic victim PatchMatch sampler in eval; Stage 1 now uses
-fixed-seed common random numbers `(0,1,2,3,4)` and seed-averaged metrics. A Step 0 rerun is
-pending. Probe A has not run; D2 has not been launched as a formal stage, and Probe B/C/D plus
+fixed-seed common random numbers `(0,1,2,3,4)` and seed-averaged metrics. **The five-seed
+Step 0 rerun passed all parity/bridge gates on 2026-12-29; Probe A is
+next and has not run.** D2 has not been launched as a formal stage, and Probe B/C/D plus
 Stage 2/3 settings remain to be frozen.**
 [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md)
 remains the background/evidence brief. See
@@ -59,7 +60,8 @@ and Stage 2/3 settings remain to be frozen. The Step 0 + Probe A settings are no
 and was followed by a second identical run; the real cause was stochastic PatchMatch sampling
 in the victim, not rendering. Step 0/A now use fixed seeds `(0,1,2,3,4)` with common random
 numbers and seed-averaged metrics; B0 seed-0 parity, D0 mean sanity and the bridge are gates,
-pilot/D0 coverage are report-only. A Step 0 rerun is pending; Probe A has not run. The earlier
+pilot/D0 coverage are report-only. The five-seed Step 0 run now passed all gates; Probe A is
+next and has not run. The earlier
 multiscale A/B/C plan is archived in git history and summarised in the background
 brief. D2 has not been launched as a formal stage yet.
 [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) remains the background and

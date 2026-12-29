@@ -1,8 +1,10 @@
 # D2 Stage 1 — settings for the minimal first packet: Step 0 + Probe A (v0.2.1-s1)
 
-**Status (2026-12-29).** Frozen before any Stage 1 run; amended once after the first Step 0
-run to align the rendering device with the D2 trainer (§1.2). Probe A's scientific construction,
-scales, controls and screening thresholds are unchanged. This table fills the settings that
+**Status (2026-12-29).** Frozen before any Stage 1 run; amended after the first Step 0 runs to
+evaluate the stochastic victim with fixed-seed common random numbers (§1.2). **Step 0 passed its
+parity gates on 2026-12-29** (B0 seed-0 parity, D0 mean sanity, geometry bridge); Probe A has not
+run yet. Probe A's scientific construction, scales, controls and screening thresholds are
+unchanged. This table fills the settings that
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §7 left open for the **minimal first
 packet**: Step 0 (reference/parity batch) and Probe A (known-effective detail graft). Probe B
 (scale/visibility scan), Probe C (inheritance/constraint attribution) and Probe D (anchor
@@ -167,6 +169,29 @@ full_resampled45 mid c03 − env_target_g0 mid c03 ≥ .20.
 
 Step 0 status is written to `step0/check.txt`; `PARITY: PASS` is required for Probe A. A parity
 failure is a harness/geometry problem to diagnose, not a scientific negative result.
+
+### 2.2 Step 0 outcome and seed-noise check (2026-12-29)
+
+The five-seed Step 0 run (430 s) printed `PARITY: PASS`:
+
+- B0 seed-0 parity with the archived baseline: all nine checks passed (exact to 4 decimals).
+- D0 mean sanity: all eight checks passed; largest difference from the archived single
+  realization was +.0046 (EQDP envelope mid mean), within tolerance .020.
+- Geometry bridge: EQDP resampled-full mid c03 .8667 vs target-G0 envelope .1333 (gain .733);
+  FULL1 1.0000 vs .5333 (gain .467); both passed.
+- B0 seed noise: seed-level train far c03 `[0.917, 1.000]` (seed 2 loses one far frame),
+  train mid mean `[0.333, 0.345]`, failing-frame per-seed std `.003–.008`, overall c03
+  `[0.862, 0.897]`.
+- Pilot r20 reference (report-only): seed-averaged all-37 c03 .865 (range .838–.865) vs archived
+  .892; holdout c03 .750 for every seed vs archived .875; training far mean .452 vs archived
+  .451. This confirms the archived r20 value is one RNG realization and cannot be exact parity.
+
+Noise versus frozen thresholds: the mid-mean gain threshold (+.02) and failing-frame gain
+threshold (+.10) sit above the observed B0 seed noise; the averaged difference uses common
+random numbers, which cancels much of the per-frame victim noise. Far coverage is more sensitive
+to seed on borderline frames (B0 seed 2 loses one far frame), so far verdicts must be read with
+the reported seed range. No Probe A threshold is changed. Probe A (19 conditions, including a
+same-run B0 and matched random controls) is next.
 
 ---
 
