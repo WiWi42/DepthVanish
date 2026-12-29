@@ -1,8 +1,9 @@
 # -*- encoding: utf-8 -*-
-"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0 and Probe A).
+"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0, Probe A, Probe B).
 
 This runner implements the minimal first packet of the approved Stage 1 protocol
-(docs/scale_multiplex/03a_D2_stage1_protocol.md, settings in 03b_D2_stage1_settings.md):
+(docs/scale_multiplex/03a_D2_stage1_protocol.md, settings in 03b_D2_stage1_settings.md
+for Step 0/Probe A and 03c_D2_stage1_probe_b_g2_settings.md for Probe B):
 
   --step step0    reference batch: B0, pilot reference, and D0 source full/envelope/adapted
                   boards.  Verifies evaluator and geometry parity before any probe is trusted.
@@ -88,6 +89,11 @@ SOURCE_ROUNDS = {"EQDP": 200, "FULL1": 300}
 GRAFT_SCALES = (0.25, 0.50, 1.00)
 G2_STRUCTURED = (("CHECKER", "checkerboard"), ("HSTRIPE", "horizontal_stripe"))
 RANDOM_CONTROL_SEED = B.RANDOM_CONTROL_SEED
+SETTINGS_DOC = {
+    "step0": "docs/scale_multiplex/03b_D2_stage1_settings.md",
+    "probe_a": "docs/scale_multiplex/03b_D2_stage1_settings.md",
+    "probe_b_g2": "docs/scale_multiplex/03c_D2_stage1_probe_b_g2_settings.md",
+}
 # Victim PatchMatch uses torch.rand/uniform_ in eval, so a saved board has no unique forward
 # value.  Every condition is evaluated under the same fixed seed list (common random numbers)
 # and per-frame metrics are averaged over these seeds.  See 03b §1.2.
@@ -913,7 +919,7 @@ def main() -> int:
         })
     write_manifest(out, dict(
         stage1_step=args.step,
-        settings_doc="docs/scale_multiplex/03b_D2_stage1_settings.md",
+        settings_doc=SETTINGS_DOC[args.step],
         config=str(args.cfg),
         overrides=list(args.set),
         anchor=dict(path=str(anchor_path), sha256=anchor_sha, g0_block_constant_err=anchor_err),
