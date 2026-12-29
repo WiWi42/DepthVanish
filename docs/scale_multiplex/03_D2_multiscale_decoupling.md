@@ -8,9 +8,10 @@ trajectory. v0.1 committed too early to one concrete instance and one training r
 LR/smoke investigation drifted into low-level optimization settings. The user asked for a
 mid-level reorganization into three stages; this document records that structure. **The Stage 1
 design was approved on 2026-12-29 and is recorded in the dedicated protocol
-[`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md); no Stage 1 experiment has been
-launched, and the exact Stage 1 implementation settings plus Stage 2/3 settings remain to be
-discussed and frozen.**
+[`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). The Step 0 + Probe A minimal-first-packet
+settings are frozen in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), and the
+forward-only runner/launcher are implemented; no Stage 1 server run has completed yet. Probe
+B/C/D settings and Stage 2/3 settings remain to be discussed and frozen.**
 
 ---
 
@@ -96,10 +97,18 @@ for reuse in Stage 1/2 probes.
 ## 4. Stage 1 — Existence and mechanism feasibility probes
 
 **Status.** The Stage 1 design was approved by the user on 2026-12-29 and is recorded in the
-dedicated protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). No Stage 1
-experiment has been launched; implementation settings (scale ladder, pattern family, amplitude
-steps, graft settings, effect-size criteria, second-anchor trigger) remain to be frozen in the
-Stage 1 settings table before any probe runs.
+dedicated protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). The Step 0
+(reference/parity) + Probe A (known-effective graft) settings are frozen in
+[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), including the D0 32×36 → target 32×45
+geometry bridge. The forward-only runner and launcher are implemented; no Stage 1 server run
+has completed yet. Probe B/C/D settings remain to be frozen before those probes run.
+
+**Implementation (2026-12-29).** New forward-only code:
+`src/utils/d2_stage1_boards.py` (resampling, target G0/G1/G2 decomposition, exact inherited
+graft), `src/utils/d2_stage1_analysis.py` (summary/screen rules), and
+`experiments/probes/scale_multiplex/d2_stage1_probe.py` + `launch_d2_stage1.sh` (Step 0 and
+Probe A, with a Step 0 `PARITY: PASS` gate before Probe A). Local pure-NumPy self-tests pass.
+The first server step is `STEP=step0`, followed by `STEP=probe_a` only after parity PASS.
 
 **Goal.** Establish whether a fine structure exists that is far-safe under the actual
 renderer/victim and produces a useful mid attack gain; and whether nested inheritance can carry
@@ -205,6 +214,12 @@ and validation plan.
 
 - Background and prior failures: [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md).
 - Approved Stage 1 protocol: [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md).
+- Frozen Step 0 + Probe A settings: [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md).
+- Stage 1 forward-only implementation: `src/utils/d2_stage1_boards.py`,
+  `src/utils/d2_stage1_analysis.py`,
+  `experiments/probes/scale_multiplex/d2_stage1_probe.py`,
+  `experiments/probes/scale_multiplex/launch_d2_stage1.sh`,
+  `d2_stage1_selftest.py`, `d2_stage1_analysis_selftest.py`.
 - D2 hierarchy/board/preflight/pilot code and scripts in `src/utils/d2_grid.py`,
   `src/utils/d2_hierarchy.py`, `src/opt_video_case_d2.py`,
   `experiments/probes/scale_multiplex/d2_preflight.py`,
@@ -218,11 +233,11 @@ and validation plan.
 
 ## 10. Next discussion agenda
 
-1. **Stage 1:** design approved and recorded in
-   [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). Next freeze the still-open
-   implementation settings in its §7 (scale ladder, pattern family, amplitude steps, graft
-   settings, effect-size criteria, second-anchor trigger), then implement the forward-only probe
-   runner and run the minimal first packet.
+1. **Stage 1:** protocol approved and recorded in
+   [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md); Step 0 + Probe A settings frozen in
+   [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) and the forward-only runner is
+   implemented. Next: run Step 0 and verify `PARITY: PASS`, then run Probe A; decide from the
+   result whether Probe B/C/D are needed and freeze their settings then.
 2. **Stage 2:** choose the mid-level design dimensions, arm/control set, objective/coupling
    variants, and comparison protocol.
 3. **Stage 3:** choose stable training/rollback protocol, seeds, validation and final gates.
@@ -235,6 +250,7 @@ No D2-A/B training is launched until the Stage 1–3 settings are discussed and 
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); implemented forward-only boards/analysis/runner/launcher and local self-tests; recorded D0 32×36→target 32×45 geometry bridge and Step 0 parity/bridge gate; no server Stage 1 run yet | implement approved Stage 1 protocol stepwise, starting with the minimal first packet |
 | 2026-12-29 | v0.2.1 | approved Stage 1 protocol recorded in [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md): probes A–D, readout definitions, attribution logic, decision table, settings-to-freeze list; no experiment run | user approved the Stage 1 design before implementation |
 | 2026-12-29 | v0.2 | reorganized D2 into three mid-level stages (existence → design comparison → stable training/generalization); recorded LR pilot results; superseded v0.1 D2-A/B training protocol; specific stage settings left open | user direction: focus on whether scale multiplex is reasonable/effective, not low-level hyperparameter tuning |
 | 2026-12-28 | v0.1 implementation 0c | Step 0 preflight PASS; 2-round strict smoke mechanically PASS; smoke at lr=0.1 showed one-step far collapse; added LR stability pilot; ran 20-round pilot at {0.01,0.02,0.05} | optimization-stability finding; pilot results summarized in v0.2 §2 |

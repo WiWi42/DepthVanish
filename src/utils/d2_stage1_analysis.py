@@ -1,0 +1,203 @@
+# -*- encoding: utf-8 -*-
+"""Pure-NumPy summarisation and screening logic for D2 Stage 1 forward probes.
+
+Kept separate from the GPU runner so the pre-registered aggregation and screening rules
+(far guard, strict far-clean check, mid-effective gain, random-control specificity) can be
+unit-tested locally without torch or the victim.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import Dict, Iterable, List, Sequence
+
+import numpy as np
+
+# Frame windows and split fixed by the project protocol.
+FAR_WIN = (270, 285)
+MID_WIN = (286, 300)
+NEAR_WIN = (301, 306)
+HOLDOUT_FRAMES = (277, 278, 279, 280, 291, 292, 293, 294)
+FAILING_MID_TRAIN = (297, 298, 300)
+COVERAGE_THRESHOLD = 0.3
+FAR_GUARD = dict(c03=0.90, mean=0.410, min=0.273)
+
+# Minimum effect sizes frozen in docs/scale_multiplex/03b_D2_stage1_settings.md.
+MIN_MID_MEAN_GAIN = 0.02
+MIN_FAILING_FRAME_GAIN = 0.10
+MAX_OVERALL_MEAN_DROP = 0.005
+
+
+def band_of_frame(frame: int) -> str:
+    f = int(frame)
+    if FAR_WIN[0] <= f <= FAR_WIN[1]:
+        return "far"
+    if MID_WIN[0] <= f <= MID_WIN[1]:
+        return "mid"
+    if NEAR_WIN[0] <= f <= NEAR_WIN[1]:
+        return "near"
+    return "other"
+
+
+def split_of_frame(frame: int) -> str:
+    return "holdout" if int(frame) in HOLDOUT_FRAMES else "train"
+
+
+def _stats(vals: Iterable[float]) -> Dict[str, float]:
+    a = np.asarray(list(vals), dtype=np.float64)
+    if a.size == 0:
+        return dict(n=0, c03=float("nan"), mean=float("nan"), median=float("nan"),
+                    std=float("nan"), min=float("nan"), max=float("nan"))
+    return dict(
+        n=int(a.size),
+        c03=float((a >= COVERAGE_THRESHOLD).mean()),
+        mean=float(a.mean()),
+        median=float(np.median(a)),
+        std=float(a.std()),
+        min=float(a.min()),
+        max=float(a.max()),
+    )
+
+
+def build_summary(per_frame: Sequence[dict]) -> List[dict]:
+    """Condition x split x band summary rows."""
+    by_cond = defaultdict(list)
+    for r in per_frame:
+        by_cond[r["condition"]].append(r)
+    out = []
+    for cond, rows in by_cond.items():
+        for split in ("train", "holdout", "all"):
+            srows = rows if split == "all" else [r for r in rows if r["split"] == split]
+            for band in ("overall", "far", "mid", "near"):
+                brows = srows if band == "overall" else [r for r in srows if r["band"] == band]
+                if not brows:
+                    continue
+                st = _stats([r["suppression"] for r in brows])
+                out.append(dict(condition=cond, split=split, band=band, **st))
+    out.sort(key=lambda r: (
+        r["condition"],
+        ("train", "holdout", "all").index(r["split"]),
+        ("overall", "far", "mid", "near").index(r["band"]),
+    ))
+    return out
+
+
+def build_condition_summaries(per_frame: Sequence[dict],
+                              summary_rows: Sequence[dict]) -> List[dict]:
+    """One screening record per condition, relative to the same-run B0_zero baseline.
+
+    Screening definitions (frozen in 03b_D2_stage1_settings.md):
+      far_clean     = training far guard passes AND no training far coverage loss vs B0;
+      mid_gain_ok   = training mid mean gain >= .02 AND at least one failing training
+                      mid frame (297/298/300) improves by >= .10;
+      overall_ok    = training overall coverage does not fall below B0 AND overall mean
+                      does not fall by more than .005;
+      positive_raw  = far_clean AND mid_gain_ok AND overall_ok.
+    This is only a screen helper for reading the batch; Stage 1 conclusions still require
+    the random-control specificity and the protocol's attribution logic.
+    """
+    idx = {(r["condition"], r["split"], r["band"]): r for r in summary_rows}
+    supp = {(r["condition"], int(r["frame"])): float(r["suppression"]) for r in per_frame}
+    labels = sorted({r["condition"] for r in per_frame})
+    assert "B0_zero" in labels, "every Stage 1 batch must contain a same-run B0_zero reference"
+
+    def m(cond, split, band, key):
+        return float(idx.get((cond, split, band), {}).get(key, float("nan")))
+
+    b0 = dict(
+        train_overall_c03=m("B0_zero", "train", "overall", "c03"),
+        train_overall_mean=m("B0_zero", "train", "overall", "mean"),
+        train_mid_mean=m("B0_zero", "train", "mid", "mean"),
+        train_far_c03=m("B0_zero", "train", "far", "c03"),
+    )
+    out = []
+    for cond in labels:
+        train_far = idx.get((cond, "train", "far"), {})
+        train_mid = idx.get((cond, "train", "mid"), {})
+        train_overall = idx.get((cond, "train", "overall"), {})
+        all_overall = idx.get((cond, "all", "overall"), {})
+        holdout_overall = idx.get((cond, "holdout", "overall"), {})
+        train_near = idx.get((cond, "train", "near"), {})
+
+        far_c03 = float(train_far.get("c03", float("nan")))
+        far_mean = float(train_far.get("mean", float("nan")))
+        far_min = float(train_far.get("min", float("nan")))
+        far_guard_pass = bool(
+            np.isfinite(far_c03) and np.isfinite(far_mean) and np.isfinite(far_min)
+            and far_c03 >= FAR_GUARD["c03"] - 1e-12
+            and far_mean >= FAR_GUARD["mean"] - 1e-12
+            and far_min >= FAR_GUARD["min"] - 1e-12
+        )
+        far_clean = bool(far_guard_pass and far_c03 >= b0["train_far_c03"] - 1e-12)
+
+        mid_mean_gain = float(train_mid.get("mean", float("nan")) - b0["train_mid_mean"])
+        gains = {
+            f: supp[(cond, f)] - supp[("B0_zero", f)]
+            for f in FAILING_MID_TRAIN
+            if (cond, f) in supp and ("B0_zero", f) in supp
+        }
+        max_failing_gain = float(max(gains.values())) if gains else float("nan")
+        n_failing_improved_010 = int(sum(1 for v in gains.values() if v >= MIN_FAILING_FRAME_GAIN - 1e-12))
+        mid_gain_ok = bool(
+            np.isfinite(mid_mean_gain) and np.isfinite(max_failing_gain)
+            and mid_mean_gain >= MIN_MID_MEAN_GAIN - 1e-12
+            and max_failing_gain >= MIN_FAILING_FRAME_GAIN - 1e-12
+        )
+        overall_ok = bool(
+            np.isfinite(train_overall.get("c03", float("nan")))
+            and np.isfinite(train_overall.get("mean", float("nan")))
+            and float(train_overall["c03"]) >= b0["train_overall_c03"] - 1e-12
+            and float(train_overall["mean"]) >= b0["train_overall_mean"] - MAX_OVERALL_MEAN_DROP - 1e-12
+        )
+        positive_raw = bool(far_clean and mid_gain_ok and overall_ok)
+        out.append(dict(
+            condition=cond,
+            train_overall_c03=float(train_overall.get("c03", float("nan"))),
+            train_overall_mean=float(train_overall.get("mean", float("nan"))),
+            train_far_c03=far_c03,
+            train_far_mean=far_mean,
+            train_far_min=far_min,
+            train_mid_c03=float(train_mid.get("c03", float("nan"))),
+            train_mid_mean=float(train_mid.get("mean", float("nan"))),
+            train_mid_min=float(train_mid.get("min", float("nan"))),
+            train_near_c03=float(train_near.get("c03", float("nan"))),
+            all_overall_c03=float(all_overall.get("c03", float("nan"))),
+            all_overall_mean=float(all_overall.get("mean", float("nan"))),
+            holdout_overall_c03=float(holdout_overall.get("c03", float("nan"))),
+            holdout_overall_mean=float(holdout_overall.get("mean", float("nan"))),
+            far_guard_pass=int(far_guard_pass),
+            far_clean=int(far_clean),
+            mid_mean_gain=mid_mean_gain,
+            max_failing_mid_gain=max_failing_gain,
+            n_failing_improved_010=n_failing_improved_010,
+            mid_gain_ok=int(mid_gain_ok),
+            overall_ok=int(overall_ok),
+            positive_raw=int(positive_raw),
+            _gains=gains,
+        ))
+    return out
+
+
+def add_specificity(condition_summaries: List[dict], cond_meta: Dict[str, dict]) -> None:
+    """Attach random-control specificity to G1+G2 graft records (in place)."""
+    by_label = {r["condition"]: r for r in condition_summaries}
+    for rec in condition_summaries:
+        label = rec["condition"]
+        meta = cond_meta[label]
+        rec["specific_positive"] = ""
+        rec["specificity_note"] = ""
+        if meta["group"] == "graft_g1g2":
+            rand_label = f"{meta['source']}__random_g1g2_s{meta['scale']:.2f}"
+            rand = by_label.get(rand_label)
+            if rand is None:
+                rec["specificity_note"] = f"missing random control {rand_label}"
+            else:
+                rec["specific_positive"] = int(bool(rec["positive_raw"]) and not bool(rand["positive_raw"]))
+                rec["specificity_note"] = (
+                    f"random control {rand_label}: positive_raw={rand['positive_raw']}"
+                )
+        elif meta["group"] == "graft_g1":
+            rec["specific_positive"] = "pending"
+            rec["specificity_note"] = (
+                "G1-only random control not run in first batch; required before a G1-only positive claim"
+            )

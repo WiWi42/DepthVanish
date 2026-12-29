@@ -7,7 +7,10 @@ mid-level plan** is now recorded in
 single-instance training protocol is superseded. Step 0 preflight/smoke and a 20-round LR pilot
 have run; the Stage 1 design is approved and recorded in
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md), with implementation settings still to
-be frozen; D2 has not been launched as a formal stage. This brief remains the evidence,
+be frozen. Step 0 + Probe A settings are frozen in
+[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), and the forward-only runner is
+implemented; no Stage 1 server run has completed. D2 has not been launched as a formal stage.
+This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
 **Audience:** the user and coding team implementing D2; the original design-agent handoff context
@@ -51,7 +54,7 @@ tree when a gate fails.
 | D3a | complete 2026-12-27 | strict objective screen; no clean objective winner; `deficit` is only mid-first candidate, with far trade-off; `disttarget` negative; `noeq` fails; equalisation stays ON |
 | D3b | complete 2026-12-28 | onset-aware delayed cosine mechanically valid (4/4 prefix PASS) but negative/mixed; 0/4 full-success; not adopted |
 | **D3** | **closed 2026-12-28** | mid-first objective/schedule loop stopped; constant lr retained; no D3 winner |
-| **D2** | **v0.2 three-stage plan recorded; Stage 1 protocol approved; not formally launched** | D2 doc: Stage 1 existence/mechanism probes (protocol in `03a_D2_stage1_protocol.md`) → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
+| **D2** | **v0.2 three-stage plan recorded; Stage 1 protocol approved; Step 0 + Probe A settings frozen; not formally launched** | D2 doc: Stage 1 existence/mechanism probes (protocol in `03a_D2_stage1_protocol.md`; Step 0/A settings in `03b_D2_stage1_settings.md`) → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
 | D4 | planned | digital candidate freeze (n ≥ 3 seeds, print-ready artefact, legality audit, cross-model inference) |
 | P0 / P1 / P2 | not started | print-capture calibration; physical verification; conditional decision tree |
 
@@ -375,6 +378,9 @@ D3a conclusions:
 - [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) records the **approved Stage 1
   protocol** (probes A–D, readout definitions, controls, decision logic, settings to freeze).
   No Stage 1 probe has run yet.
+- [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) freezes the **Step 0 + Probe A**
+  minimal-first-packet settings, including the D0 32×36 → target 32×45 geometry bridge; the
+  forward-only runner and launcher are implemented. No Stage 1 server run has completed.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently

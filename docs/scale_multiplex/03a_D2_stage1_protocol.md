@@ -1,12 +1,18 @@
 # D2 Stage 1 — Existence and mechanism feasibility probes: protocol (v0.2.1)
 
-**Status (2026-12-29).** Approved Stage 1 protocol; not yet implemented or run. The user approved
-this Stage 1 design on 2026-12-29 under the D2 v0.2 three-stage framework. It records the
+**Status (2026-12-29).** Approved Stage 1 protocol; Step 0 + Probe A are implemented and
+settings-frozen, but no Stage 1 server run has completed. The user approved this Stage 1 design
+on 2026-12-29 under the D2 v0.2 three-stage framework. It records the
 questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
 exact implementation settings (scale ladder, pattern family, amplitude steps, graft settings,
 minimum effect sizes, second-anchor trigger) are listed in §7 and must be frozen in a Stage 1
 settings table before probing. No probe, gate or interpretation rule is changed after seeing
 results.
+
+**Minimal first packet settings (2026-12-29).** Step 0 (reference/parity) and Probe A
+(known-effective detail graft) are frozen in
+[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) before implementation. Probe B/C/D
+settings remain open.
 
 **Parent plan.** [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.2).
 **Scope.** Stage 1 only; Stage 2 (mid-level design comparison) and Stage 3 (stable
@@ -126,6 +132,13 @@ Four probes address the four questions while sharing the same reference setup:
   detail pooled to G1) and then the full two-level G1+G2 construction (preserving 1-px source
   detail). Each parent's weighted mean is preserved exactly; all board values remain within
   `[-0.5, 0.5]`. No optimization or training is applied.
+- **Geometry adaptation (implementation note).** The D0 source units are 32×36 with 5 tiles
+  across the 180-px usable board width (N=5), whereas `B0` is a 32×45 unit with 4 tiles across
+  (N=4). The source unit is mapped to the target period by a horizontal bilinear resampling
+  32×36 → 32×45, then decomposed at the target G0 grid (4×5 board px) into G1 and G2 detail.
+  Step 0 evaluates the original source board, the D0 envelope (leaf 12×13), the resampled
+  source and its target G0 envelope, and gates on the resampled source retaining its mid
+  effect. See [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) §1.1.
 - **Amplitude ladder.** Scale the grafted detail by a small pre-registered factor ladder and
   report actual detail amplitude. If a source detail is too strong for far, a smaller factor is
   a legitimate existence test; a single unscaled graft that fails far is not a verdict.
@@ -205,15 +218,21 @@ Stage 1 evidence and cannot replace A/B/C.
 
 ## 4. Execution order and minimal first packet
 
-1. **Step 0 — reference batch.** Same-run zero-detail B0; source full-resolution and
-   envelope-only boards; confirm the evaluator, split, and readback audit.
-2. **Step 1 — minimal first packet.** Probe A: EQDP/FULL1 → B0 graft at G1-only and G1+G2;
-   Probe B: G1/G2 (and G0 control) scale × amplitude visibility scan. These are forward-only
-   and can be launched together.
-3. **Step 2 — attribution.** If a candidate is far-safe and mid-effective, run probe C
+The implementation runs the original minimal first packet as two forward-only server batches
+so the evaluator/geometry bridge is validated before any graft result is interpreted:
+Step 0 + Probe A first, then Probe B (and C/D as triggered). This changes execution order only,
+not the probes, controls or decision logic.
+
+1. **Step 0 — reference batch.** Same-run zero-detail B0; pilot reference; source
+   full-resolution, envelope-only, resampled and target-G0-envelope boards; confirm the
+   evaluator, split, readback audit and geometry bridge.
+2. **Step 1a — Probe A (minimal existence witness).** EQDP/FULL1 → B0 graft at G1-only and
+   G1+G2 with the frozen scale ladder and matched random controls.
+3. **Step 1b — Probe B.** G1/G2 (and G0 control) scale × amplitude visibility scan.
+4. **Step 2 — attribution.** If a candidate is far-safe and mid-effective, run probe C
    (inherited/free/flat-coarse controls). If far leakage is the dominant limitation, run the
    stronger far-constraint adequacy probe before deciding.
-4. **Step 3 — anchor control and decision.** Run probe D if needed; if a positive signal
+5. **Step 3 — anchor control and decision.** Run probe D if needed; if a positive signal
    survives the controls, consider a small pre-registered second-anchor check before carrying
    the result into Stage 2. Full replication stays in Stage 3.
 
@@ -276,22 +295,28 @@ definitions and decision logic. The following implementation settings are delibe
 open; they must be filled into a Stage 1 settings table and frozen before running. Any change
 after results exist goes into the amendment log and P2 decision log.
 
+The Step 0 + Probe A minimal-first-packet settings are frozen in
+[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); the rows below describe the remaining
+open settings (Probe B/C/D; the Step 0/A rows are now resolved there).
+
 | setting | what must be fixed | current status |
 |---|---|---|
-| Candidate scales | G1, G2, G0; threshold for inserting an intermediate 3–4 px scale | proposed; exact ladder TBD |
-| Pattern family | random seeds and structured pattern(s); number of patterns | TBD |
-| Amplitude ladder | geometric amplitude values and units (board tone); maximum amplitude | TBD |
-| Graft construction | EQDP/FULL1 detail extraction, G1-only versus G1+G2, graft scaling ladder, retention metric | design fixed; exact steps TBD |
-| Far-safe criterion | guard-level vs zero-far-loss; exact training-far thresholds | reference values recorded; final criterion TBD |
-| Mid-effective criterion | target training mid frames, minimum continuous/c03 effect size, whether any frame must cross 0.3 | TBD |
+| Candidate scales | G1, G2, G0; threshold for inserting an intermediate 3–4 px scale | Probe A uses G1/G2 inheritance; Probe B scale ladder TBD |
+| Pattern family | random seeds and structured pattern(s); number of patterns | Probe B TBD; Probe A random control fixed in 03b |
+| Amplitude ladder | geometric amplitude values and units (board tone); maximum amplitude | Probe A frozen at {.25, .50, 1.00}; Probe B TBD |
+| Graft construction | EQDP/FULL1 detail extraction, G1-only versus G1+G2, graft scaling ladder, retention metric | frozen in 03b (including geometry bridge) |
+| Far-safe criterion | guard-level vs zero-far-loss; exact training-far thresholds | frozen for Step 0/A in 03b (`far_guard_pass` + `far_clean`) |
+| Mid-effective criterion | target training mid frames, minimum continuous/c03 effect size, whether any frame must cross 0.3 | frozen for Step 0/A in 03b (mid mean gain ≥ .02 + failing-frame gain ≥ .10) |
 | Attribution controls | exact free-detail definition, flat-coarse construction, matching of amplitude | design fixed; exact implementations TBD |
 | Anchor control | second anchor identity and trigger for the small repeat | proposed `const/seed4` r290; trigger TBD |
-| Execution scope | frames per evaluation, deterministic mode, GPU allocation, output root | TBD (proposed output root: `results/temporal/scale_multiplex/D2/stage1/`) |
+| Execution scope | frames per evaluation, deterministic mode, GPU allocation, output root | frozen for Step 0/A: 270–306, area4 strict, `D2/stage1/`; B/C/D TBD |
 
-The implementation will reuse `src/utils/d2_grid.py` and `src/utils/d2_hierarchy.py` (coarsening,
-lifting, exact projection, readback audit) and the existing D2/Deployment evaluator. It needs a
-forward-only Stage 1 probe runner and launcher; no optimizer or D2 training fork is required for
-the minimal packet.
+The implementation reuses `src/utils/d2_grid.py`, the existing D2/Deployment evaluator and the
+forward library `experiments/lib.py`. New forward-only pieces are
+`src/utils/d2_stage1_boards.py` (geometry adaptation, decomposition, exact inherited graft),
+`src/utils/d2_stage1_analysis.py` (summary/screen rules),
+`experiments/probes/scale_multiplex/d2_stage1_probe.py` (Step 0 / Probe A runner) and
+`launch_d2_stage1.sh`; no optimizer or D2 training fork is used.
 
 ---
 
@@ -299,4 +324,5 @@ the minimal packet.
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); recorded the 32×36→32×45 horizontal-resampling geometry bridge and Step 0 bridge gate; split the original A+B minimal packet into Step 0 + Probe A first, Probe B next | implementation of the approved Stage 1 protocol before any run; execution-order split only |
 | 2026-12-29 | v0.2.1 | Stage 1 protocol approved and recorded: four probes A–D, reference/readout definitions, decision logic, non-goals, settings-to-freeze list; no experiment launched | user approved the Stage 1 experimental approach before implementation |

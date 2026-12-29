@@ -205,3 +205,12 @@ existence/mechanism approach before implementation. It is recorded in
 amplitude ladder; inheritance/constraint attribution controls; and a lightweight anchor-sensitivity
 control. Stage 1 uses forward-only probes and no sustained training. Exact implementation
 settings remain to be frozen; no Stage 1 probe has run yet.
+
+**Update (2026-12-29, Stage 1 Step 0 + Probe A settings frozen / implemented).** The minimal
+first packet was frozen in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md): Step 0
+reference/parity (B0, pilot r20, D0 EQDP/FULL1 full + envelope, resampled source + target G0
+envelope) and Probe A graft (G1-only/G1+G2 at scales {.25,.50,1.00}, matched random controls).
+Implementation found D0 sources use 32×36 units (N=5) while B0 uses 32×45 (N=4); a horizontal
+bilinear 32×36→32×45 bridge is recorded and gated by Step 0 parity/bridge checks. Forward-only
+boards/analysis/runner/launcher are implemented and local NumPy self-tests pass; no Stage 1
+server run has completed. Next: run Step 0, require `PARITY: PASS`, then Probe A.
