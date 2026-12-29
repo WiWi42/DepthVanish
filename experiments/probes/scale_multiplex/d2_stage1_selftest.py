@@ -111,6 +111,25 @@ def main() -> int:
             assert a["unit_min"] >= -0.5 - 1e-9 and a["unit_max"] <= 0.5 + 1e-9, (kind, scale, a)
         print(f"  structured G2 {kind}: zero-per-G1, unit RMS, readback OK")
 
+    # Probe B-amend: G0-grain microtexture organizations.  Each pattern has zero mean per G0
+    # grain and unit RMS; grafting preserves G0 exactly while allowing G1 to vary inside grain.
+    for kind in B.G0_MICROTEXTURE_KINDS:
+        p = B.g0_microtexture_pattern(kind)
+        assert p.shape == B.TARGET_UNIT_HW
+        assert abs(float(np.sqrt(np.mean(p * p))) - 1.0) < 1e-12, kind
+        assert float(np.max(np.abs(B.target_g0(p)))) < 1e-10, kind
+        w1 = G.coarsen2(p)
+        w1_pix = G.lift2(w1)
+        w2 = p - w1_pix
+        res = B.graft_unit(b0_g0, w1_g1=w1, w2_pix=w2, scale=0.1365)
+        a = res["audit"]
+        g1dev = float(np.max(np.abs(G.coarsen2(res["unit"]) - G.lift1(b0_g0))))
+        assert a["g0_readback_err"] < 1e-8, (kind, a)
+        assert a["g1_readback_err"] < 1e-8, (kind, a)
+        assert a["unit_min"] >= -0.5 - 1e-9 and a["unit_max"] <= 0.5 + 1e-9, (kind, a)
+        print(f"  G0 microtexture {kind}: zero-per-G0, unit RMS, g1dev={g1dev:.4f}, "
+              f"detail_std={a['detail_std']:.4f}, readback OK")
+
     print("\nD2 Stage 1 board self-test: PASS")
     return 0
 

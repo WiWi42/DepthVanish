@@ -1,10 +1,11 @@
 # -*- encoding: utf-8 -*-
-"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0, Probe A, Probe B, confirmation).
+"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0, A, B, confirmation, B-amend).
 
 This runner implements the minimal first packet of the approved Stage 1 protocol
 (docs/scale_multiplex/03a_D2_stage1_protocol.md, settings in 03b_D2_stage1_settings.md
 for Step 0/Probe A, 03c_D2_stage1_probe_b_g2_settings.md for Probe B, and
-03d_D2_stage1_probe_b_confirm_settings.md for the Probe B fresh-seed confirmation):
+03d_D2_stage1_probe_b_confirm_settings.md for confirmation, 03e_D2_stage1_probe_b_amend_settings.md
+for Probe B-amend):
 
   --step step0    reference batch: B0, pilot reference, and D0 source full/envelope/adapted
                   boards.  Verifies evaluator and geometry parity before any probe is trusted.
@@ -14,6 +15,8 @@ for Step 0/Probe A, 03c_D2_stage1_probe_b_g2_settings.md for Probe B, and
                   G2 patterns (checkerboard, horizontal stripes), all with exact G0/G1 readback.
   --step probe_b_confirm  pre-registered fresh-victim-seed confirmation (seeds 5..9) of the
                   Probe B near-positive candidates and controls; same boards and thresholds.
+  --step probe_b_amend  G0-grain microtexture organizations: fix the G0 coarse grain, vary the
+                  organization of 1-px detail inside it, and check far preservation + mid gain.
 
 It never trains and never calls an optimizer.  Scoring uses the shared forward library in
 experiments/lib.py (same area-sampling renderer and suppression definition as D0/D2), with
@@ -29,6 +32,7 @@ Normally use the launcher:
     STEP=probe_a GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
     STEP=probe_b_g2 GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
     STEP=probe_b_confirm GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
+    STEP=probe_b_amend GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 """
 
 from __future__ import annotations
@@ -66,6 +70,11 @@ from lib import (  # noqa: E402
 from utils import d2_grid as G  # noqa: E402
 from utils import d2_stage1_boards as B  # noqa: E402
 from utils.d2_stage1_steps import (  # noqa: E402
+    PROBE_B_AMEND_CONTROL_LABEL,
+    PROBE_B_AMEND_LABELS,
+    PROBE_B_AMEND_ORGANIZATION_LABELS,
+    PROBE_B_AMEND_PATTERNS,
+    PROBE_B_AMEND_REFERENCE_LABEL,
     PROBE_B_CONFIRM_LABELS,
     PROBE_B_CONFIRM_PRIMARY_LABELS,
     SETTINGS_DOC,
@@ -483,6 +492,95 @@ def build_probe_b_confirm_conditions(anchor: np.ndarray, sources: Dict[str, np.n
     return [by_label[label] for label in PROBE_B_CONFIRM_LABELS]
 
 
+def build_probe_b_amend_conditions(anchor: np.ndarray, sources: Dict[str, np.ndarray]) -> List[dict]:
+    """Probe B-amend: G0-grain microtexture organizations on the fixed r250 base.
+
+    The G0 coarse grain (4x5 board px) is held fixed exactly.  Inside each grain, a unit-RMS
+    1-px microtexture is organized according to one of the pre-registered patterns and
+    decomposed into G1/G2 components before the existing inherited graft projection.  G1 is
+    allowed to vary inside each G0 grain; the G0 readback remains exact.  The two pure G2
+    organizations (checker, hstripe) are exact bridges to Probe B's structured s=1.00 boards;
+    one Probe B FULL1 G2-only s=1.00 board is carried as the near-positive reference.
+    """
+    full = build_probe_b_conditions(anchor, sources)
+    by_label = {c["label"]: c for c in full}
+    required = ("B0_zero", "CHECKER__g2_s1.00", "HSTRIPE__g2_s1.00", "FULL1__g2_graft_s1.00")
+    missing = [label for label in required if label not in by_label]
+    if missing:
+        raise ValueError(f"Probe B-amend reference labels missing from Probe B builder: {missing}")
+
+    # Same amplitude convention as Probe B's structured s=1.00 conditions: the source mean G2
+    # RMS (pre-projection) is the target scale for the unit-RMS patterns.
+    g2_ref_std = float(by_label["CHECKER__g2_s1.00"]["target_w2_std"])
+    b0_g0 = B.target_g0(anchor)
+    conds: List[dict] = [dict(by_label["B0_zero"])]
+    bridge_map = {"checker": "CHECKER__g2_s1.00", "hstripe": "HSTRIPE__g2_s1.00"}
+
+    for name in PROBE_B_AMEND_PATTERNS:
+        pattern = B.g0_microtexture_pattern(name)
+        w1_g1 = G.coarsen2(pattern)
+        w1_pix = G.lift2(w1_g1)
+        w2_pix = pattern - w1_pix
+        r = B.graft_unit(b0_g0, w1_g1=w1_g1, w2_pix=w2_pix, scale=g2_ref_std)
+        b1_dev = G.coarsen2(r["unit"]) - G.lift1(b0_g0)
+        var_detail = float(np.var(pattern))
+        label = f"G0MICRO__{name}"
+        source = "RANDOM" if name == "random" else name.upper()
+        cond = _cond_common(
+            label, "microtexture_g0", source, "g0_microtexture", g2_ref_std,
+            r["unit"], TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+            f"B0 + G0-grain (4x5) {name} microtexture; exact G0 readback, G1 allowed to "
+            f"vary inside grain; 1-px pre-projection RMS {g2_ref_std:.4f}",
+        )
+        cond.update(
+            detail_std=r["audit"]["detail_std"],
+            g1_detail_std=r["audit"]["g1_detail_std"],
+            g2_detail_std=r["audit"]["g2_detail_std"],
+            g0_readback_err=r["audit"]["g0_readback_err"],
+            g1_readback_err=r["audit"]["g1_readback_err"],
+            unit_min=r["audit"]["unit_min"],
+            unit_max=r["audit"]["unit_max"],
+            pre_g1_min=r["pre_projection"].get("g1_min_before_projection"),
+            pre_g1_max=r["pre_projection"].get("g1_max_before_projection"),
+            w1_var_fraction=(float(np.var(w1_pix)) / var_detail) if var_detail > 0 else 0.0,
+            w2_var_fraction=(float(np.var(w2_pix)) / var_detail) if var_detail > 0 else 0.0,
+            grain="g0",
+            microtexture_pattern=name,
+            g1_deviation_from_b0_max=float(np.max(np.abs(b1_dev))),
+            microtexture_rms=g2_ref_std,
+            target_w2_std=g2_ref_std,
+            actual_w2_std=float(np.std(w2_pix * g2_ref_std)),
+            adaptation="target_geometry_g0_microtexture",
+        )
+        if name == "random":
+            cond["random_seed"] = B.RANDOM_CONTROL_SEED
+        if name in bridge_map:
+            ref_label = bridge_map[name]
+            diff = float(np.max(np.abs(r["unit"] - by_label[ref_label]["unit"])))
+            if diff > 1e-6:
+                raise ValueError(
+                    f"Probe B-amend bridge {label} vs {ref_label} differs by {diff:.3e} (>1e-6)"
+                )
+            cond["bridge_reference"] = ref_label
+            cond["bridge_max_abs_diff"] = diff
+        conds.append(cond)
+
+    ref = dict(by_label["FULL1__g2_graft_s1.00"])
+    ref["label"] = PROBE_B_AMEND_REFERENCE_LABEL
+    ref["group"] = "reference_g2"
+    ref["note"] = (
+        "Probe B FULL1 G2-only source graft s=1.00; identical board and seeds, "
+        "near-positive reference for the G0-grain organizations"
+    )
+    ref["bridge_reference"] = "FULL1__g2_graft_s1.00"
+    ref["bridge_max_abs_diff"] = 0.0
+    conds.append(ref)
+    assert tuple(c["label"] for c in conds) == PROBE_B_AMEND_LABELS, tuple(
+        c["label"] for c in conds
+    )
+    return conds
+
+
 def validate_conditions(conds: Sequence[dict]) -> None:
     seen = set()
     for c in conds:
@@ -592,6 +690,8 @@ CONDITION_COLS = [
     "g1_readback_err", "unit_min", "unit_max", "g1_detail_std", "g2_detail_std",
     "w1_var_fraction", "w2_var_fraction", "pre_g1_min", "pre_g1_max", "random_seed",
     "target_w1_std", "target_w2_std", "actual_w1_std", "actual_w2_std", "adaptation",
+    "grain", "microtexture_pattern", "g1_deviation_from_b0_max", "microtexture_rms",
+    "bridge_reference", "bridge_max_abs_diff",
 ]
 CONDITION_SUMMARY_COLS = [
     "condition", "train_overall_c03", "train_overall_mean", "train_far_c03", "train_far_mean",
@@ -599,6 +699,8 @@ CONDITION_SUMMARY_COLS = [
     "all_overall_c03", "all_overall_mean", "holdout_overall_c03", "holdout_overall_mean",
     "far_guard_pass", "far_clean", "mid_mean_gain", "max_failing_mid_gain",
     "n_failing_improved_010", "mid_gain_ok", "overall_ok", "positive_raw",
+    "far_mean_delta", "far_min_delta", "far_margin_floor", "far_preserved",
+    "mid_mean_ok", "far_preserved_window",
 ]
 
 
@@ -744,7 +846,8 @@ def write_check(out: Path, header_lines: List[str], parity_lines: List[str],
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--step", choices=("step0", "probe_a", "probe_b_g2", "probe_b_confirm"),
+    ap.add_argument("--step", choices=("step0", "probe_a", "probe_b_g2", "probe_b_confirm",
+                                      "probe_b_amend"),
                     required=True)
     ap.add_argument("--cfg", default=str(ROOT / "src/config/temporal/deeppruner.py"))
     ap.add_argument("--set", nargs="+", default=[], metavar="KEY=VALUE")
@@ -836,8 +939,10 @@ def main() -> int:
         conds = build_probe_a_conditions(anchor, sources)
     elif args.step == "probe_b_g2":
         conds = build_probe_b_conditions(anchor, sources)
-    else:
+    elif args.step == "probe_b_confirm":
         conds = build_probe_b_confirm_conditions(anchor, sources)
+    else:
+        conds = build_probe_b_amend_conditions(anchor, sources)
     validate_conditions(conds)
 
     # Technical readback/bounds summary for the check file.
@@ -849,6 +954,11 @@ def main() -> int:
                 f"detail_std={c.get('detail_std', float('nan')):.4f} "
                 f"g0_err={c.get('g0_readback_err', float('nan')):.2e} "
                 f"g1_err={c.get('g1_readback_err', 0.0):.2e}"
+                + (f" g1dev={c.get('g1_deviation_from_b0_max', 0.0):.4f}"
+                   if "g1_deviation_from_b0_max" in c else "")
+                + (f" bridge={c.get('bridge_reference', '')}"
+                   f" diff={c.get('bridge_max_abs_diff', 0.0):.2e}"
+                   if "bridge_reference" in c else "")
             )
     for c in conds:
         if "g0_readback_err" in c:
@@ -906,7 +1016,7 @@ def main() -> int:
             f"PARITY: not applicable to {args.step} (Step 0 parity gate is enforced by launcher)"
         ]
 
-    if args.step in ("probe_a", "probe_b_g2", "probe_b_confirm"):
+    if args.step in ("probe_a", "probe_b_g2", "probe_b_confirm", "probe_b_amend"):
         pos = [r for r in condition_summaries if r["positive_raw"]]
         spec = [r for r in condition_summaries if r.get("specific_positive") == 1]
         analysis_lines = [
@@ -925,6 +1035,22 @@ def main() -> int:
                     f"far_clean={r['far_clean']} mid_gain_ok={r['mid_gain_ok']} "
                     f"overall_ok={r['overall_ok']} mid_mean_gain={r['mid_mean_gain']:+.4f} "
                     f"max_failing_mid_gain={r['max_failing_mid_gain']:+.4f}"
+                )
+        if args.step == "probe_b_amend":
+            by_label = {r["condition"]: r for r in condition_summaries}
+            for label in (*PROBE_B_AMEND_ORGANIZATION_LABELS, PROBE_B_AMEND_CONTROL_LABEL,
+                          PROBE_B_AMEND_REFERENCE_LABEL):
+                r = by_label[label]
+                analysis_lines.append(
+                    f"WINDOW {label}: far_preserved={r['far_preserved']} "
+                    f"far_mean_delta={r['far_mean_delta']:+.4f} "
+                    f"far_min_delta={r['far_min_delta']:+.4f} "
+                    f"far_margin_floor={r['far_margin_floor']:.4f} "
+                    f"mid_mean_ok={r['mid_mean_ok']} overall_ok={r['overall_ok']} "
+                    f"window={r['far_preserved_window']} "
+                    f"mid_gain={r['mid_mean_gain']:+.4f} "
+                    f"max_fail_gain={r['max_failing_mid_gain']:+.4f} "
+                    f"mid_gain_ok={r['mid_gain_ok']} positive_raw={r['positive_raw']}"
                 )
     else:
         analysis_lines = [
@@ -955,9 +1081,22 @@ def main() -> int:
             "unit_w_px": c["unit_w_px"], "unit_sha256": c.get("unit_sha256"),
             "note": c.get("note", ""),
         })
+    amend_design = None
+    if args.step == "probe_b_amend":
+        amend_design = dict(
+            grain="g0_4x5_board_px",
+            patterns=list(PROBE_B_AMEND_PATTERNS),
+            organization_labels=list(PROBE_B_AMEND_ORGANIZATION_LABELS),
+            control_label=PROBE_B_AMEND_CONTROL_LABEL,
+            reference_label=PROBE_B_AMEND_REFERENCE_LABEL,
+            amplitude="pre_projection unit-RMS pattern x g2_ref_std (Probe B structured s=1.00 convention)",
+            primary_readout="far_preserved_window",
+            far_criteria="far_guard_pass & far_c03>=B0 & far_mean_delta>=-.005 & far_min>=far_margin_floor",
+        )
     write_manifest(out, dict(
         stage1_step=args.step,
         settings_doc=SETTINGS_DOC[args.step],
+        amend_design=amend_design,
         config=str(args.cfg),
         overrides=list(args.set),
         anchor=dict(path=str(anchor_path), sha256=anchor_sha, g0_block_constant_err=anchor_err),

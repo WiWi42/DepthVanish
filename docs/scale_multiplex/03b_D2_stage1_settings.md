@@ -11,8 +11,9 @@ screening thresholds are unchanged. This table fills the settings that
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §7 left open for the **minimal first
 packet**: Step 0 (reference/parity batch) and Probe A (known-effective detail graft). Probe B
 is evaluated in the separate focused G2-only settings document `03c`; Probe C
-(inheritance/constraint attribution) and Probe D (anchor sensitivity) remain deferred; their
-settings will be frozen before they run. No probe or
+(inheritance/constraint attribution) remains deferred, and Probe B-amend (microtexture
+organization) is frozen in `03e`; base selection and Probe D are deferred to the post-existence
+Stage 1.5 gate. No probe or
 Probe A threshold in this document is changed after seeing results.
 
 **Parent protocol.** [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md).

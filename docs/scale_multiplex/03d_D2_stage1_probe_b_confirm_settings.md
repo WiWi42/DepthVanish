@@ -200,12 +200,13 @@ Reading:
   far-safe mid-effective structure under the frozen screen.
 
 Decision (following §5): treat this as the reproducible-partial row. Do not lower the +.10
-threshold or reroll seeds. The next question is the **constraint/co-adaptation question**:
-Probe C (inherited vs free/flat-coarse attribution plus a minimal stronger actual-far
-constraint) or a Stage 2 design comparison. A minimal Probe C should use FULL1 G2 s=.50 as the
-near-positive carrier and HSTRIPE s=1.00 as the “mid_gain_ok but far-failing” stress case, and
-ask whether stronger far protection or co-adaptation with B0 can raise the failing-frame gain
-above +.10 without losing far margin. No sustained training is implied.
+threshold or reroll seeds. Under the revised D2 v0.3 sequence, the next existence step is
+**Probe B-amend** (G0-grain microtexture organization under actual far preservation; settings
+03e), then **Probe C** (inherited vs free/flat-coarse attribution plus a minimal stronger
+actual-far constraint). A minimal Probe C should use FULL1 G2 s=.50 as the near-positive
+carrier and HSTRIPE s=1.00 as the “mid_gain_ok but far-failing” stress case. Base selection
+(including the r250 late-round overfitting concern and former Probe D) is deferred to a
+post-existence Stage 1.5 gate before design. No sustained training is implied.
 
 ---
 
@@ -240,5 +241,6 @@ training and no optimizer step.
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.3 sequencing note | Confirmation result retained; next existence steps are Probe B-amend (03e) then Probe C; base selection/Probe D deferred to post-existence Stage 1.5 before design | user direction: add microtexture organization to existence, defer base selection until after existence discussion |
 | 2026-12-29 | v0.2.1-s3 confirmation result | 10 conditions complete (`TECHNICAL: PASS`, 1071.0 s); boards identical to Probe B; no frozen positive (`positive_raw=0`, `specific_positive=0`); FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and mid mean +.0286/+.0341 but failing max +.0744/+.0800 < .10; random controls fail far guard; CHECKER far-safe/weak-mid; HSTRIPE s=1.00 mid_gain_ok but far guard fails; frame-270 far margin threshold-fragile; no coverage gain | reproducible partial signal, not confirmed positive; no threshold lowering/seed reroll; move to Probe C constraint/co-adaptation question (or Stage 2 design) before any training |
 | 2026-12-29 | v0.2.1-s3 | froze fresh-seed confirmation: 10 Probe B conditions (B0; FULL1 G2 graft/random at s=.25/.50/1.00; CHECKER s=1.00; HSTRIPE s=.50/1.00); victim seeds 5–9; unchanged boards and screening thresholds; primary readout FULL1 graft s=.50/1.00 | Probe B mixed/near-positive on seeds 0–4; check victim-RNG robustness before Stage 2; no threshold lowering or seed shopping |

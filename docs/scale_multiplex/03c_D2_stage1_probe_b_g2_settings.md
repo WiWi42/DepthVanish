@@ -229,8 +229,10 @@ candidates reproduce far-clean/overall-ok and mid mean gains +.0286/+.0341 (all 
 ≥ .02), but failing-frame maxima +.0744/+.0800 still miss +.10; random controls fail the far
 guard; frame-270 far margin is threshold-fragile; CHECKER stays far-safe/weak; HSTRIPE s=1.00
 again meets `mid_gain_ok` but fails the far guard. This falls in the reproducible-partial
-branch: no threshold lowering or seed reroll; next is the constraint/co-adaptation question
-(Probe C or Stage 2 design). No sustained training.
+branch: no threshold lowering or seed reroll. Under the revised v0.3 sequence, existence
+continues with Probe B-amend (G0-grain microtexture organization; 03e), then Probe C
+(attribution/constraint); base selection is deferred to Stage 1.5 after existence and before
+design. No sustained training.
 
 ---
 

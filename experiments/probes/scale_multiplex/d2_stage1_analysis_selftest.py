@@ -106,6 +106,7 @@ def main() -> int:
     assert good["mid_mean_gain"] >= 0.02 and good["max_failing_mid_gain"] >= 0.10, good
     assert good["overall_ok"] == 1 and good["positive_raw"] == 1, good
     assert good["specific_positive"] == 1, good
+    assert good["far_preserved"] == 1 and good["far_preserved_window"] == 1, good
     print(f"  graft good: mid_gain={good['mid_mean_gain']:+.4f} "
           f"max_fail_gain={good['max_failing_mid_gain']:+.4f} positive_raw=1 specific=1")
 
@@ -120,6 +121,7 @@ def main() -> int:
     leak = cond["SRC__graft_g1g2_s0.50_leak"]
     assert leak["far_guard_pass"] == 1 and leak["far_clean"] == 0, leak
     assert leak["positive_raw"] == 0, leak
+    assert leak["far_preserved"] == 0 and leak["far_preserved_window"] == 0, leak
     print("  one-far-frame-loss: guard passes but far_clean=0, positive_raw=0")
 
     g2 = cond["G2SRC__g2_graft_s0.50"]

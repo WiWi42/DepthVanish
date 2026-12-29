@@ -358,6 +358,51 @@ def g2_structured_pattern(kind: str) -> np.ndarray:
     return p / rms
 
 
+G0_MICROTEXTURE_KINDS = ("checker", "hstripe", "vstripe", "diag", "mosaic2", "random")
+
+
+def g0_microtexture_pattern(kind: str) -> np.ndarray:
+    """Unit-RMS, zero-mean-per-G0 microtexture pattern on the 32x45 target grid.
+
+    The patterns are full-grid organizations (not per-block phase-reset tiles) with fixed
+    formulas, then projected to zero mean inside every G0 (4x5) grain and normalised to unit
+    RMS.  They are intended to be decomposed at G1/G2 and grafted with exact G0 readback:
+
+    * ``checker``  : 1-px checkerboard; preserves G1 exactly (like Probe B CHECKER).
+    * ``hstripe``  : 1-px horizontal stripes; preserves G1 exactly (like Probe B HSTRIPE).
+    * ``vstripe``  : 1-px vertical stripes; small G1 component after G0 projection.
+    * ``diag``     : diagonal bands of period 4; moderate G1 component.
+    * ``mosaic2``  : 2x2 block checker; larger G1 component.
+    * ``random``   : fixed-seed matched random microtexture; control with the largest G1
+                     component.
+
+    For ``checker`` and ``hstripe`` the formula matches :func:`g2_structured_pattern`, so
+    scaling by the Probe B structured RMS reproduces the Probe B CHECKER/HSTRIPE s=1.00
+    boards; the runner uses this as an exact bridge.
+    """
+    if kind not in G0_MICROTEXTURE_KINDS:
+        raise ValueError(f"unknown G0 microtexture pattern: {kind!r}")
+    y, x = np.indices((G.G2_H, G.G2_W))
+    if kind == "checker":
+        p = np.where((x + y) % 2 == 0, 1.0, -1.0)
+    elif kind == "hstripe":
+        p = np.where(y % 2 == 0, 1.0, -1.0)
+    elif kind == "vstripe":
+        p = np.where(x % 2 == 0, 1.0, -1.0)
+    elif kind == "diag":
+        p = np.where((x + y) % 4 < 2, 1.0, -1.0)
+    elif kind == "mosaic2":
+        p = np.where(((x // 2) + (y // 2)) % 2 == 0, 1.0, -1.0)
+    else:  # random
+        p = np.random.default_rng(RANDOM_CONTROL_SEED).normal(size=(G.G2_H, G.G2_W))
+    p = p.astype(np.float64)
+    p = p - target_g0_envelope(p)
+    rms = float(np.sqrt(np.mean(p * p)))
+    if rms <= 0:
+        raise ValueError(f"degenerate G0 microtexture pattern: {kind!r}")
+    return p / rms
+
+
 def unit_array_stats(unit: np.ndarray) -> Dict[str, float]:
     """Small summary used by runners and tests for any 32x45 target unit."""
     u = _as_unit(unit, TARGET_UNIT_HW, "target_unit")

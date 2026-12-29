@@ -1,7 +1,7 @@
-# D2 — Scale-multiplexed refinement: three-stage mid-level plan (v0.2)
+# D2 — Scale-multiplexed refinement: three-stage mid-level plan (v0.3)
 
-**Status (2026-12-29).** **v0.2 framework; the previous v0.1 single-implementation training plan
-is superseded.** The big question of D2 is whether **scale multiplex** — a single static patch
+**Status (2026-12-29).** **v0.3 framework (revised v0.2 sequence); the previous v0.1
+single-implementation training plan is superseded.** The big question of D2 is whether **scale multiplex** — a single static patch
 whose far-effective coarse pattern is refined by nested, inherited finer structures that
 reconstruct back to the coarse parent — is a reasonable and effective way to improve the whole
 trajectory. v0.1 committed too early to one concrete instance and one training recipe, and its
@@ -26,8 +26,14 @@ the frame-270 far margin is threshold-fragile, random controls fail the far guar
 far-safe/weak, and HSTRIPE s=1.00 meets mid_gain_ok but fails far guard. See
 [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
 The pre-registered partial branch applies: no threshold lowering or seed reroll; next is
-Probe C (constraint/co-adaptation) or a Stage 2 design comparison. Probe C/D and Stage 2/3
-settings remain to be discussed and frozen.**
+**Probe B-amend** (G0-grain microtexture organization under actual far preservation), then
+**Probe C** (attribution/constraint). Base-round selection (including the r140/r200/r250
+late-round overfitting concern) and the former Probe D are deferred to a **Stage 1.5
+base-selection gate** after the existence discussion and before Stage 2 design. Probe B-amend
+is frozen in
+[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) and
+implemented, ready to run. Current existence results remain conditional on the fixed r250
+base. Probe C and Stage 2/3 settings remain to be discussed and frozen.**
 
 ---
 
@@ -135,10 +141,12 @@ eval. The runner now uses fixed-seed common random numbers over `(0,1,2,3,4)` an
 metrics; B0 seed-0 parity, D0 mean sanity and the geometry bridge are gates, pilot/D0 coverage
 are report-only. Probe B (G2-only) ran and is mixed/near-positive; its settings and result are
 recorded in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md);
-the fresh-seed confirmation is frozen in
-[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
-implemented;
-Probe C/D settings remain to be frozen before those probes run.
+the fresh-seed confirmation is recorded in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md);
+Probe B-amend is frozen in
+[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) and
+implemented; Probe C settings remain open; base selection and Probe D are deferred to the
+post-existence Stage 1.5 gate.
 **The five-seed Step 0 rerun passed all gates on 2026-12-29**
 (B0 seed-0 exact, D0 means within .005, bridge EQDP .867/.133 and FULL1 1.000/.533); seed noise
 and threshold checks are recorded in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md)
@@ -226,8 +234,22 @@ equal to or better than same-seed B0, but far mean is only neutral at s=.50 and 
 at s=1.00, and pooled over ten seeds frame 270 sits on the .3 threshold (.3035 B0 vs
 .2994/.2904 candidates). Mid coverage is unchanged (.7273, no failing frame crosses .3).
 This is the **reproducible-partial branch**; no threshold lowering or seed reroll, and the
-next step is Probe C (constraint/co-adaptation) or a Stage 2 design comparison. Full result:
+next existence step is **Probe B-amend** (microtexture organization), then **Probe C**
+(attribution/constraint); base selection is deferred to Stage 1.5. Full result:
 [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
+
+**Probe B-amend (frozen/implemented 2026-12-29).** The new existence angle asks whether, inside
+a fixed G0 coarse grain (4x5 board px), different organizations of 1-px microtexture preserve
+actual far response while improving mid response. The current r250 base is held fixed; base
+selection is explicitly deferred. Six organizations are pre-registered — checker, hstripe,
+vstripe, diag, mosaic2 and a matched random control — at one fixed pre-projection RMS
+(`g2_ref_std` from Probe B); checker/hstripe are exact bridges to Probe B CHECKER/HSTRIPE
+s=1.00, and FULL1 G2 s=1.00 is carried as the near-positive reference (8 conditions total).
+G0 readback is exact while G1 is allowed to vary inside the grain; `far_preserved` /
+`far_preserved_window` add a pre-registered continuous far-margin criterion. No amplitude or
+base sweep. Settings:
+[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md);
+runner/launcher and local tests are implemented; the run has not started yet.
 
 **Goal.** Establish whether a fine structure exists that is far-safe under the actual
 renderer/victim and produces a useful mid attack gain; and whether nested inheritance can carry
@@ -242,25 +264,61 @@ it. The stage uses forward-only probes, no sustained training, and no optimizer 
   2–3 board px, G2 1 px, G0 4–5 px control; insert an intermediate 3–4 px scale only if needed)
   and a small amplitude ladder. Map actual far leakage against mid response and test whether
   block-mean preservation is sufficient for actual far safety.
+- **B-amend. G0-grain microtexture organization** — hold the G0 coarse grain and its value
+  fixed; organize the 1-px detail inside the grain in different pre-registered ways (checker,
+  hstripe, vstripe, diag, mosaic2, random) and check whether actual far response stays
+  preserved while mid response changes. This adds texture organization under actual
+  far-sampling preservation to the existence question; no amplitude/base sweep.
 - **C. Inheritance/constraint attribution** — inherited versus free/unconstrained detail,
-  B0+detail versus flat-coarse+detail, and a minimal stronger-far-constraint probe if leakage
-  dominates. This separates nested-inheritance value from merely adding degrees of freedom.
-- **D. Anchor sensitivity** — lightweight control on the primary anchor; a pre-registered
-  second dev anchor (`const/seed4` r290) is used only if a positive or fragile signal requires
-  it.
+  B0+detail versus flat-coarse+detail, organization attribution, and a minimal stronger
+  actual-far/sampling-aware constraint probe if leakage dominates. This separates
+  nested-inheritance value from merely adding degrees of freedom.
+- **D. Base/anchor selection** — moved out of the fixed-base existence sequence to a
+  post-existence, pre-design **Stage 1.5 gate** (see below): base-round selection, the
+  overfitting/stability check, and second dev anchor (`const/seed4` r290) if needed.
 
 **Decision principle.** A positive Stage 1 signal requires far-safe, mid-effective inherited
-detail with attribution controls; it proceeds to Stage 2, not straight to 300-round training. A
-negative result is reported and D2 stops or revises the representation. The protocol records the
-readout definitions, attribution logic, non-goals and settings-to-freeze list.
+detail with attribution controls; after the existence decision it proceeds to Stage 1.5 base
+selection and then Stage 2, not straight to 300-round training. A negative result is reported
+and D2 stops or revises the representation. The protocol records the readout definitions,
+attribution logic, non-goals and settings-to-freeze list.
+
+---
+
+## 4.5 Stage 1.5 — Base selection gate (after existence, before design)
+
+**Why it is here.** The existence probes A/B/B-confirm/B-amend/C run on the fixed current r250
+base. That base is a late D3a checkpoint and may sit near a narrow far optimum; the earlier
+question of a converged-but-not-overfit base (for example r140/r150–170, r200, r250) is
+deferred until existence has been discussed, and must be resolved before entering design.
+Keeping the base fixed now prevents base choice from rescuing or confounding the existence
+question.
+
+**Entry condition.** Existence must yield a positive or sufficiently strong partial signal;
+otherwise report/revise the representation and do not enter base selection or design.
+
+**What it does.**
+
+- Pre-register candidate base rounds (and anchors if needed); compare them with multi-seed
+  far/mid/overall profiles, continuous far margins, cross-seed stability and structural/visual
+  checks. Do not choose a base solely from the highest training-set far coverage.
+- Verify the minimal existence witness on the selected base (carry-over check): the race is
+  not to find a base on which only one old number looks good.
+- Fold the former Probe D anchor sensitivity here (including `const/seed4` r290 if a positive
+  or fragile signal requires it).
+
+**Exit gate.** A chosen base (and anchor decision) on which the minimal existence witness
+remains valid. Only then does Stage 2 compare designs; Stage 3 owns stable training and
+generalization.
 
 ---
 
 ## 5. Stage 2 — Mid-level design comparison
 
-**Goal.** Once existence is plausible, compare a small number of hypothesis-driven design
-choices — not a hyperparameter sweep. Engineering knobs shared by all variants (lr, trust region,
-checkpoint schedule, projection implementation) are implementation details, not scientific arms.
+**Goal.** Once existence is plausible and the Stage 1.5 base has been selected, compare a small
+number of hypothesis-driven design choices — not a hyperparameter sweep. Engineering knobs
+shared by all variants (lr, trust region, checkpoint schedule, projection implementation) are
+implementation details, not scientific arms.
 
 **Mid-level dimensions to compare (subset to be chosen next):**
 
@@ -269,6 +327,8 @@ checkpoint schedule, projection implementation) are implementation details, not 
 - **Inheritance/coupling and far protection:** exact coarse readback vs stronger far-null/far-
   consistency constraints; fixed coarse parent vs limited adaptation; how much actual far
   freedom is allowed.
+- **Microtexture organization:** whether the B-amend organizations that preserve far response
+  survive as design arms, and how organization interacts with inheritance/constraint.
 - **Attack objective/allocation:** all-frame equalized objective vs far-protected/mid-focused
   objectives; how fine detail is driven toward the failing mid frames without losing far.
 - **Controls:** anchor-only; single-scale fine/unconstrained; historical weighted multiscale as a
@@ -357,15 +417,20 @@ and validation plan.
    [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), focused G2-only Probe B in
    [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md), and the
    fresh-seed confirmation in
-   [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md);
+   [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md),
+   Probe B-amend in
+   [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md);
    Step 0 passed, Probe A is negative, Probe B is mixed/near-positive, and the seeds 5–9
-   confirmation is a reproducible partial signal with no frozen positive. Next: decide and
-   freeze Probe C (inherited/free/flat-coarse attribution plus a minimal stronger actual-far
-   constraint) or a Stage 2 constrained/co-adapted design; no threshold lowering or seed
-   reroll. Probe C/D remain to be triggered and frozen.
-2. **Stage 2:** choose the mid-level design dimensions, arm/control set, objective/coupling
+   confirmation is a reproducible partial signal with no frozen positive. Next: run Probe
+   B-amend (G0-grain microtexture organization; fixed r250 base), then Probe C
+   (inherited/free/flat-coarse attribution plus minimal stronger actual-far constraint), then
+   the existence decision. Base selection and Probe D are deferred to Stage 1.5 after
+   existence and before design.
+2. **Stage 1.5:** base selection gate (candidate rounds e.g. r140/r150–170, r200, r250;
+   overfitting/stability check; carry-over verification; former Probe D merged here).
+3. **Stage 2:** choose the mid-level design dimensions, arm/control set, objective/coupling
    variants, and comparison protocol.
-3. **Stage 3:** choose stable training/rollback protocol, seeds, validation and final gates.
+4. **Stage 3:** choose stable training/rollback protocol, seeds, validation and final gates.
 
 No D2-A/B training is launched until the Stage 1–3 settings are discussed and recorded.
 
@@ -375,6 +440,7 @@ No D2-A/B training is launched until the Stage 1–3 settings are discussed and 
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.3 sequence + v0.2.1-s4 B-amend | Revised D2 sequence: add **Probe B-amend** (G0-grain microtexture organization under actual far preservation) inside fixed-base Stage 1; keep Probe C after it; move base-round selection and former Probe D to a post-existence **Stage 1.5 base-selection gate** before design. B-amend settings frozen in [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) and implemented; current existence results remain conditional on r250 | user direction: add texture-organization angle to existence validation; defer base selection until after existence discussion, before design; keep r250 fixed for now |
 | 2026-12-29 | v0.2.1-s3 confirmation result | 10 conditions complete (`TECHNICAL: PASS`, 1071.0 s); boards identical to Probe B; no frozen positive (`positive_raw=0`, `specific_positive=0`); FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and mid mean +.0286/+.0341 (all seeds ≥ .02) but failing max +.0744/+.0800 < .10; random controls fail far guard; CHECKER far-safe/weak; HSTRIPE s=1.00 mid_gain_ok but far guard fail; frame-270 margin threshold-fragile; candidate mid coverage unchanged, s=1 random controls drop to .636 | reproducible partial signal, not confirmed positive; no threshold change/seed reroll; move to Probe C constraint/co-adaptation or Stage 2 design; no training |
 | 2026-12-29 | v0.2.1-s3 | Probe B fresh-seed confirmation frozen/implemented in [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md): 10 Probe B conditions, victim seeds 5–9, same boards/thresholds, primary FULL1 G2 s=.50/1.00; runner/launcher support `probe_b_confirm`; run pending | Probe B near-positive on seeds 0–4; check victim-RNG robustness before Stage 2; no threshold change or seed shopping |
 | 2026-12-29 | v0.2.1-s2 Probe B result | Probe B complete (`TECHNICAL: PASS`, 19 conditions, 1210.4 s): no frozen positive (`positive_raw=0`, `specific_positive=0`); FULL1 G2-only s=.50/1.00 near-positive (far-clean/overall-ok, mid mean +.0267/+.0325 all seeds ≥ .02, failing max +.0730/+.0926 below .10); FULL1 random and HSTRIPE leak far at frames 270/271; CHECKER far-safe, mid +.0183; EQDP G2 weaker, leaks above s=.25; candidate mid coverage unchanged, s=1 random controls drop to .636; seed-4 extra far-frame loss | mixed near-positive at 1-px scale; Stage 1 unresolved; propose fresh victim-seed confirmation (5–9) before Stage 2; no threshold change, no sustained training |

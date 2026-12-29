@@ -1,7 +1,7 @@
 # D2 design brief — background, evidence, constraints, and open design questions
 
 **Date:** 2026-12-28
-**Status (updated 2026-12-29):** background/evidence document. The active D2 **v0.2 three-stage
+**Status (updated 2026-12-29):** background/evidence document. The active D2 **v0.3 three-stage
 mid-level plan** is now recorded in
 [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); the earlier v0.1
 single-instance training protocol is superseded. Step 0 preflight/smoke and a 20-round LR pilot
@@ -20,8 +20,11 @@ fresh-victim-seed confirmation (seeds 5–9) has now run and is a reproducible p
 frozen positive, FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and mid mean +.0286/+.0341,
 but failing max +.0744/+.0800 remains below +.10; frame-270 far margin is threshold-fragile,
 random controls fail the far guard, CHECKER is far-safe/weak, HSTRIPE s=1.00 meets mid_gain_ok
-but fails the far guard. Details in
-[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.**
+but fails the far guard. Under the v0.3 sequence, existence continues with Probe B-amend
+(G0-grain microtexture organization; frozen/implemented, ready to run), then Probe C; base
+selection/Probe D are deferred to Stage 1.5 after existence and before design. Details in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6 and
+[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md).**
 D2 has not been launched as a formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
@@ -67,7 +70,7 @@ tree when a gate fails.
 | D3a | complete 2026-12-27 | strict objective screen; no clean objective winner; `deficit` is only mid-first candidate, with far trade-off; `disttarget` negative; `noeq` fails; equalisation stays ON |
 | D3b | complete 2026-12-28 | onset-aware delayed cosine mechanically valid (4/4 prefix PASS) but negative/mixed; 0/4 full-success; not adopted |
 | **D3** | **closed 2026-12-28** | mid-first objective/schedule loop stopped; constant lr retained; no D3 winner |
-| **D2** | **v0.2 three-stage plan recorded; Stage 1 protocol approved; Step 0 + Probe A settings frozen; not formally launched** | D2 doc: Stage 1 existence/mechanism probes (protocol in `03a_D2_stage1_protocol.md`; Step 0/A settings in `03b_D2_stage1_settings.md`) → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
+| **D2** | **v0.3 revised sequence recorded; Stage 1 Step 0 PASS, A negative, B near-positive, confirmation partial; B-amend frozen/implemented; not formally launched** | D2 doc: Stage 1 existence/mechanism probes (protocol in `03a_D2_stage1_protocol.md`; settings in `03b`/`03c`/`03d`/`03e`) → post-existence Stage 1.5 base selection → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
 | D4 | planned | digital candidate freeze (n ≥ 3 seeds, print-ready artefact, legality audit, cross-model inference) |
 | P0 / P1 / P2 | not started | print-capture calibration; physical verification; conditional decision tree |
 
@@ -385,9 +388,10 @@ D3a conclusions:
 ### 4.5 D2 current state
 
 - D2 has **not been launched as a formal stage**; no formal D2-A/D2-B training has run.
-- [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now contains the **v0.2
+- [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now contains the **v0.3
   three-stage mid-level plan** (existence/mechanism probes → design comparison → stable
-  training/generalization). The v0.1 single-instance D2-A/D2-B training protocol is superseded.
+  training/generalization), with a post-existence Stage 1.5 base-selection gate before design.
+  The v0.1 single-instance D2-A/D2-B training protocol is superseded.
 - [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) records the **approved Stage 1
   protocol** (probes A–D, readout definitions, controls, decision logic, settings to freeze).
   Step 0, Probe A and Probe B have run; Probe B is mixed/near-positive.
@@ -408,6 +412,12 @@ D3a conclusions:
   the far guard; CHECKER is far-safe/weak; HSTRIPE s=1.00 meets mid_gain_ok but fails far
   guard; the frame-270 far margin is threshold-fragile. See
   [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
+- Probe B-amend is frozen in
+  [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) and
+  implemented: fixed r250 base + G0 4x5 grain; six G0 microtexture organizations (checker,
+  hstripe, vstripe, diag, mosaic2, random) + FULL1 reference; fixed `g2_ref_std`; seeds 0–4;
+  `far_preserved_window` primary readout; base selection and former Probe D deferred to
+  Stage 1.5 after existence. Current existence results remain conditional on r250.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently
@@ -785,7 +795,7 @@ and the failure history above.
 |---|---|
 | [`11_progress_review_20261228.md`](11_progress_review_20261228.md) | current whole-project status after D3 closure; archive paths; overall-first reorientation |
 | [`video_attack_design.md`](video_attack_design.md) | original design hypotheses, fixed settings, stage plan, guardrails; some D2 assumptions are historical |
-| [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | active D2 v0.2 three-stage mid-level plan; LR pilot results; old v0.1 training protocol and A/B/C plan archived in git history |
+| [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | active D2 v0.3 three-stage mid-level plan with post-existence Stage 1.5 base-selection gate; LR pilot results; old v0.1 training protocol and A/B/C plan archived in git history |
 | [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) | approved D2 Stage 1 protocol (v0.2.1): graft, scale/visibility scan, inheritance attribution, anchor control; readouts, decision logic and settings-to-freeze list |
 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | D3a/D3b protocols, results, closure; baseline numbers and objective/schedule conclusions |
 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | D0 envelope/frontier evidence and C1 flags |

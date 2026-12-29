@@ -26,6 +26,11 @@ FAR_GUARD = dict(c03=0.90, mean=0.410, min=0.273)
 MIN_MID_MEAN_GAIN = 0.02
 MIN_FAILING_FRAME_GAIN = 0.10
 MAX_OVERALL_MEAN_DROP = 0.005
+# Probe B-amend far-preservation criteria (pre-registered in 03e): the far mean may not drop by
+# more than the overall-mean tolerance, and the candidate may consume at most half of the base's
+# margin between its far minimum and the far-guard floor.
+FAR_MEAN_TOL = 0.005
+FAR_MIN_MARGIN_FRACTION = 0.5
 
 
 def band_of_frame(frame: int) -> str:
@@ -124,6 +129,9 @@ def build_condition_summaries(per_frame: Sequence[dict],
       overall_ok    = training overall coverage does not fall below B0 AND overall mean
                       does not fall by more than .005;
       positive_raw  = far_clean AND mid_gain_ok AND overall_ok.
+    Probe B-amend additionally computes far_mean_delta, far_min_delta, far_margin_floor,
+    far_preserved (a continuous far-margin criterion), mid_mean_ok and far_preserved_window;
+    these do not change positive_raw or the earlier flags.
     This is only a screen helper for reading the batch; Stage 1 conclusions still require
     the random-control specificity and the protocol's attribution logic.
     """
@@ -140,6 +148,8 @@ def build_condition_summaries(per_frame: Sequence[dict],
         train_overall_mean=m("B0_zero", "train", "overall", "mean"),
         train_mid_mean=m("B0_zero", "train", "mid", "mean"),
         train_far_c03=m("B0_zero", "train", "far", "c03"),
+        train_far_mean=m("B0_zero", "train", "far", "mean"),
+        train_far_min=m("B0_zero", "train", "far", "min"),
     )
     out = []
     for cond in labels:
@@ -181,6 +191,20 @@ def build_condition_summaries(per_frame: Sequence[dict],
             and float(train_overall["mean"]) >= b0["train_overall_mean"] - MAX_OVERALL_MEAN_DROP - 1e-12
         )
         positive_raw = bool(far_clean and mid_gain_ok and overall_ok)
+        far_mean_delta = float(far_mean - b0["train_far_mean"])
+        far_min_delta = float(far_min - b0["train_far_min"])
+        far_margin_floor = float(
+            FAR_GUARD["min"]
+            + FAR_MIN_MARGIN_FRACTION * (b0["train_far_min"] - FAR_GUARD["min"])
+        )
+        far_preserved = bool(
+            far_guard_pass
+            and far_c03 >= b0["train_far_c03"] - 1e-12
+            and far_mean_delta >= -FAR_MEAN_TOL - 1e-12
+            and far_min >= far_margin_floor - 1e-12
+        )
+        mid_mean_ok = bool(mid_mean_gain >= MIN_MID_MEAN_GAIN - 1e-12)
+        far_preserved_window = bool(far_preserved and mid_mean_ok and overall_ok)
         out.append(dict(
             condition=cond,
             train_overall_c03=float(train_overall.get("c03", float("nan"))),
@@ -204,6 +228,12 @@ def build_condition_summaries(per_frame: Sequence[dict],
             mid_gain_ok=int(mid_gain_ok),
             overall_ok=int(overall_ok),
             positive_raw=int(positive_raw),
+            far_mean_delta=float(far_mean_delta),
+            far_min_delta=float(far_min_delta),
+            far_margin_floor=float(far_margin_floor),
+            far_preserved=int(far_preserved),
+            mid_mean_ok=int(mid_mean_ok),
+            far_preserved_window=int(far_preserved_window),
             _gains=gains,
         ))
     return out
@@ -245,4 +275,18 @@ def add_specificity(condition_summaries: List[dict], cond_meta: Dict[str, dict])
         elif meta["group"] == "structured_g2":
             rec["specificity_note"] = (
                 "structured G2 candidate pattern; compare against same-scale random controls and B0"
+            )
+        elif meta["group"] == "microtexture_g0":
+            if meta.get("source") == "RANDOM":
+                rec["specificity_note"] = (
+                    "matched G0-grain random microtexture control; no source pairing"
+                )
+            else:
+                rec["specificity_note"] = (
+                    "G0-grain organization probe; compare with G0MICRO__random and the exact "
+                    "Probe B CHECKER/HSTRIPE bridges; no formal paired specificity"
+                )
+        elif meta["group"] == "reference_g2":
+            rec["specificity_note"] = (
+                "Probe B reference board (same seeds); near-positive calibration, not a new organization"
             )

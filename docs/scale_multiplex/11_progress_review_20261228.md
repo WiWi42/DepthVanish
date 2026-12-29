@@ -308,3 +308,19 @@ equal B0; holdout .75. This is the pre-registered **reproducible-partial branch*
 lowering or seed reroll; next is Probe C (inherited/free/flat-coarse attribution + minimal
 stronger actual-far constraint) or a Stage 2 constrained/co-adapted design. No training.
 Details: [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
+
+**Update (2026-12-29, D2 v0.3 order + Probe B-amend frozen/implemented).** Per user direction,
+the existence sequence is revised while keeping the current r250 base fixed: Step 0 → A → B →
+B confirmation → **Probe B-amend** → Probe C → existence decision; base-round selection and
+the former Probe D move to a **Stage 1.5 base-selection gate** after the existence discussion
+and before design. Current existence results remain conditional on r250. Probe B-amend freezes
+the G0 coarse grain (4x5 board px) and organizes 1-px detail inside it in six pre-registered
+ways (checker, hstripe, vstripe, diag, mosaic2, random) at fixed pre-projection RMS
+`g2_ref_std`, with G0 exact and G1 allowed to vary inside the grain. It includes B0, the six
+G0MICRO organizations, and the exact Probe B FULL1 G2 s=1.00 reference (8 conditions, seeds
+0–4); checker/hstripe are exact bridges to Probe B CHECKER/HSTRIPE s=1.00. It adds the
+continuous `far_preserved` / `far_preserved_window` readout (guard + no far coverage loss +
+far mean drop ≤ .005 + far min keeps at least half of B0's guard margin; window adds mid mean
+≥ .02 and overall_ok). Settings: [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md).
+Runner/launcher support `probe_b_amend`; board/config/analysis self-tests pass; the run has
+not started yet. No amplitude/base sweep, no training.

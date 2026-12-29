@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
 # =============================================================================
-# D2 Stage 1 -- forward-only probes (Step 0, Probe A, Probe B G2-only, G2 confirmation)
+# D2 Stage 1 -- forward-only probes (Step 0, A, B, B confirmation, B-amend)
 #
 # Protocol : docs/scale_multiplex/03a_D2_stage1_protocol.md
 # Settings : docs/scale_multiplex/03b_D2_stage1_settings.md (Step 0/A),
 #            docs/scale_multiplex/03c_D2_stage1_probe_b_g2_settings.md (Probe B),
-#            docs/scale_multiplex/03d_D2_stage1_probe_b_confirm_settings.md (confirmation)
+#            docs/scale_multiplex/03d_D2_stage1_probe_b_confirm_settings.md (confirmation),
+#            docs/scale_multiplex/03e_D2_stage1_probe_b_amend_settings.md (Probe B-amend)
 #
 # Usage (repository root, one free GPU required):
 #   STEP=step0  GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 #   STEP=probe_a GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 #   STEP=probe_b_g2 GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 #   STEP=probe_b_confirm GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
+#   STEP=probe_b_amend GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 #
-# Step 0 must finish with "PARITY: PASS" before Probe A / Probe B / confirmation is allowed to run.
+# Step 0 must finish with "PARITY: PASS" before Probe A / Probe B / confirmation / B-amend is
+# allowed to run.
 # Outputs: results/temporal/scale_multiplex/D2/stage1/<step>/
 # Logs:    results/temporal/scale_multiplex/D2/stage1/logs/<step>.log
 #
 # Environment overrides:
-#   REPO, PY, STEP=step0|probe_a|probe_b_g2|probe_b_confirm, GPU, MIN_FREE_MIB,
+#   REPO, PY, STEP=step0|probe_a|probe_b_g2|probe_b_confirm|probe_b_amend, GPU, MIN_FREE_MIB,
 #   ANCHOR, ANCHOR_SHA, EQDP, FULL1, PILOT, OUT_ROOT, OVERWRITE=0|1
 # =============================================================================
 set -euo pipefail
@@ -47,8 +50,8 @@ log() { printf '==> %s\n' "$*"; }
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
 
 case "$STEP" in
-  step0|probe_a|probe_b_g2|probe_b_confirm) ;;
-  *) die "STEP must be step0, probe_a, probe_b_g2 or probe_b_confirm, got '$STEP'" ;;
+  step0|probe_a|probe_b_g2|probe_b_confirm|probe_b_amend) ;;
+  *) die "STEP must be step0, probe_a, probe_b_g2, probe_b_confirm or probe_b_amend, got '$STEP'" ;;
 esac
 case "$OUT_ROOT" in
   ''|'/') die "refusing unsafe OUT_ROOT='$OUT_ROOT'" ;;

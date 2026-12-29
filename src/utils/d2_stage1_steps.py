@@ -5,10 +5,13 @@ Centralised so the runner and local self-tests share one source of truth for:
 
 * which victim-seed list each step uses (base seeds 0..4 vs. confirmation seeds 5..9);
 * the pre-registered Probe B confirmation condition subset;
+* the Probe B-amend G0-grain microtexture organizations and reference labels;
 * the settings document that governs each step.
 
 The original Step 0 / Probe A / Probe B steps keep EVAL_SEEDS=(0,1,2,3,4).  The confirmation
 step uses the previously unused seeds (5,6,7,8,9) with common random numbers within the run.
+Probe B-amend returns to the base seeds (0..4) so its CHECKER/HSTRIPE bridges and FULL1
+reference can be compared directly with Probe B.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ STEP_EVAL_SEEDS = {
     "probe_a": BASE_EVAL_SEEDS,
     "probe_b_g2": BASE_EVAL_SEEDS,
     "probe_b_confirm": CONFIRM_EVAL_SEEDS,
+    "probe_b_amend": BASE_EVAL_SEEDS,
 }
 
 # Pre-registered confirmation subset.  The boards are produced by the same Probe B builder, so
@@ -47,9 +51,26 @@ PROBE_B_CONFIRM_PRIMARY_LABELS = (
     "FULL1__g2_graft_s1.00",
 )
 
+# Probe B-amend: fix the r250 B0 base and the G0 (4x5 board px) coarse grain; vary only the
+# organization of the 1-px microtexture inside each G0 grain at a fixed pre-projection RMS.
+# CHECKER and HSTRIPE are exact bridges to Probe B's structured s=1.00 boards; FULL1 G2 s=1.00
+# is the near-positive reference.  The random pattern is the matched control.
+PROBE_B_AMEND_PATTERNS = ("checker", "hstripe", "vstripe", "diag", "mosaic2", "random")
+PROBE_B_AMEND_ORGANIZATION_LABELS = tuple(
+    f"G0MICRO__{name}" for name in PROBE_B_AMEND_PATTERNS if name != "random"
+)
+PROBE_B_AMEND_CONTROL_LABEL = "G0MICRO__random"
+PROBE_B_AMEND_REFERENCE_LABEL = "REF__FULL1__g2_graft_s1.00"
+PROBE_B_AMEND_LABELS = (
+    "B0_zero",
+    *(f"G0MICRO__{name}" for name in PROBE_B_AMEND_PATTERNS),
+    PROBE_B_AMEND_REFERENCE_LABEL,
+)
+
 SETTINGS_DOC = {
     "step0": "docs/scale_multiplex/03b_D2_stage1_settings.md",
     "probe_a": "docs/scale_multiplex/03b_D2_stage1_settings.md",
     "probe_b_g2": "docs/scale_multiplex/03c_D2_stage1_probe_b_g2_settings.md",
     "probe_b_confirm": "docs/scale_multiplex/03d_D2_stage1_probe_b_confirm_settings.md",
+    "probe_b_amend": "docs/scale_multiplex/03e_D2_stage1_probe_b_amend_settings.md",
 }
