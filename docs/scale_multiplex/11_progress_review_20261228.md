@@ -215,9 +215,18 @@ bilinear 32×36→32×45 bridge is recorded and gated by Step 0 parity/bridge ch
 boards/analysis/runner/launcher are implemented and local NumPy self-tests pass; no Stage 1
 server run has completed. Next: run Step 0, require `PARITY: PASS`, then Probe A.
 
-**Update (2026-12-29, first Step 0 run / rendering alignment).** The first Step 0 server run
+**Update (2026-12-29, first Step 0 run / rendering alignment — diagnosis superseded by the next update).** The first Step 0 server run
 completed all 10 reference boards: B0 parity and both geometry bridges passed; pilot/D0 coverage
 parity failed while GT/`u_px` matched the archive. The cause was CPU vs GPU board rendering in
 the probe vs the D2 trainer. The runner now moves boards to GPU before scoring; D0 archived
 coverage is report-only (D0 was CPU-rendered), B0/pilot parity + D0 means + bridge remain gates;
 Probe A conditions/thresholds unchanged. Step 0 rerun pending; Probe A not yet run.
+
+**Update (2026-12-29, second Step 0 run / stochastic victim).** The second Step 0 run (GPU board
+rendering) reproduced the first run's metrics exactly, disproving the CPU/GPU diagnosis. The
+real cause is that DeepPruner's PatchMatch sampler uses `torch.rand`/`.uniform_` in eval mode;
+archived D2/D0 values are single RNG realizations. Stage 1 now uses fixed seeds
+`(0,1,2,3,4)` with common random numbers and seed-averaged metrics, saving per-seed columns and
+`seed_summary.csv`; B0 seed-0 parity, D0 mean sanity and the geometry bridge are gates, while
+pilot/D0 coverage are report-only. Probe A thresholds remain unchanged pending Step 0 noise
+inspection; Step 0 rerun pending; Probe A not yet run.

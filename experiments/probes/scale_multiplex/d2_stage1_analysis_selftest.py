@@ -36,7 +36,11 @@ def make_rows(cond: str, far_override=None, mid_override=None, near_override=Non
             supp = mid_override[f]
         if near_override and f in near_override:
             supp = near_override[f]
-        rows.append(dict(condition=cond, frame=f, band=band, split=split, suppression=supp))
+        row = dict(condition=cond, frame=f, band=band, split=split, suppression=supp)
+        # Small per-seed perturbations so seed-summary plumbing is exercised; mean is preserved.
+        for k in range(5):
+            row[f"suppression_s{k}"] = supp + (k - 2) * 0.001
+        rows.append(row)
     return rows
 
 
@@ -115,6 +119,17 @@ def main() -> int:
     assert c2["X__graft_g1g2_s0.50"]["far_guard_pass"] == 0
     assert c2["X__graft_g1g2_s0.50"]["positive_raw"] == 0
     print("  far guard failure: far_guard_pass=0, positive_raw=0")
+
+    seed_summary = A.build_seed_summary(rows, (0, 1, 2, 3, 4))
+    seed0 = A.summary_for_seed(seed_summary, 0)
+    avg_rows = A.build_summary(rows)
+    assert len(seed0) == len(avg_rows)
+    b0_seed0 = next(r for r in seed0 if r["condition"] == "B0_zero"
+                    and r["split"] == "train" and r["band"] == "overall")
+    b0_avg = next(r for r in avg_rows if r["condition"] == "B0_zero"
+                  and r["split"] == "train" and r["band"] == "overall")
+    assert abs(b0_seed0["mean"] - (b0_avg["mean"] - 0.002)) < 1e-12
+    print("  seed summary / seed0 view: PASS")
 
     print("\nD2 Stage 1 analysis self-test: PASS")
     return 0

@@ -236,11 +236,13 @@ not the probes, controls or decision logic.
    survives the controls, consider a small pre-registered second-anchor check before carrying
    the result into Stage 2. Full replication stays in Stage 3.
 
-**Step 0 execution note (2026-12-29).** The first Step 0 run exposed a rendering-device mismatch:
-the probe initially rendered the board on CPU whereas the D2 trainer renders its GPU-resident
-board. Step 0/A now render on GPU; D0 archived coverage (CPU-rendered) is report-only while
-B0/pilot parity and the geometry bridge remain gates. Probe A conditions and thresholds are
-unchanged; see [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) §1.2.
+**Step 0 execution note (2026-12-29).** Two Step 0 runs (CPU and GPU board rendering) produced
+identical results and exposed the real issue: DeepPruner's PatchMatch sampler uses
+`torch.rand`/`.uniform_` in eval, so archived fine-detail evaluations are single RNG
+realizations. Stage 1 now uses fixed `EVAL_SEEDS=(0,1,2,3,4)` with common random numbers and
+seed-averaged metrics. B0 seed-0 parity, D0 mean sanity and the geometry bridge remain gates;
+pilot/D0 coverage are report-only. Probe A conditions and thresholds are unchanged; see
+[`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) §1.2.
 
 Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
 readback audit, anchor note, and a written decision: proceed to Stage 2, test a stronger
@@ -330,6 +332,7 @@ forward library `experiments/lib.py`. New forward-only pieces are
 
 | date | version | change | reason |
 |---|---|---|---|
-| 2026-12-29 | v0.2.1-s1 amendment 1 | Step 0/A rendering aligned to the D2 trainer (GPU board rendering); D0 source coverage report-only, D0 means and B0/pilot parity/bridge remain gates | first Step 0 run; protocol/probe design and Probe A gates unchanged |
+| 2026-12-29 | v0.2.1-s1 amendment 2 | victim stochasticity identified (PatchMatch torch.rand/uniform_ in eval); evaluate with fixed EVAL_SEEDS=(0,1,2,3,4), common random numbers, seed-averaged metrics; B0 seed-0 parity + D0 means + bridge are gates, pilot/D0 coverage report-only | second Step 0 run disproved the CPU/GPU rendering hypothesis; Probe A design/thresholds unchanged |
+| 2026-12-29 | v0.2.1-s1 amendment 1 | (superseded diagnosis) Step 0/A rendering aligned to the D2 trainer (GPU board rendering); D0 source coverage report-only | first Step 0 run; hypothesis disproved by the second run — see amendment 2 |
 | 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); recorded the 32×36→32×45 horizontal-resampling geometry bridge and Step 0 bridge gate; split the original A+B minimal packet into Step 0 + Probe A first, Probe B next | implementation of the approved Stage 1 protocol before any run; execution-order split only |
 | 2026-12-29 | v0.2.1 | Stage 1 protocol approved and recorded: four probes A–D, reference/readout definitions, decision logic, non-goals, settings-to-freeze list; no experiment launched | user approved the Stage 1 experimental approach before implementation |

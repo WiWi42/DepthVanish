@@ -47,7 +47,8 @@ from lib import (  # noqa: E402
     git_rev,
     leaf_restrict,
     load_cfg,
-    score_board,
+    render_frames,
+    _score_one,
     sha256_array,
     sha256_file,
     window_frames,
@@ -64,8 +65,10 @@ from utils.d2_stage1_analysis import (  # noqa: E402
     add_specificity,
     band_of_frame,
     build_condition_summaries,
+    build_seed_summary,
     build_summary,
     split_of_frame,
+    summary_for_seed,
 )
 
 # --------------------------------------------------------------------------- fixed frame/split
@@ -81,6 +84,10 @@ D2_ANCHOR_SHA256 = "47ef9cb3756d24073760fc2e11777b769e7003b3bc352fc364cac0c69482
 SOURCE_ROUNDS = {"EQDP": 200, "FULL1": 300}
 GRAFT_SCALES = (0.25, 0.50, 1.00)
 RANDOM_CONTROL_SEED = B.RANDOM_CONTROL_SEED
+# Victim PatchMatch uses torch.rand/uniform_ in eval, so a saved board has no unique forward
+# value.  Every condition is evaluated under the same fixed seed list (common random numbers)
+# and per-frame metrics are averaged over these seeds.  See 03b §1.2.
+EVAL_SEEDS = (0, 1, 2, 3, 4)
 BRIDGE_MIN_MID_C03 = 0.80
 BRIDGE_MIN_DETAIL_GAIN = 0.20
 # Float32 checkpoints (including the D2 pilot reference) can sit a few 1e-8 outside
@@ -91,11 +98,10 @@ TONE_BOUND_TOL = 1e-6
 HOLDOUT_BLOCKS = (277, 280, 291, 294)
 
 # --------------------------------------------------------------------------- parity expectations
-# Values from the same-run D2 smoke/preflight and the D0 canonical report.  Step 0 must pass
-# these before Probe A is trusted.  Tolerances are deliberately modest: this is a harness/geometry
-# parity check, not a scientific gate.
-PARITY_CHECKS = [
-    # label, split, band, metric, expected, tol
+# B0 seed-0 parity with the archived D2 smoke baseline.  The victim PatchMatch sampler is
+# stochastic, so exact parity is only expected for the baseline at the initial RNG state (seed
+# 0); fine-detail archived values are single RNG realizations and are reported separately.
+B0_PARITY_CHECKS = [
     ("B0_zero", "train", "overall", "c03", 0.8966, 0.010),
     ("B0_zero", "train", "overall", "mean", 0.4374, 0.005),
     ("B0_zero", "train", "far", "c03", 1.0000, 0.010),
@@ -105,17 +111,10 @@ PARITY_CHECKS = [
     ("B0_zero", "all", "overall", "c03", 0.8649, 0.010),
     ("B0_zero", "all", "overall", "mean", 0.4187, 0.005),
     ("B0_zero", "holdout", "overall", "c03", 0.7500, 0.020),
-    ("PILOT__lr0.01_r20", "all", "overall", "c03", 0.8920, 0.010),
-    ("PILOT__lr0.01_r20", "all", "overall", "mean", 0.4610, 0.010),
-    ("PILOT__lr0.01_r20", "holdout", "overall", "c03", 0.8750, 0.020),
-    ("PILOT__lr0.01_r20", "train", "overall", "c03", 0.8966, 0.010),
-    ("PILOT__lr0.01_r20", "train", "overall", "mean", 0.4690, 0.010),
-    ("PILOT__lr0.01_r20", "train", "far", "c03", 1.0000, 0.010),
-    ("PILOT__lr0.01_r20", "train", "far", "mean", 0.4510, 0.010),
-    ("PILOT__lr0.01_r20", "train", "far", "min", 0.3040, 0.010),
-    # D0 source means: sanity only. D0 was rendered on CPU, whereas this probe matches the
-    # D2 trainer's GPU rendering (see score_conditions); borderline coverage can flip between
-    # devices, so D0 coverage is report-only in D0_COVERAGE_REFERENCE below.
+]
+
+# D0 source means: sanity only; D0 archived values are single RNG realizations.
+D0_MEAN_CHECKS = [
     ("EQDP__full_d0", "all", "far", "mean", 0.2671, 0.020),
     ("EQDP__full_d0", "all", "mid", "mean", 0.4197, 0.020),
     ("EQDP__env_d0", "all", "far", "mean", 0.1859, 0.020),
@@ -126,7 +125,20 @@ PARITY_CHECKS = [
     ("FULL1__env_d0", "all", "mid", "mean", 0.2687, 0.020),
 ]
 
-# D0 canonical coverage values (CPU-rendered D0 forward); report-only.
+# The D2 pilot r20 archive is one RNG realization from the training-time RNG state.  Report it
+# against our seed-averaged evaluation and seed range; it does not gate Step 0.
+PILOT_REFERENCE = [
+    ("PILOT__lr0.01_r20", "all", "overall", "c03", 0.8920, 0.010),
+    ("PILOT__lr0.01_r20", "all", "overall", "mean", 0.4610, 0.010),
+    ("PILOT__lr0.01_r20", "holdout", "overall", "c03", 0.8750, 0.020),
+    ("PILOT__lr0.01_r20", "train", "overall", "c03", 0.8966, 0.010),
+    ("PILOT__lr0.01_r20", "train", "overall", "mean", 0.4690, 0.010),
+    ("PILOT__lr0.01_r20", "train", "far", "c03", 1.0000, 0.010),
+    ("PILOT__lr0.01_r20", "train", "far", "mean", 0.4510, 0.010),
+    ("PILOT__lr0.01_r20", "train", "far", "min", 0.3040, 0.010),
+]
+
+# D0 canonical coverage values (single archived RNG realization); report-only.
 D0_COVERAGE_REFERENCE = [
     ("EQDP__full_d0", "far", 0.5625),
     ("EQDP__full_d0", "mid", 1.0000),
@@ -372,38 +384,62 @@ def score_conditions(scene, info, frames, args, out: Path, conds: List[dict]) ->
         label = cond["label"]
         print(f"==> [{ci}/{len(conds)}] {label} ({cond['group']})", flush=True)
         board = board_from_unit(cond["unit"], tiles=cond["tiles"], board_hw=BOARD_HW)
-        # Match the D2 trainer's checkpoint evaluation: its assembled board is on the GPU
-        # during render_patch_torch.  Rendering a CPU board gives slightly different
-        # bilinear/area4 samples and shifted victim predictions on fine-detail boards.
         board = board.to(scene.device)
-        meta = dict(
-            kind=cond["group"], value=cond.get("scale"),
-            unit_w_px=int(cond["unit_w_px"]),
-            unit_sha256=cond["unit_sha256"],
-        )
         t0 = time.time()
-        rows = score_board(scene, info, board, frames, meta,
-                           dict(area_samples=int(args.area_samples)))
+        # Render once per board; the stochastic part is the victim PatchMatch sampler inside
+        # model.forward, not the renderer.
+        rendered = render_frames(scene, info, board, frames,
+                                 area_samples=int(args.area_samples))
+        missing = [int(f) for f in frames if int(f) not in rendered]
+        if missing:
+            raise RuntimeError(f"{label}: render missing frames {missing}")
+        rows_by_seed: Dict[int, Dict[int, dict]] = {}
+        for seed in EVAL_SEEDS:
+            torch.manual_seed(int(seed))
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(int(seed))
+            seed_rows: Dict[int, dict] = {}
+            for f in frames:
+                row = _score_one(scene, info, rendered[int(f)], int(f), int(cond["unit_w_px"]))
+                if row is None:
+                    raise RuntimeError(f"{label}: no score on frame {f} for seed {seed}")
+                if not np.isfinite(row["suppression"]):
+                    raise RuntimeError(f"{label}: non-finite suppression frame {f} seed {seed}")
+                seed_rows[int(f)] = row
+            rows_by_seed[int(seed)] = seed_rows
         elapsed = time.time() - t0
-        if len(rows) != len(frames):
-            raise RuntimeError(f"{label}: scored {len(rows)} frames, expected {len(frames)}")
-        for r in rows:
-            f = int(r["frame"])
-            r["condition"] = label
-            r["band"] = band_of_frame(f)
-            r["split"] = split_of_frame(f)
-            r["gt_depth_m"] = float(r["Z_m"])
-            r["pred_depth_m"] = float(scene.focal_baseline / max(float(r["pred_disp_px"]), 1e-6))
-            r["shift_over_u"] = float(
-                (float(r["gt_disp_px"]) - float(r["pred_disp_px"])) / max(float(r["u_px"]), 1e-9)
+
+        for f in frames:
+            f = int(f)
+            seed_rows = [rows_by_seed[int(s)][f] for s in EVAL_SEEDS]
+            row = dict(seed_rows[0])
+            for key in ("Z_m", "u_px", "gt_disp_px", "pred_disp_px", "depth_ratio",
+                        "k_eff", "b_over_w", "suppression", "suppression_eroded", "pixel_cov"):
+                vals = np.asarray([float(sr[key]) for sr in seed_rows], dtype=np.float64)
+                row[key] = float(np.nanmean(vals)) if np.any(np.isfinite(vals)) else float("nan")
+            supp_vals = np.asarray([float(sr["suppression"]) for sr in seed_rows], dtype=np.float64)
+            row["suppression_std"] = float(supp_vals.std())
+            row["suppression_min"] = float(supp_vals.min())
+            row["suppression_max"] = float(supp_vals.max())
+            for seed, sr in zip(EVAL_SEEDS, seed_rows):
+                row[f"suppression_s{int(seed)}"] = float(sr["suppression"])
+            row["condition"] = label
+            row["band"] = band_of_frame(f)
+            row["split"] = split_of_frame(f)
+            row["gt_depth_m"] = float(row["Z_m"])
+            row["pred_depth_m"] = float(scene.focal_baseline / max(float(row["pred_disp_px"]), 1e-6))
+            row["shift_over_u"] = float(
+                (float(row["gt_disp_px"]) - float(row["pred_disp_px"])) / max(float(row["u_px"]), 1e-9)
             )
-            if not np.isfinite(r["suppression"]):
-                raise RuntimeError(f"{label}: non-finite suppression on frame {f}")
-            per_frame.append(r)
+            per_frame.append(row)
+        del rendered, rows_by_seed
         np.save(units_dir / f"{label}.npy", cond["unit"].astype(np.float32))
-        sup = np.array([r["suppression"] for r in rows], dtype=float)
-        print(f"    {len(rows)} frames in {elapsed:.1f}s  mean={sup.mean():+.4f}  "
-              f"c03={(sup >= COVERAGE_THRESHOLD).mean():.3f}", flush=True)
+        cond_rows = [r for r in per_frame if r["condition"] == label]
+        sup = np.array([r["suppression"] for r in cond_rows], dtype=float)
+        spread = float(np.mean([r["suppression_std"] for r in cond_rows]))
+        print(f"    {len(cond_rows)} frames x {len(EVAL_SEEDS)} seeds in {elapsed:.1f}s  "
+              f"mean={sup.mean():+.4f}  c03={(sup >= COVERAGE_THRESHOLD).mean():.3f}  "
+              f"mean_seed_std={spread:.4f}", flush=True)
     return per_frame
 
 
@@ -412,7 +448,9 @@ PER_FRAME_COLS = [
     "condition", "frame", "band", "split", "gt_depth_m", "pred_depth_m",
     "gt_disp_px", "pred_disp_px", "suppression", "suppression_eroded", "u_px",
     "shift_over_u", "k_eff", "pixel_cov", "n_pixels",
-]
+    "suppression_std", "suppression_min", "suppression_max",
+] + [f"suppression_s{int(s)}" for s in EVAL_SEEDS]
+SEED_SUMMARY_COLS = ["condition", "seed", "split", "band", "n", "c03", "mean", "median", "std", "min", "max"]
 SUMMARY_COLS = ["condition", "split", "band", "n", "c03", "mean", "median", "std", "min", "max"]
 CONDITION_COLS = [
     "condition", "group", "source", "level", "scale", "note", "unit_hw", "tiles",
@@ -431,10 +469,12 @@ CONDITION_SUMMARY_COLS = [
 
 
 def write_outputs(out: Path, per_frame: List[dict], summary_rows: List[dict],
-                  conds: List[dict], condition_summaries: List[dict]) -> None:
+                  seed_summary_rows: List[dict], conds: List[dict],
+                  condition_summaries: List[dict]) -> None:
     write_rows(out / "per_frame.csv", PER_FRAME_COLS,
                [{k: r.get(k) for k in PER_FRAME_COLS} for r in per_frame])
     write_rows(out / "summary.csv", SUMMARY_COLS, summary_rows)
+    write_rows(out / "seed_summary.csv", SEED_SUMMARY_COLS, seed_summary_rows)
     cond_rows = []
     for c in conds:
         row = {k: c[k] for k in CONDITION_COLS if k in c and c[k] is not None}
@@ -456,14 +496,16 @@ def write_outputs(out: Path, per_frame: List[dict], summary_rows: List[dict],
                 for r in condition_summaries])
 
 
-def parity_check(out: Path, summary_rows: List[dict]) -> Tuple[bool, List[str]]:
+def parity_check(out: Path, summary_rows: List[dict],
+                 checks: Sequence[Tuple[str, str, str, str, float, float]],
+                 prefix: str = "PARITY") -> Tuple[bool, List[str]]:
     idx = {(r["condition"], r["split"], r["band"]): r for r in summary_rows}
     lines = []
     ok_all = True
-    for label, split, band, metric, expected, tol in PARITY_CHECKS:
+    for label, split, band, metric, expected, tol in checks:
         row = idx.get((label, split, band))
         if row is None:
-            lines.append(f"PARITY {label} {split}/{band} {metric}: MISSING")
+            lines.append(f"{prefix} {label} {split}/{band} {metric}: MISSING")
             ok_all = False
             continue
         actual = float(row.get(metric, float("nan")))
@@ -471,7 +513,7 @@ def parity_check(out: Path, summary_rows: List[dict]) -> Tuple[bool, List[str]]:
         ok = bool(np.isfinite(actual) and abs(diff) <= tol + 1e-12)
         ok_all = ok_all and ok
         lines.append(
-            f"PARITY {label} {split}/{band} {metric}: actual={actual:.4f} "
+            f"{prefix} {label} {split}/{band} {metric}: actual={actual:.4f} "
             f"expected={expected:.4f} diff={diff:+.4f} tol={tol:.3f} "
             f"PASS={'yes' if ok else 'NO'}"
         )
@@ -479,14 +521,53 @@ def parity_check(out: Path, summary_rows: List[dict]) -> Tuple[bool, List[str]]:
 
 
 def d0_coverage_reference(summary_rows: List[dict]) -> List[str]:
-    """Report D0 coverage values without gating (D0 used CPU rendering)."""
+    """Report D0 coverage values without gating (single archived RNG realization)."""
     idx = {(r["condition"], r["split"], r["band"]): r for r in summary_rows}
     lines = []
     for label, band, expected in D0_COVERAGE_REFERENCE:
         actual = float(idx.get((label, "all", band), {}).get("c03", float("nan")))
         lines.append(
             f"REF {label} all/{band} c03: actual={actual:.4f} d0_report={expected:.4f} "
-            f"diff={actual - expected:+.4f} (report-only; D0 used CPU rendering)"
+            f"diff={actual - expected:+.4f} (report-only; D0 archive is one RNG realization)"
+        )
+    return lines
+
+
+def pilot_reference(summary_rows: List[dict], seed_summary: List[dict],
+                    seeds: Sequence[int]) -> List[str]:
+    """Report the pilot r20 archive against seed-averaged metrics and the seed range."""
+    idx = {(r["condition"], r["split"], r["band"]): r for r in summary_rows}
+    lines = []
+    for label, split, band, metric, expected, _tol in PILOT_REFERENCE:
+        avg = float(idx.get((label, split, band), {}).get(metric, float("nan")))
+        vals = [
+            float(r[metric]) for r in seed_summary
+            if r["condition"] == label and r["split"] == split
+            and r["band"] == band and int(r["seed"]) in set(int(s) for s in seeds)
+        ]
+        lo = min(vals) if vals else float("nan")
+        hi = max(vals) if vals else float("nan")
+        lines.append(
+            f"REF {label} {split}/{band} {metric}: seed_avg={avg:.4f} "
+            f"seed_range=[{lo:.4f},{hi:.4f}] archived_r20={expected:.4f} "
+            f"diff={avg - expected:+.4f} (report-only; archived is one RNG realization)"
+        )
+    return lines
+
+
+def seed_spread_lines(condition_summaries: Sequence[dict],
+                      seed_summary: Sequence[dict]) -> List[str]:
+    """Compact per-condition seed spread for the check file."""
+    lines = []
+    for rec in condition_summaries:
+        cond = rec["condition"]
+        mid = [float(r["mean"]) for r in seed_summary
+               if r["condition"] == cond and r["split"] == "train" and r["band"] == "mid"]
+        far = [float(r["c03"]) for r in seed_summary
+               if r["condition"] == cond and r["split"] == "train" and r["band"] == "far"]
+        lines.append(
+            f"SEED {cond}: train_mid_mean=[{min(mid):.4f},{max(mid):.4f}] "
+            f"train_far_c03=[{min(far):.3f},{max(far):.3f}]"
         )
     return lines
 
@@ -639,10 +720,12 @@ def main() -> int:
     t_start = time.time()
     per_frame = score_conditions(scene, info, frames, args, out, conds)
     summary_rows = build_summary(per_frame)
+    seed_summary_rows = build_seed_summary(per_frame, EVAL_SEEDS)
+    seed0_summary = summary_for_seed(seed_summary_rows, 0)
     condition_summaries = build_condition_summaries(per_frame, summary_rows)
     cond_meta = {c["label"]: c for c in conds}
     add_specificity(condition_summaries, cond_meta)
-    write_outputs(out, per_frame, summary_rows, conds, condition_summaries)
+    write_outputs(out, per_frame, summary_rows, seed_summary_rows, conds, condition_summaries)
 
     header = [
         f"stage1_step={args.step}",
@@ -653,6 +736,7 @@ def main() -> int:
         f"z_ref={z_ref:.4f} m",
         f"frames=[{frames[0]},{frames[-1]}] n={len(frames)}",
         f"area_samples={args.area_samples}",
+        f"eval_seeds={list(EVAL_SEEDS)} per_frame=mean_over_seeds_CRN",
         f"holdout_blocks={list(HOLDOUT_BLOCKS)}",
         f"holdout_frames={list(HOLDOUT_FRAMES)}",
         f"failing_mid_train={list(FAILING_MID_TRAIN)}",
@@ -663,11 +747,13 @@ def main() -> int:
     parity_lines: List[str] = []
     parity_ok = True
     if args.step == "step0":
-        parity_ok, parity_lines = parity_check(out, summary_rows)
+        b0_ok, b0_lines = parity_check(out, seed0_summary, B0_PARITY_CHECKS, "PARITY")
+        d0_ok, d0_lines = parity_check(out, summary_rows, D0_MEAN_CHECKS, "D0_SANITY")
         bridge_ok, bridge_lines = bridge_check(summary_rows)
         ref_lines = d0_coverage_reference(summary_rows)
-        parity_lines = parity_lines + bridge_lines + ref_lines
-        parity_ok = bool(parity_ok and bridge_ok)
+        pilot_lines = pilot_reference(summary_rows, seed_summary_rows, EVAL_SEEDS)
+        parity_lines = b0_lines + d0_lines + bridge_lines + ref_lines + pilot_lines
+        parity_ok = bool(b0_ok and d0_ok and bridge_ok)
         if not parity_ok:
             write_check(out, header, parity_lines, parity_ok, tech_lines, "PARITY: FAIL")
             print("!! Step 0 parity FAILED; see check.txt", flush=True)
@@ -700,6 +786,7 @@ def main() -> int:
             f"mid_ok={r['mid_gain_ok']} overall_ok={r['overall_ok']} "
             f"positive_raw={r['positive_raw']} spec={r.get('specific_positive', '')}"
         )
+    analysis_lines.extend(seed_spread_lines(condition_summaries, seed_summary_rows))
     write_check(out, header, parity_lines, parity_ok, tech_lines + [""] + analysis_lines,
                 ("PARITY: PASS" if parity_ok else "PARITY: FAIL")
                 if args.step == "step0" else "TECHNICAL: PASS")
@@ -724,6 +811,8 @@ def main() -> int:
         frames=[int(frames[0]), int(frames[-1])],
         n_frames=len(frames),
         area_samples=args.area_samples,
+        eval_seeds=list(EVAL_SEEDS),
+        per_frame_aggregation="mean over EVAL_SEEDS with common random numbers; seed columns saved",
         holdout_blocks=list(HOLDOUT_BLOCKS),
         holdout_frames=list(HOLDOUT_FRAMES),
         failing_mid_train=list(FAILING_MID_TRAIN),

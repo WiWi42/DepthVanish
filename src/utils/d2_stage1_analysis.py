@@ -82,6 +82,37 @@ def build_summary(per_frame: Sequence[dict]) -> List[dict]:
     return out
 
 
+def build_seed_summary(per_frame: Sequence[dict], seeds: Sequence[int]) -> List[dict]:
+    """Per-seed condition x split x band summary from ``suppression_s<k>`` columns."""
+    by_cond = defaultdict(list)
+    for r in per_frame:
+        by_cond[r["condition"]].append(r)
+    out = []
+    for cond, rows in by_cond.items():
+        for seed in seeds:
+            key = f"suppression_s{int(seed)}"
+            for split in ("train", "holdout", "all"):
+                srows = rows if split == "all" else [r for r in rows if r["split"] == split]
+                for band in ("overall", "far", "mid", "near"):
+                    brows = srows if band == "overall" else [r for r in srows if r["band"] == band]
+                    if not brows:
+                        continue
+                    st = _stats([r[key] for r in brows])
+                    out.append(dict(condition=cond, seed=int(seed), split=split, band=band, **st))
+    out.sort(key=lambda r: (
+        r["condition"], int(r["seed"]),
+        ("train", "holdout", "all").index(r["split"]),
+        ("overall", "far", "mid", "near").index(r["band"]),
+    ))
+    return out
+
+
+def summary_for_seed(seed_summary: Sequence[dict], seed: int = 0) -> List[dict]:
+    """Strip the seed field for one seed, yielding the same shape as build_summary()."""
+    return [{k: v for k, v in r.items() if k != "seed"}
+            for r in seed_summary if int(r["seed"]) == int(seed)]
+
+
 def build_condition_summaries(per_frame: Sequence[dict],
                               summary_rows: Sequence[dict]) -> List[dict]:
     """One screening record per condition, relative to the same-run B0_zero baseline.

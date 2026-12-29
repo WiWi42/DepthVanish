@@ -29,7 +29,9 @@ enforces this gate.
   `(first, last)` blocks, `(277, 280, 291, 294)`, which the runner expands to the 8 holdout
   frames above; this is a config-format detail, not an extra holdout set.
 - **Forward setup.** Same actual D2/Deployment evaluator and area-sampling renderer as the D2
-  pilot (`area_samples=4`, strict deterministic, `DPA_STRICT_GRID_SAMPLE_CPU=1`).
+  pilot (`area_samples=4`, strict deterministic, `DPA_STRICT_GRID_SAMPLE_CPU=1`), with the
+  stochastic victim averaged over the fixed seed list `EVAL_SEEDS=(0,1,2,3,4)` under common
+  random numbers (§1.2).
 - **No training.** Both steps are forward-only; no optimizer, no D2 trainer.
 
 ### 1.1 Geometry adaptation (implementation note, recorded before running)
@@ -67,30 +69,45 @@ source pattern into the 4-tile B0 hierarchy. Step 0 therefore checks the bridge 
 - The D0 envelope reference uses the D0 definition (leaf 12×13); the target graft uses the
   target G0 envelope (`E0`). They are different controls and are labelled separately.
 
-### 1.2 Rendering device alignment (amendment after the first Step 0 run)
+### 1.2 Victim stochasticity and fixed-seed evaluation (amendment after the first Step 0 runs)
 
-The first Step 0 run rendered the board tensor on CPU (as the D0 probe library does), while the
-D2 trainer renders its GPU-resident board inside `render_patch_torch` at checkpoint evaluation.
-The two agree at the coarse level but differ slightly for fine-detail boards: on the same pilot
-unit and identical deployment geometry (`gt_disp` and `u_px` agree to ~4e-4), the CPU-rendered
-probe gave pilot r20 training far mean .4552 vs archived .4505 and holdout frame 293 suppression
-.2391 vs archived .3063, flipping one holdout coverage frame (.865 vs .892 all-37 c03). D0 source
-coverage likewise differed on borderline frames. This was an evaluator-implementation mismatch,
-not a board/model difference.
+**The victim is stochastic in eval mode.** DeepPruner's PatchMatch uses random sampling:
+`DisparityInitialization` draws `.uniform_(0, 1)` interval noise and `RandomSampler` draws
+`torch.rand`; neither is disabled by `model.eval()`. A fixed board therefore has no unique
+forward value; two evaluations from different RNG states can differ on sensitive frames.
 
-Step 0 and Probe A now move the board to the GPU before `score_board`, matching the D2 trainer's
-checkpoint evaluation. Consequences for the parity gate:
+Evidence from the first two Step 0 runs:
 
-- B0/pilot parity and the geometry bridge remain blocking gates, with the same thresholds.
-- D0 source **means** remain blocking sanity checks (tolerance .020).
-- D0 source **coverage** is report-only: the archived D0 values were produced by the CPU-rendered
-  D0 probe, so coverage on borderline frames is not directly comparable across devices. The
-  D0 report values are still printed in `check.txt` as `REF` lines.
-- The geometry bridge checks are unaffected in definition; they use conditions all evaluated by
-  the same GPU-rendered runner.
+- CPU-rendered and GPU-rendered probes produced **identical** metrics (so the earlier CPU/GPU
+  attribution was wrong); patch corners, visible range, GT disparity and `u_px` matched the D2
+  archives to numerical precision.
+- Fine-detail predictions still differed from the archived D2 pilot / D0 values: e.g. pilot
+  holdout frame 293 suppression .239 vs archived .306, flipping one holdout coverage frame
+  (all-37 c03 .865 vs .892). B0 at the initial RNG state matched the archived baseline closely.
+  The archives are single RNG realizations from the training/D0 RNG states; a fresh process
+  cannot reproduce them without replaying the full RNG stream.
 
-This amendment only fixes how the same evaluator is executed; it does not change the anchor,
-conditions, scales, controls, screening thresholds or decision logic of Probe A.
+**Measurement protocol.** All Stage 1 conditions are evaluated under a fixed seed list
+`EVAL_SEEDS = (0, 1, 2, 3, 4)`, i.e. common random numbers:
+
+- render each board once on GPU (matching the D2 trainer's board device);
+- for each seed, seed torch/CUDA RNG, run the victim on all 37 frames in ascending order;
+- save per-seed suppression (`suppression_s0..s4`), per-frame mean/std/min/max, and a
+  `seed_summary.csv`; main metrics and screening use the mean over the five seeds;
+- all conditions use the same seeds and frame order, so differences between boards are not
+  driven by different victim random draws.
+
+Consequences for the Step 0 gate:
+
+- **B0 seed-0 parity** with the archived baseline remains blocking (the baseline is at the
+  initial RNG state).
+- **D0 source means** remain blocking sanity checks (seed average, tolerance .020).
+- **Geometry bridge** remains blocking (seed averages).
+- **Pilot r20 archive** and **D0 source coverage** are report-only because they are single
+  archived realizations; `check.txt` prints the pilot seed range and D0 reference values.
+- Probe A screening uses seed-averaged metrics; its thresholds are unchanged by this amendment.
+  Step 0 seed spreads are inspected before Probe A is launched; if victim noise is incompatible
+  with the frozen thresholds, that must be discussed and amended explicitly before Probe A.
 
 ---
 
@@ -101,7 +118,7 @@ All conditions are 37-frame forward evaluations. `unit_w_px` is the unit width u
 | condition label | group | source | geometry / unit | unit_w_px | purpose |
 |---|---|---|---|---|---|
 | `B0_zero` | anchor | B0 | 32×45, 4×4 tiles | 45 | same-run baseline |
-| `PILOT__lr0.01_r20` | pilot_reference | D2 lr=0.01 r20 | 32×45, 4×4 tiles | 45 | evaluator parity / known candidate reference; not primary evidence |
+| `PILOT__lr0.01_r20` | pilot_reference | D2 lr=0.01 r20 | 32×45, 4×4 tiles | 45 | report-only reference against a single archived RNG realization; not primary evidence |
 | `EQDP__full_d0` | source_reference | EQDP r200 | original 32×36, 5×4 tiles | 36 | reproduce D0 full-res reference |
 | `EQDP__env_d0` | source_reference | EQDP r200 | D0 envelope leaf 12×13, 32×36, 5×4 | 36 | reproduce D0 envelope-only reference |
 | `EQDP__full_resampled45` | source_reference | EQDP r200 | resampled 32×45, 4×4 tiles | 45 | geometry-bridge full board |
@@ -116,19 +133,17 @@ D0 source full/envelope files: EQDP rounds200, FULL1 round300. D0 reference valu
 
 ### 2.1 Step 0 parity gate
 
-The runner compares Step 0 to the same-run D2 smoke/pilot baseline and the D0 canonical report.
-Representative checks (full list is in `d2_stage1_probe.py::PARITY_CHECKS`):
+The runner uses **seed-0** B0 parity against the archived D2 baseline and **seed-averaged** D0
+mean sanity checks and bridge checks. Full lists are in `d2_stage1_probe.py::B0_PARITY_CHECKS`
+and `D0_MEAN_CHECKS`.
 
 | condition | split/band | metric | expected | tolerance |
 |---|---|---|---:|---:|
-| `B0_zero` | train / overall | c03 | .8966 | .010 |
-| `B0_zero` | train / overall | mean | .4374 | .005 |
-| `B0_zero` | train / far | c03 / mean / min | 1.000 / .4369 / .3014 | .010 / .005 / .010 |
-| `B0_zero` | all / overall | c03 / mean | .8649 / .4187 | .010 / .005 |
-| `B0_zero` | holdout / overall | c03 | .7500 | .020 |
-| `PILOT__lr0.01_r20` | all / overall | c03 / mean | .8920 / .4610 | .010 / .010 |
-| `PILOT__lr0.01_r20` | holdout / overall | c03 | .8750 | .020 |
-| `PILOT__lr0.01_r20` | train / far | c03 / mean / min | 1.000 / .4510 / .3040 | .010 / .010 / .010 |
+| `B0_zero` (seed 0) | train / overall | c03 | .8966 | .010 |
+| `B0_zero` (seed 0) | train / overall | mean | .4374 | .005 |
+| `B0_zero` (seed 0) | train / far | c03 / mean / min | 1.000 / .4369 / .3014 | .010 / .005 / .010 |
+| `B0_zero` (seed 0) | all / overall | c03 / mean | .8649 / .4187 | .010 / .005 |
+| `B0_zero` (seed 0) | holdout / overall | c03 | .7500 | .020 |
 | `EQDP__full_d0` | all / far | mean | .2671 | .020 |
 | `EQDP__full_d0` | all / mid | mean | .4197 | .020 |
 | `EQDP__env_d0` | all / far | mean | .1859 | .020 |
@@ -138,10 +153,14 @@ Representative checks (full list is in `d2_stage1_probe.py::PARITY_CHECKS`):
 | `FULL1__env_d0` | all / far | mean | .2251 | .020 |
 | `FULL1__env_d0` | all / mid | mean | .2687 | .020 |
 
-D0 coverage report-only reference values (from the CPU-rendered D0 canonical run): EQDP full
-far/mid c03 .5625 / 1.0000; EQDP envelope .3125 / .2667; FULL1 full .6250 / .9333; FULL1
-envelope .4375 / .4667. The runner prints actual values and differences as `REF` lines; they do
-not gate Probe A.
+**Report-only references** (single archived RNG realizations, not gates):
+
+- Pilot r20 archived: all-37 c03 / mean .8920 / .4610; holdout c03 .8750; train far
+  c03 / mean / min 1.000 / .4510 / .3040. The runner prints seed-averaged values and the seed
+  range as `REF` lines.
+- D0 source coverage (archived): EQDP full far/mid c03 .5625 / 1.0000; EQDP envelope
+  .3125 / .2667; FULL1 full .6250 / .9333; FULL1 envelope .4375 / .4667. The runner prints
+  seed-averaged actual values and differences as `REF` lines.
 
 Bridge gate: `EQDP__full_resampled45` and `FULL1__full_resampled45` all-mid c03 ≥ .80 and
 full_resampled45 mid c03 − env_target_g0 mid c03 ≥ .20.
@@ -286,5 +305,6 @@ These are not part of the Step 0/Probe A run; freeze them before their runs.
 
 | date | version | change | reason |
 |---|---|---|---|
-| 2026-12-29 | v0.2.1-s1 amendment 1 | align Step 0/A board rendering with the D2 trainer by moving the board to GPU before `score_board`; keep B0/pilot parity and bridge as gates; D0 source means remain sanity checks (tol .020); D0 source coverage becomes report-only | first Step 0 run showed pilot/D0 per-frame differences with identical GT/u_px; traced to CPU vs GPU board rendering, not a board or geometry error |
+| 2026-12-29 | v0.2.1-s1 amendment 2 | correct diagnosis: victim DeepPruner PatchMatch is stochastic in eval (`torch.rand`/`.uniform_`); evaluate all conditions with fixed `EVAL_SEEDS=(0,1,2,3,4)` and common random numbers, seed-averaged main metrics + per-seed columns/seed_summary; B0 seed-0 parity + D0 means + bridge are gates; pilot/D0 coverage are report-only | second Step 0 run produced identical results to the first (CPU vs GPU rendering was not the cause); GT/`u_px`/geometry matched archives while fine-detail predictions differed, consistent with PatchMatch RNG realizations |
+| 2026-12-29 | v0.2.1-s1 amendment 1 | (superseded diagnosis) moved board rendering to GPU; kept B0/pilot parity and bridge as gates; D0 source means as sanity; D0 coverage report-only | initial hypothesis that the mismatch came from CPU vs GPU board rendering; disproved by the second Step 0 run — see amendment 2 |
 | 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings; documented 32×36→32×45 horizontal-resampling geometry bridge and Step 0 parity/bridge gate; fixed scales {.25,.50,1.00}, source conditions, random controls, and screening thresholds | implementation of the approved Stage 1 protocol, before any Stage 1 run |
