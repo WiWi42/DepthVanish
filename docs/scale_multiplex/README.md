@@ -14,9 +14,11 @@ implemented. The first Step 0 server run completed (10 boards): B0 parity and th
 bridge passed, while fine-detail archived comparisons differed. A second run gave identical
 results and traced this to the stochastic victim PatchMatch sampler in eval; Stage 1 now uses
 fixed-seed common random numbers `(0,1,2,3,4)` and seed-averaged metrics. **The five-seed
-Step 0 rerun passed all parity/bridge gates on 2026-12-29; Probe A is
-next and has not run.** D2 has not been launched as a formal stage, and Probe B/C/D plus
-Stage 2/3 settings remain to be frozen.**
+Step 0 rerun passed all parity/bridge gates on 2026-12-29. Probe A has now run and is negative
+for the tested graft/random
+conditions**: no far-safe/mid-effective graft; far leakage in all graft conditions; G2-only
+(1-px) untested and proposed as the next focused Probe B scale test. D2 has not been launched
+as a formal stage; Probe B/C/D and Stage 2/3 settings remain to be frozen.**
 [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md)
 remains the background/evidence brief. See
 [`11_progress_review_20261228.md`](11_progress_review_20261228.md) for the current state, archive
@@ -61,7 +63,8 @@ and was followed by a second identical run; the real cause was stochastic PatchM
 in the victim, not rendering. Step 0/A now use fixed seeds `(0,1,2,3,4)` with common random
 numbers and seed-averaged metrics; B0 seed-0 parity, D0 mean sanity and the bridge are gates,
 pilot/D0 coverage are report-only. The five-seed Step 0 run now passed all gates; Probe A is
-next and has not run. The earlier
+done and was negative for the tested graft/random conditions; a focused G2-only Probe B is
+proposed next. The earlier
 multiscale A/B/C plan is archived in git history and summarised in the background
 brief. D2 has not been launched as a formal stage yet.
 [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) remains the background and
@@ -108,7 +111,7 @@ planned afterwards because the user wants the far-optimised pattern refined for 
 | D0 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | **completed 2026-12-11** (two reproducible runs; canonical `results/temporal/scale_frontier/20261211-151846`) | H1-envelope **not** supported as written; far effect is low-frequency and lives at the legal leaf scale; D1 candidates fixed (cell 4 board px); C1 high risk if P0 finds `c* >= 5.1 board px` |
 | D1 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | **run complete** (D1 4 arms + D1b 2 arms); **C1 partial pass recorded**: D1 far cov@0.3 0.75-0.81; D1b all-frame N4 k1 far 0.88 / mid 0.60 (new best legal candidate, §10.1); order decision: D3 next | C1: far cov@0.3 >= 0.5 + uniformity floor; @0.5 report-only; worst-frame report-only |
 | D3 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | **D3 closed 2026-12-28.** D3a strict partial/no clean objective winner (`deficit` only mid-first candidate, far tradeoff; `disttarget` negative; `noeq` fails; equalisation ON). D3b delayed cosine mechanically valid (4/4 prefix PASS) but mixed/negative (0/4 full-success, no whole-window gain); only `deficit/seed4` clean positive; delayed schedule not adopted. Mid-first D3 loop closed. **Overall-first reorientation 2026-12-28; next stage D2 entry to be set** | No D3 recipe adopted; D2 remains planned; whole-pipeline overall readout first, distance profiles second; validation seeds 9-12 pending |
-| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.2); protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) (v0.2.1); settings [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) (v0.2.1-s1); background [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) | **v0.2 three-stage plan; Stage 1 Step 0 + Probe A implemented. Two Step 0 runs gave identical results; real cause of pilot/D0 fine-detail mismatch is stochastic victim PatchMatch sampling in eval. Step 0/A now use fixed seeds (0..4) + common random numbers + seed-averaged metrics; B0 seed-0 parity, D0 mean sanity and bridge are gates; pilot/D0 coverage report-only; Step 0 rerun pending; Probe A not run; D2 not formally launched; Probe B/C/D and Stage 2/3 settings TBD.** Step 0 preflight/smoke and LR pilot completed. LR pilot gives an existence/effectiveness signal: `lr=0.01` r20 all-37 coverage .892 / mean .461 / holdout c03 .875, far guard passes at r20, but far guard was transiently violated earlier; lr .02/.05 weaker. v0.1 single-instance D2-A/D2-B protocol superseded | Rerun Stage 1 Step 0 parity (5-seed CRN), then Probe A graft; from result decide Probe B/C/D; then Stage 2 design comparison → Stage 3 stable training/rollback/validation |
+| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.2); protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) (v0.2.1); settings [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) (v0.2.1-s1); background [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) | **v0.2 three-stage plan; Stage 1 Step 0 PASS (5-seed CRN); Probe A DONE and negative for tested graft/random conditions (`positive_raw=0`: far leakage in all grafts, far frames 270/271 lost, best graft mid-mean +.009, overall coverage loss). G2-only (1-px) untested; proposed focused Probe B next; Probe B/C/D and Stage 2/3 settings TBD; D2 not formally launched.** Step 0 preflight/smoke and LR pilot completed; pilot r20 under 5-seed CRN retains mid mean/failing gains but archived coverage/holdout gain does not replicate. v0.1 single-instance D2-A/D2-B protocol superseded | Freeze G2-only Probe B settings (graft/random/structured G2 at scales .25/.50/1.00), then decide Stage 2 or constraint revision; no sustained training |
 | D4 | [`05_D4_digital_freeze.md`](05_D4_digital_freeze.md) | planned (after D2, which follows D3) | n >= 3 seeds; print-ready artefact; legality audit |
 | P0 | [`06_P0_print_capture_calibration.md`](06_P0_print_capture_calibration.md) | planned (first physical step, after D4) | measured `r_min`/`K`/`c*`; deployable point on the D1 frontier |
 | P1 | [`07_P1_physical_verification.md`](07_P1_physical_verification.md) | planned (after P0) | digital->physical retention per band |

@@ -12,8 +12,10 @@ be frozen. Step 0 + Probe A settings are frozen in
 implemented. Two Step 0 runs gave identical results and identified the real cause of archived
 fine-detail mismatches: DeepPruner's PatchMatch sampler is stochastic in eval. Stage 1 now uses
 fixed seeds (0..4) with common random numbers and seed-averaged metrics. **The five-seed Step 0
-rerun passed all gates on 2026-12-29; Probe A is next and has
-not run.** D2 has not been launched as a formal stage.
+rerun passed all gates on 2026-12-29. Probe A then ran and was negative for the tested
+graft/random design space: far leakage in every graft, no positive screen; the G2-only (1-px)
+scale was never tested and is the proposed next Probe B focus.** D2 has not been launched as a
+formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
@@ -388,12 +390,15 @@ D3a conclusions:
   and bridge passed, pilot/D0 coverage mismatched; a second run gave identical results and
   traced this to stochastic PatchMatch sampling in eval. Stage 1 now uses fixed seeds (0..4)
   with common random numbers and seed-averaged metrics. The five-seed Step 0 run then passed
-  all gates; Probe A is next and has not run.
+  all gates. Probe A then completed and was negative for the tested graft/random conditions
+  (far leakage in all grafts; no positive screen); G2-only (1-px) is untested and is the
+  proposed next Probe B scale test.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently
-  earlier; full numbers are in the D2 v0.2 doc §2. This is mechanism/pilot evidence, not a formal
-  D2 result.
+  earlier; under five-seed CRN re-evaluation (Step 0), the mid mean/failing-frame gains replicate
+  but the archived coverage/holdout gain does not (all-37 c03 .865, holdout .750). Full numbers
+  are in the D2 v0.2 doc §2. This is mechanism/pilot evidence, not a formal D2 result.
 - The old A/B/C plan is preserved in git history
   (`git show 882ad84:docs/scale_multiplex/03_D2_multiscale_decoupling.md`) and summarised in
   §5.1 below; do not execute it. The v0.1 protocol text is preserved at

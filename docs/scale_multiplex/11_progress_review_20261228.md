@@ -229,7 +229,7 @@ archived D2/D0 values are single RNG realizations. Stage 1 now uses fixed seeds
 `(0,1,2,3,4)` with common random numbers and seed-averaged metrics, saving per-seed columns and
 `seed_summary.csv`; B0 seed-0 parity, D0 mean sanity and the geometry bridge are gates, while
 pilot/D0 coverage are report-only. Probe A thresholds remain unchanged pending Step 0 noise
-inspection; Step 0 rerun pending; Probe A not yet run.
+inspection; Step 0 rerun pending; Probe A not yet run. (Superseded by the following updates.)
 
 **Update (2026-12-29, five-seed Step 0 PASS).** The fixed-seed Step 0 run passed all gates
 (`PARITY: PASS`, 430 s): B0 seed-0 parity exact, D0 means within .005, bridge EQDP .867 vs .133
@@ -237,4 +237,15 @@ and FULL1 1.000 vs .533. B0 seed noise: train far c03 [.917,1.000], train mid me
 failing-frame std .003–.008. Pilot archived r20 is report-only (seed-avg all c03 .865 vs .892;
 holdout .75 vs .875). Mid thresholds (+.02 mean, +.10 failing frame) remain above B0 seed noise;
 far verdicts are read with seed range. Probe A (19 conditions, same-run B0 and matched random
-controls) is next; no Probe A result exists yet.
+controls) is next; no Probe A result exists yet. (Superseded by the next update.)
+
+**Update (2026-12-29, Probe A result).** Probe A completed all 19 conditions (`TECHNICAL: PASS`)
+and is negative for the tested graft/random design space: `positive_raw=0`,
+`specific_positive=0`. Far leakage occurred in every graft condition; FULL1 s=.25 G1/G1+G2
+passed the coarse far guard but lost far frame 270 and failed far-clean; EQDP s=.25 lost frames
+270/271. Seed-paired far mean fell in every seed. Best graft mid-mean gain was +.009 (FULL1
+G1+G2 s=.25); best failing-frame gain +.10/+.13 came with overall c03 loss. G1+G2 showed no
+consistent benefit; random controls were worse on mid mean. The Step 0 pilot r20 G1 reference
+still meets the far-clean/mid-effective screen, and the **G2-only (1-px) scale was never
+tested**; a focused G2-only Probe B (source graft + matched random + structured G2 patterns) is
+the proposed next step, with settings to freeze before running.

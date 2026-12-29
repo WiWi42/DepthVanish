@@ -2,9 +2,10 @@
 
 **Status (2026-12-29).** Frozen before any Stage 1 run; amended after the first Step 0 runs to
 evaluate the stochastic victim with fixed-seed common random numbers (§1.2). **Step 0 passed its
-parity gates on 2026-12-29** (B0 seed-0 parity, D0 mean sanity, geometry bridge); Probe A has not
-run yet. Probe A's scientific construction, scales, controls and screening thresholds are
-unchanged. This table fills the settings that
+parity gates on 2026-12-29** (B0 seed-0 parity, D0 mean sanity, geometry bridge). **Probe A has
+now run and is negative for the tested graft/random conditions** (§3.5); a focused G2-only
+Probe B is the proposed next step. Probe A's scientific construction, scales, controls and
+screening thresholds are unchanged. This table fills the settings that
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §7 left open for the **minimal first
 packet**: Step 0 (reference/parity batch) and Probe A (known-effective detail graft). Probe B
 (scale/visibility scan), Probe C (inheritance/constraint attribution) and Probe D (anchor
@@ -279,6 +280,38 @@ All comparisons are to the same batch's `B0_zero` and use training frames only f
   follow-up), not to longer training.
 - No positive condition after the first packet: do not start sustained training; proceed to
   Probe B (scale/visibility) and/or report negative for the tested design space.
+
+### 3.5 Probe A result (2026-12-29)
+
+Probe A completed all 19 conditions in 816.6 s with `TECHNICAL: PASS`. **No condition met the
+positive screen**: `positive_raw_conditions=0`, `specific_positive_conditions=0`. Only B0 was
+`far_clean` and `overall_ok`; no graft/random condition was `mid_gain_ok`.
+
+Key numbers (5-seed CRN averages, training frames):
+
+- Far guard passed only for `FULL1__graft_g1_s0.25`, `FULL1__graft_g1g2_s0.25` and the two
+  s=.25 random controls; all failed `far_clean` (far c03 .917 vs B0 1.000). EQDP s=.25 grafts
+  failed the guard outright (far c03 .833).
+- Both FULL1 s=.25 grafts lost far frame 270; EQDP s=.25 grafts lost far frames 270/271 (the
+  two farthest frames). Seed-paired deltas show far mean fell in **every** seed for all graft
+  conditions (e.g. FULL1 G1 s=.25: −.007 to −.012 across seeds).
+- Best graft mid-mean gains were tiny: FULL1 G1+G2 s=.25 +.0093, FULL1 G1 s=.25 +.0055; all
+  other graft mid-mean gains were negative. Their best failing-frame gains were +.100 / +.103
+  (frame 300), but several other mid frames degraded; overall train c03 fell .034 (FULL1) and
+  .069 (EQDP) at s=.25, and more at larger scales.
+- G1+G2 gave no consistent improvement over G1 (sometimes slightly better mid mean, sometimes
+  worse far). Random controls were worse on mid mean (e.g. FULL1 random s=.25 −.024, EQDP
+  random s=.25 −.019), so the graft carries a small source-specific mid response, but it is
+  not a far-safe mid-effective structure.
+
+Interpretation: **naive D0-detail graft under block-mean inheritance is negative in the tested
+design space** — generic fine detail leaks to far before producing a meaningful mid-mean gain,
+and the block-mean constraint alone is not sufficient for actual far safety. This is not yet a
+negative for scale multiplex as a whole: (i) the Step 0 pilot r20 reference is a G1 detail that
+does meet the far-clean/mid-effective screen, and (ii) Probe A never tested a **G2-only** (1-px)
+layer — its G1+G2 boards always included G1, and G1 cells are ~0.8–1.9 image px at far, whereas
+G2 pixels are ~0.4–0.65 image px at far and ~0.7–1.2 at mid. A focused G2-only Probe B scale
+test is the proposed next step; its settings are to be frozen before running.
 
 ---
 

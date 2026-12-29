@@ -14,9 +14,10 @@ forward-only runner/launcher are implemented. The first Step 0 server run comple
 and parity failed on fine-detail archived comparisons. A second run gave identical results and
 traced the real cause to DeepPruner's stochastic PatchMatch sampler in eval mode; Stage 1 now
 evaluates every condition under fixed seeds `(0,1,2,3,4)` with common random numbers and
-seed-averaged metrics. **The five-seed Step 0 rerun passed all gates on 2026-12-29; Probe A is
-next and has not run yet.** Probe B/C/D settings and Stage 2/3 settings remain to be discussed
-and frozen.**
+seed-averaged metrics. **The five-seed Step 0 rerun passed all gates on 2026-12-29. Probe A
+then ran and was negative for all tested graft/random conditions (§4); the G2-only (1-px) scale
+was not tested and is the proposed next Probe B focus. Probe B/C/D settings and Stage 2/3
+settings remain to be discussed and frozen.**
 
 ---
 
@@ -126,7 +127,8 @@ are report-only. Probe B/C/D settings remain to be frozen before those probes ru
 **The five-seed Step 0 rerun passed all gates on 2026-12-29**
 (B0 seed-0 exact, D0 means within .005, bridge EQDP .867/.133 and FULL1 1.000/.533); seed noise
 and threshold checks are recorded in [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md)
-§2.2. Probe A is next; no Probe A result exists.
+§2.2. **Probe A then completed and was negative for the tested graft/random conditions**; its
+result and the proposed G2-only Probe B next step are recorded below.
 
 **Implementation (2026-12-29).** New forward-only code:
 `src/utils/d2_stage1_boards.py` (resampling, target G0/G1/G2 decomposition, exact inherited
@@ -146,7 +148,24 @@ CPU/GPU hypothesis. Root cause: DeepPruner's PatchMatch `DisparityInitialization
 realizations. Stage 1 now uses common random numbers over five fixed seeds and seed-averaged
 metrics, with per-seed columns and `seed_summary.csv`; B0 seed-0 parity, D0 mean sanity and the
 bridge are gates, while pilot/D0 coverage are report-only. The five-seed Step 0 rerun then
-passed; no Probe A result exists.
+passed; Probe A then ran and was negative for the tested graft/random conditions (see below).
+
+**Probe A result (2026-12-29).** All 19 conditions completed in 817 s with `TECHNICAL: PASS`.
+No condition met the positive screen (`positive_raw=0`, `specific_positive=0`). Only B0 was
+far-clean and overall-ok; no graft/random condition met the mid-gain criteria. Far guard passed
+only for FULL1 s=.25 G1/G1+G2 and s=.25 random controls, but all lost a far frame (farthest frame
+270; EQDP s=.25 lost 270/271). Best graft mid-mean gains were tiny (+.009 FULL1 G1+G2 s=.25,
+ +.006 FULL1 G1 s=.25); other graft mid-mean gains were negative. Best failing-frame gains were
++.100/+.103 (frame 300) but several other mid frames degraded and overall train c03 fell .034
+(FULL1) / .069 (EQDP) at s=.25. G1+G2 showed no consistent benefit over G1; random controls were
+worse on mid mean. Seed-paired deltas show far mean fell in every seed for all graft conditions.
+Interpretation: naive D0-detail graft under block-mean inheritance is negative in the tested
+design space; block-mean preservation alone is not sufficient for actual far safety. Existence
+is not yet closed: (i) the Step 0 pilot r20 G1 reference still meets the far-clean/mid-effective
+screen, and (ii) a G2-only (1-px) layer was never tested — G1+G2 always included G1, and G1
+cells are ~0.8–1.9 image px at far, whereas G2 pixels are ~0.4–0.65 at far and ~0.7–1.2 at mid.
+A focused G2-only Probe B scale test is the proposed next step; settings to be frozen before
+running.
 
 **Goal.** Establish whether a fine structure exists that is far-safe under the actual
 renderer/victim and produces a useful mid attack gain; and whether nested inheritance can carry
@@ -288,6 +307,7 @@ No D2-A/B training is launched until the Stage 1–3 settings are discussed and 
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 Probe A result | 19 conditions complete; no positive screen (`positive_raw=0`, `specific_positive=0`); far leakage in all graft conditions, far frames 270/271 lost, best graft mid-mean gain +.009, best failing-frame gain +.10/.13 with overall coverage loss; G1+G2 no gain over G1; random controls worse mid; pilot r20 reference remains far-clean/mid-effective; G2-only untested | naive D0-detail graft under block-mean inheritance is negative in tested space; block-mean constraint insufficient for generic detail; propose focused G2-only Probe B, settings to freeze; no sustained training |
 | 2026-12-29 | v0.2.1-s1 Step 0 PASS | five-seed Step 0 passed B0 seed-0 parity, D0 mean sanity and bridge gates; seed noise quantified; Probe A thresholds unchanged; Probe A next | Step 0 validation complete |
 | 2026-12-29 | v0.2.1-s1 amendment 2 | victim stochasticity identified (DeepPruner PatchMatch torch.rand/uniform_ in eval); Stage 1 evaluates with fixed EVAL_SEEDS=(0,1,2,3,4), common random numbers, seed-averaged metrics + per-seed columns/seed_summary; B0 seed-0 parity, D0 mean sanity and geometry bridge are gates; pilot/D0 coverage report-only; rerun pending | second Step 0 run gave identical results; CPU/GPU hypothesis disproven, fine-detail archives are single RNG realizations |
 | 2026-12-29 | v0.2.1-s1 amendment 1 | (superseded diagnosis) first Step 0 run: B0 parity and geometry bridge passed, pilot/D0 coverage mismatched; initially attributed to CPU vs GPU board rendering and moved runner to GPU | Step 0 evaluator/geometry validation; disproved by the second run — see amendment 2 |

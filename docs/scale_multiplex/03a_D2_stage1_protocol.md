@@ -1,8 +1,8 @@
 # D2 Stage 1 — Existence and mechanism feasibility probes: protocol (v0.2.1)
 
 **Status (2026-12-29).** Approved Stage 1 protocol; Step 0 + Probe A are implemented and
-settings-frozen; **Step 0 passed its parity/seed-noise gates on 2026-12-29**, and Probe A is next
-(not yet run). The user approved this Stage 1 design
+settings-frozen; **Step 0 passed its parity/seed-noise gates on 2026-12-29; Probe A then ran and
+was negative for the tested graft/random conditions**. The user approved this Stage 1 design
 on 2026-12-29 under the D2 v0.2 three-stage framework. It records the
 questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
 exact implementation settings (scale ladder, pattern family, amplitude steps, graft settings,
@@ -250,6 +250,14 @@ The five-seed Step 0 run then passed all gates (`PARITY: PASS`): B0 seed-0 exact
 .917–1.000; mid mean .333–.345) is recorded in
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) §2.2; Probe A thresholds are unchanged.
 
+**Probe A execution note (2026-12-29).** Probe A completed all 19 conditions (`TECHNICAL: PASS`,
+817 s) with no positive screen (`positive_raw=0`, `specific_positive=0`). All graft conditions
+leaked far (farthest frames 270/271; seed-paired far mean fell in every seed), best graft
+mid-mean gain was +.009, and G1+G2 showed no consistent benefit over G1; random controls were
+worse on mid mean. The Step 0 pilot r20 G1 reference still meets the far-clean/mid-effective
+screen, and G2-only (1-px) was not tested. A focused G2-only Probe B scale test is proposed
+next; its settings remain to be frozen before running.
+
 Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
 readback audit, anchor note, and a written decision: proceed to Stage 2, test a stronger
 constraint, or report a negative result.
@@ -338,6 +346,7 @@ forward library `experiments/lib.py`. New forward-only pieces are
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s1 Probe A result | Probe A negative for tested graft/random conditions (`positive_raw=0`): far leakage in all grafts (frames 270/271; seed-paired far mean down every seed), best mid-mean +.009, G1+G2 no gain over G1; pilot r20 reference still far-clean/mid-effective; G2-only untested | Block-mean inheritance insufficient for generic detail; propose focused G2-only Probe B; no sustained training |
 | 2026-12-29 | v0.2.1-s1 Step 0 PASS | five-seed Step 0 passed B0 seed-0 parity, D0 mean sanity and geometry-bridge gates; seed noise recorded; Probe A thresholds unchanged; Probe A next | Step 0 validation complete; begin Probe A only after this gate |
 | 2026-12-29 | v0.2.1-s1 amendment 2 | victim stochasticity identified (PatchMatch torch.rand/uniform_ in eval); evaluate with fixed EVAL_SEEDS=(0,1,2,3,4), common random numbers, seed-averaged metrics; B0 seed-0 parity + D0 means + bridge are gates, pilot/D0 coverage report-only | second Step 0 run disproved the CPU/GPU rendering hypothesis; Probe A design/thresholds unchanged |
 | 2026-12-29 | v0.2.1-s1 amendment 1 | (superseded diagnosis) Step 0/A rendering aligned to the D2 trainer (GPU board rendering); D0 source coverage report-only | first Step 0 run; hypothesis disproved by the second run — see amendment 2 |
