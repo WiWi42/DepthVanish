@@ -386,9 +386,17 @@ if 'min_u_px' in cfg.deploy and cfg.deploy.min_u_px:
 # beyond Z = pitch * f. Logged for every run, capped or not: the uncapped number is Z_ref, which
 # is the whole point of docs/bandwidth_cap_design.md s1.
 focal_px = float(scene_loader.camera_params["Camera_0"]["intrinsic"][0, 0])
-_cells_per_value = (unit_width // leaf_size[1]) if leaf_size is not None else 1
+if d2_stage == 'g1':
+    _cells_per_value = 2  # G1 cells are 2x2 or 2x3 board px (min dimension 2)
+    _d2_cell_desc = "G1 cells 2x2/2x3 board px (min 2)"
+elif d2_stage == 'g2':
+    _cells_per_value = 1  # G2 pixels are 1x1 board px
+    _d2_cell_desc = "G2 pixels 1x1 board px"
+else:
+    _cells_per_value = (unit_width // leaf_size[1]) if leaf_size is not None else 1
+    _d2_cell_desc = "full-resolution pixels"
 cell_pitch_m = _cells_per_value * z_ref / focal_px
-logger.info(f"  Finest optimized detail: {cell_pitch_m * 1000:.1f} mm "
+logger.info(f"  D2 finest optimized detail ({_d2_cell_desc}): {cell_pitch_m * 1000:.1f} mm "
             f"({_cells_per_value} board px); covers >= 1 image pixel out to Z = {cell_pitch_m * focal_px:.1f} m "
             f"(window far end: {max_distance:.1f} m)")
 if cell_pitch_m * focal_px < max_distance:
@@ -415,7 +423,13 @@ assert 0 <= far_rounds < int(cfg.exp.round), \
     f"exp.far_rounds={far_rounds} must be in [0, exp.round={cfg.exp.round})"
 min_cell_board_px = float(cfg.exp.min_cell_board_px) if 'min_cell_board_px' in cfg.exp else 0.0
 area_samples = int(cfg.deploy.area_samples) if 'area_samples' in cfg.deploy else 1
-if leaf_size is not None:
+if d2_stage in ('g1', 'g2'):
+    logger.info(
+        "D2 HIERARCHY LEGALITY: G0 8x9 cells (4x5 board px; far anchor), "
+        "G1 16x18 (2x2/2x3 board px), G2 32x45 (1x1 board px); "
+        "D1 leaf-cap assert does not apply; per-frame legality is audited in d2_analyze"
+    )
+elif leaf_size is not None:
     _cell_h = unit_height // leaf_size[0]
     _cell_w = unit_width // leaf_size[1]
     _min_cell = min(_cell_h, _cell_w)

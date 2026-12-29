@@ -1,10 +1,12 @@
 # D2 — Scale-inherited refinement (v0.1 initial draft)
 
 **Status (2026-12-28).** **Initial implementation draft v0.1, approved by the user as the
-starting point for D2; Step 0a implementation is in place, server preflight and training are not
-yet run.** The user approved this version with the understanding that more specific settings
-will be updated stepwise as experiments are run. Every change from this baseline must be
-recorded (see §11 and the P2 decision log); do not reword gates after seeing results.
+starting point for D2; Step 0 preflight and 2-round smoke passed; D2 training is not yet
+launched.** Smoke at lr=0.1 showed immediate far instability, so the next step is a short
+learning-rate stability pilot before the 300-round D2-A. The user approved this version with the
+understanding that more specific settings will be updated stepwise as experiments are run.
+Every change from this baseline must be recorded (see §11 and the P2 decision log); do not
+reword gates after seeing results.
 
 **Implementation progress (2026-12-28).** Step 0a math/readback layer is implemented and passed
 the local NumPy self-test; the D2 board wrapper, D2 trainer fork, default-off config keys, torch
@@ -17,7 +19,28 @@ torch readback, 2-round strict smoke) and D2-A are **not yet run**; see §7.
 readback errors 5.96e-8. The alternating clamp/projection was replaced by a per-parent exact
 box + weighted-mean projection (`project_parents_values` / `_project_children`), and an explicit
 anchor/B0 range check + failure-artifact logging were added. Local NumPy projection tests pass;
-the server preflight needs a rerun before any training.
+the second server preflight passed Step 0a and Step 0b: anchor SHA-256
+`47ef9cb3756d24073760fc2e11777b769e7003b3bc352fc364cac0c694825cc2`, anchor/B0 range
+`[-0.5, 0.5]`, round-0 max difference 5.96e-8, gradient max-abs 4.37e-3.
+
+**Round-0 reference note.** The zero-detail smoke checkpoint (round 1, before any optimizer
+step) reproduced the anchor's coverage (training overall c03 .8966, all-37 .8649; far c03 1.0;
+near c03 1.0) but had small mean differences from the archived D3a report (training mean .4374
+vs .4387; far mean .4369 vs .4321; mid c03 .7273 vs D3a all-37 .667). For comparing D2
+checkpoints and computing the far guard, use a same-run zero-detail baseline (or the D2
+evaluator on the anchor), not mixed archived/all-37 numbers; the pre-registered guard thresholds
+remain far c03 >= .90, far min >= .273, far mean >= .410.
+
+**Smoke result and LR instability (2026-12-28).** The 2-round strict smoke
+(`D2/_preflight/d2_smoke_g1`) completed mechanically with strict deterministic mode, D2 stage g1,
+optimizer Adam lr=0.1, and checkpoint artifacts. Round 1 was the zero-detail anchor baseline
+(training overall c03 .8966; far c03 1.0). Round 2 (after one optimizer step) collapsed:
+training overall c03 .5172, training far c03 .4167, far mean .2533, far min .0226; all-37
+coverage .4865, far c03 .4375. The detail amplitude after one step was [-0.160, +0.160]
+(std .082) and 69/288 G1 cells (24%) were clamped at the +/-0.5 boundary (baseline 24/288,
+8.3%). This is an optimization-stability failure at constant lr=0.1, not a readback/mapping
+failure; **D2-A is not launched at lr=0.1.** The preflight launcher's smoke path check was also
+fixed: the trainer writes to `$SMOKE_DIR/<exp.name>/`, not directly to `$SMOKE_DIR/`.
 
 D2 builds on a successful far-effective coarse board `B0`: refine it through nested, deterministic
 coarse-to-fine projections, with fine detail that is invisible (or nearly invisible) at far and
@@ -160,22 +183,27 @@ and mid-effective.
 
 ## 4. Training protocol
 
-### 4.1 Base recipe (unchanged from D3a `const`)
+### 4.1 Base recipe (D3a `const` objective; lr set by Step 1 pilot)
 
 - Objective/loss: same all-frame equalized attack loss as D3a constant-lr baseline; no coverage
   weights, no distance target, no delayed/cosine schedule, no new far-consistency loss in the first
   batch.
-- Optimizer: Adam, constant lr 0.1; 300 rounds; checkpoint every 10 rounds.
+- Optimizer: Adam, constant lr **selected by the Step 1 stability pilot** from candidates
+  {0.01, 0.02, 0.05}; 300 rounds; checkpoint every 10 rounds. The original v0.1 suggestion of
+  lr=0.1 is retired by the smoke result above. Selection rule for the pilot: run 20 rounds per
+  candidate from the anchor (checkpoints every 2); choose the largest lr whose training far
+  guard passes at every checkpoint (far c03 >= .90, far min >= .273, far mean >= .410). If no
+  candidate passes, try a lower lr or stop; do not start D2-A.
 - `exp.equalize_frames=true`; `model.loss.period_k=1`; `deploy.area_samples=4`;
   `exp.strict_deterministic=true`; CPU grid-sample strict path; `DPA_RENDER_EMPTY_CACHE=0`.
 - Training frames: 270–306 minus holdout (29 frames); holdout 277–280, 291–294 scored only, never
   used for selection.
 - Initial details zero; no random coarse initialization. The anchor is loaded, not retrained.
 
-The first batch isolates representation only. If the primary run shows no progress, an
-optimization-only fallback may be run with constant lr 0.05 and the same structure/gates to
-distinguish “representation not useful” from “optimization failed”; it is a diagnostic and must be
-declared in the log, not used to post-hoc redefine the main gate.
+The first batch isolates representation and uses a warm-start-safe constant lr. The LR pilot is an
+optimization-stability step, not a hyperparameter search for the attack claim; its candidates and
+selection rule are fixed before running. Any further optimization fallback must be declared in the
+log and must not post-hoc redefine the main gate.
 
 ### 4.2 D2-A — G1 refinement (main experiment)
 
@@ -204,13 +232,16 @@ Only after D2-A selects an accepted `B1`:
 1. **Step 0 — preflight** (`d2_preflight`): anchor hash/readback, operator identities, zero-detail
    round-0 equivalence, non-zero gradient, 2-round strict smoke. No 300-round run starts until
    preflight passes.
-2. **Step 1 — D2-A** (`d2a_g1_s2024`): 300 rounds from `B0`. Analyze and decide.
-3. **Step 2 — D2-B** (`d2b_g2_s2024`): only if D2-A is positive; otherwise stop.
-4. **Step 3 — replication/validation**: if D2-A/B positive, replicate the frozen protocol on the
+2. **Step 1 — LR stability pilot** (`D2/pilot/lr{0.01,0.02,0.05}_g1`): 20 rounds at each constant
+   lr from the anchor; choose lr by the pre-registered rule in §4.1. D2-A waits for this choice.
+3. **Step 2 — D2-A** (`d2a_g1_s2024`): 300 rounds from `B0` at the selected lr. Analyze and decide.
+4. **Step 3 — D2-B** (`d2b_g2_s2024`): only if D2-A is positive; otherwise stop.
+5. **Step 4 — replication/validation**: if D2-A/B positive, replicate the frozen protocol on the
    second dev anchor (`const/seed4`, r290) and later validation seeds 9–12; D4 owns the n≥3
    graded freeze.
 
-No D2-B or replication runs are launched in the first step.
+No D2-B or replication runs are launched in the first step. The LR pilot is launched only after
+preflight passes.
 
 ---
 
@@ -272,6 +303,7 @@ for every checkpoint; adoption beyond mechanism requires replication/validation.
 | `experiments/probes/scale_multiplex/d2_grid_selftest.py` | pure-NumPy grid/readback self-test (local and server) |
 | `experiments/probes/scale_multiplex/d2_preflight.py` | anchor/grid/operator/round-0/gradient/strict-smoke checks |
 | `experiments/probes/scale_multiplex/launch_d2_preflight.sh` | Step 0 runner: NumPy self-test, torch anchor/board preflight, optional 2-round strict trainer smoke |
+| `experiments/probes/scale_multiplex/launch_d2_lr_pilot.sh` | Step 1 runner: 20-round LR stability pilot at constant lr {0.01, 0.02, 0.05} from the anchor; outputs under `D2/pilot/lr<lr>_g1/` |
 | `experiments/probes/scale_multiplex/launch_d2_strict_3gpu.sh` | **not yet built**: preflight; D2-A; analysis; conditional D2-B; rollback-safe |
 | `experiments/probes/scale_multiplex/d2_analyze.py` | **not yet built**: training-only selection, far guard, overall-first ranking, band profiles, holdout/all-37, readback audit |
 
@@ -289,16 +321,17 @@ Implementation constraints:
   4. `w1` gradient is finite and non-zero at zero detail;
   5. 2-round strict smoke completes and saves artifacts.
 
-**Current build status (2026-12-28).**
+**Current build status (2026-12-28, after preflight/smoke).**
 
 - Implemented: `d2_grid.py`, `d2_hierarchy.py`, `opt_video_case_d2.py`, D2 config keys,
-  `d2_grid_selftest.py`, `d2_preflight.py`, `launch_d2_preflight.sh`.
-- Passed locally (bundled NumPy): `d2_grid_selftest.py` — `C1 U1=I`, `C2 U2=I`, readback errors
-  ~1e-16, DOF 216 / 1152 / 1368.
-- Syntax-checked only (no local torch or anchor): `d2_hierarchy.py`, `opt_video_case_d2.py`,
-  `d2_preflight.py`, launcher.
-- Not yet run: server anchor fetch, torch preflight, 2-round strict smoke, D2-A.
-- Not yet built: D2-A launcher, `d2_analyze.py`; they follow once preflight passes.
+  `d2_grid_selftest.py`, `d2_preflight.py`, `launch_d2_preflight.sh`,
+  `launch_d2_lr_pilot.sh`.
+- Passed on server: Step 0a grid/readback math; Step 0b anchor/board preflight (anchor sha
+  `47ef9cb...`, range `[-0.5,0.5]`, round-0 5.96e-8); Step 0c 2-round strict smoke (mechanical).
+- Smoke scientific result: lr=0.1 gives one-step far collapse (training far c03 .4167,
+  mean .2533); D2-A must use the LR pilot-selected lr.
+- Next: run Step 1 LR pilot; then build D2-A launcher/analyzer and run D2-A.
+- Not yet built: D2-A launcher, `d2_analyze.py`.
 
 ---
 
@@ -354,6 +387,7 @@ reinterpret a failed primary.
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-28 | v0.1 implementation 0c | Step 0 preflight PASS; 2-round strict smoke mechanically PASS; smoke at lr=0.1 shows one-step far collapse (training far c03 .4167, mean .2533); fixed smoke path check (`save_dir/name`); added LR stability pilot script and selected-lr protocol | optimization-stability finding; representation/gates unchanged; LR pilot before D2-A |
 | 2026-12-28 | v0.1 implementation 0b | first server preflight: grid math PASS; clamp tone-bound assertion failed (`unit_min=-0.5178`, `unit_max=0.5150`, readback 5.96e-8). Replaced alternating clamp by exact per-parent box+weighted-mean projection; added anchor/B0 range checks and preflight failure logging | preflight debugging; no plan/gate change; rerun pending |
 | 2026-12-28 | v0.1 implementation 0a | added grid/operator module, D2 board class, D2 trainer fork, default-off config keys, preflight/selftest scripts and launcher; local NumPy selftest PASS | begin Step 0; no plan/gate change |
 | 2026-12-28 | v0.1 | initial draft: G0/G1/G2 hierarchy, D2-A/D2-B staged protocol, overall-first gates, implementation map | user-approved starting point; settings to be refined as experiments run |

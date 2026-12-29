@@ -58,12 +58,16 @@ PYTHONPATH="$REPO/src" "$PY" experiments/probes/scale_multiplex/d2_preflight.py 
 if [ "$RUN_SMOKE" = "1" ]; then
   log "Step 0c: ${ROUNDS}-round strict D2 trainer smoke on GPU $GPU"
   SMOKE_DIR="$REPO/results/temporal/scale_multiplex/D2/_preflight/d2_smoke_g1"
+  # The D3/D2 trainer appends exp.name to exp.save_dir, so artifacts live in the nested
+  # directory $SMOKE_DIR/<exp.name>, not directly in $SMOKE_DIR.
+  SMOKE_RUN_DIR="$SMOKE_DIR/d2_smoke_g1"
   LOG_DIR="$REPO/results/temporal/scale_multiplex/D2/_preflight/logs"
   mkdir -p "$LOG_DIR"
   rm -rf "$SMOKE_DIR"; mkdir -p "$SMOKE_DIR"
   LOGF="$LOG_DIR/d2_smoke_g1.log"
-  log "smoke output: $SMOKE_DIR"
+  log "smoke output: $SMOKE_RUN_DIR"
   log "smoke log:    $LOGF"
+  LAST_ROUND="$(printf '%03d' "$ROUNDS")"
 
   BASE_ENV=(
     env -u PYTORCH_CUDA_ALLOC_CONF
@@ -113,14 +117,14 @@ if [ "$RUN_SMOKE" = "1" ]; then
     || { echo "!! strict grid-sample-CPU log missing"; tail -60 "$LOGF"; exit 1; }
   grep -q "D2 stage: g1" "$LOGF" \
     || { echo "!! D2 stage log missing"; tail -60 "$LOGF"; exit 1; }
-  grep -q "Round 002 completed" "$LOGF" \
-    || { echo "!! round 2 did not complete"; tail -80 "$LOGF"; exit 1; }
+  grep -q "Round ${LAST_ROUND} completed" "$LOGF" \
+    || { echo "!! round ${ROUNDS} did not complete"; tail -80 "$LOGF"; exit 1; }
   if grep -q "Traceback" "$LOGF"; then echo "!! traceback in D2 smoke"; tail -80 "$LOGF"; exit 1; fi
-  [ -f "$SMOKE_DIR/round002/_unit.npy" ] || { echo "!! missing round002/_unit.npy"; exit 1; }
-  [ -f "$SMOKE_DIR/round002/_b1.npy" ] || { echo "!! missing round002/_b1.npy"; exit 1; }
-  [ -f "$SMOKE_DIR/round002/_detail.npy" ] || { echo "!! missing round002/_detail.npy"; exit 1; }
-  [ -f "$SMOKE_DIR/round002/_readback.txt" ] || { echo "!! missing round002/_readback.txt"; exit 1; }
-  log "Step 0c smoke OK: $(grep -E 'C1_B1_minus_B0|C2_B2_minus_B1|C1C2_B2_minus_B0' "$SMOKE_DIR/round002/_readback.txt" | tr '\n' ' ')"
+  [ -f "$SMOKE_RUN_DIR/round${LAST_ROUND}/_unit.npy" ] || { echo "!! missing round${LAST_ROUND}/_unit.npy in $SMOKE_RUN_DIR"; exit 1; }
+  [ -f "$SMOKE_RUN_DIR/round${LAST_ROUND}/_b1.npy" ] || { echo "!! missing round${LAST_ROUND}/_b1.npy in $SMOKE_RUN_DIR"; exit 1; }
+  [ -f "$SMOKE_RUN_DIR/round${LAST_ROUND}/_detail.npy" ] || { echo "!! missing round${LAST_ROUND}/_detail.npy in $SMOKE_RUN_DIR"; exit 1; }
+  [ -f "$SMOKE_RUN_DIR/round${LAST_ROUND}/_readback.txt" ] || { echo "!! missing round${LAST_ROUND}/_readback.txt in $SMOKE_RUN_DIR"; exit 1; }
+  log "Step 0c smoke OK: $(grep -E 'C1_B1_minus_B0|C2_B2_minus_B1|C1C2_B2_minus_B0' "$SMOKE_RUN_DIR/round${LAST_ROUND}/_readback.txt" | tr '\n' ' ')"
 fi
 
 log "D2 preflight complete. Outputs: $OUT"
