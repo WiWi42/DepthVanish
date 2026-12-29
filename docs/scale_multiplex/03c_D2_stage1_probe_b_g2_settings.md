@@ -7,7 +7,9 @@
 +.0267/+.0325 (all five seeds positive), but the failing-frame max gain +.0730/+.0926 is
 below the pre-registered +.10 component. FULL1 random controls and HSTRIPE leak far; CHECKER
 is far-safe but its mid gain +.0183 is just below .02. See §5.1. Thresholds and screening
-definitions are unchanged.
+definitions are unchanged. The fresh-seed follow-up has also now run and is a reproducible
+partial signal; see
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
 
 This is a focused subset of
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §3B (scale/visibility scan), motivated
@@ -220,15 +222,15 @@ s=1.00 slightly stronger in mid mean at a small far-mean cost. The frozen screen
 missed, candidate coverage is unchanged, and far preservation is average-level rather than
 seed-strict; Stage 1 is therefore unresolved rather than positive.
 
-Next step (now frozen in
-[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md)): a
-small **pre-registered independent victim-seed confirmation** on seeds 5–9 of B0, FULL1 G2
-s=.25/.50/1.00, matched random controls, CHECKER s=1.00 and HSTRIPE s=.50/1.00, with the same
-frozen thresholds and no selection on the new seeds. EQDP G2 s=.25 is not in the confirmation
-set: its mid mean gain was only +.0144 and higher scales leaked, so no EQDP claim is
-confirmed. If the near-positive replicates, carry G2-only into Stage 2; if it misses again,
-do not lower thresholds or reroll seeds — treat the result as partial and move to the
-constraint/co-adaptation question (Probe C or Stage 2 design). No sustained training.
+Follow-up confirmation (result in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6):
+the pre-registered 10-condition subset was evaluated on fresh seeds 5–9. The primary
+candidates reproduce far-clean/overall-ok and mid mean gains +.0286/+.0341 (all five seeds
+≥ .02), but failing-frame maxima +.0744/+.0800 still miss +.10; random controls fail the far
+guard; frame-270 far margin is threshold-fragile; CHECKER stays far-safe/weak; HSTRIPE s=1.00
+again meets `mid_gain_ok` but fails the far guard. This falls in the reproducible-partial
+branch: no threshold lowering or seed reroll; next is the constraint/co-adaptation question
+(Probe C or Stage 2 design). No sustained training.
 
 ---
 

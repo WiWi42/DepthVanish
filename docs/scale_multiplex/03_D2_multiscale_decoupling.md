@@ -20,10 +20,14 @@ was not tested. A focused G2-only Probe B has now run and is mixed/near-positive
 frozen positive, but FULL1 G2-only s=.50/1.00 is far-clean with mid mean +.0267/+.0325 and
 misses only the failing-frame +.10 component; random G2 and HSTRIPE leak far, and CHECKER is
 far-safe but weaker mid. Stage 1 is unresolved; a fresh-victim-seed confirmation (seeds 5–9) is
-now frozen in
-[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
-implemented, ready to run. Probe C/D settings and Stage 2/3 settings remain to be discussed
-and frozen.**
+now complete and is a reproducible partial signal: FULL1 G2 s=.50/1.00 reproduce far-clean/
+overall-ok and mid mean +.0286/+.0341, but failing-frame max +.0744/+.0800 remains below +.10;
+the frame-270 far margin is threshold-fragile, random controls fail the far guard, CHECKER is
+far-safe/weak, and HSTRIPE s=1.00 meets mid_gain_ok but fails far guard. See
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
+The pre-registered partial branch applies: no threshold lowering or seed reroll; next is
+Probe C (constraint/co-adaptation) or a Stage 2 design comparison. Probe C/D and Stage 2/3
+settings remain to be discussed and frozen.**
 
 ---
 
@@ -197,21 +201,33 @@ lose it in seed 4 (far c03 .917, overall .862 there); at s=1.00 far mean is slig
 every seed. G2-only is therefore pattern/direction-dependent, not uniformly far-invisible.
 Because the frozen screen was missed and candidate coverage did not move, Stage 1 remains
 unresolved. A small pre-registered fresh-victim-seed confirmation (seeds 5–9) of the
-near-positive conditions and controls is now frozen in
+near-positive conditions and controls was frozen in
 [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
-implemented, with thresholds unchanged; full table, control amplitude note and reading of
+has now run, with thresholds unchanged; full table, control amplitude note and reading of
 Probe B are in
 [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.
 
-**Probe B confirmation (frozen 2026-12-29).** The follow-up is a pre-registered 10-condition
+**Probe B confirmation result (2026-12-29).** The follow-up is a pre-registered 10-condition
 subset of Probe B — B0; FULL1 G2 graft and matched random at s=.25/.50/1.00; CHECKER s=1.00;
 HSTRIPE s=.50/1.00 — on fresh victim seeds 5–9 with identical boards and unchanged thresholds.
 The primary readout is FULL1 G2 s=.50/1.00; EQDP G2 s=.25 is excluded. Confirmation requires
 `positive_raw=1` and `specific_positive=1` on at least one primary candidate; a reproducible
 far-clean + mid-mean ≥ .02 partial signal without the failing-frame +.10 component leads to
 the constraint/co-adaptation question (Probe C or Stage 2), with no threshold lowering or
-seed rerolls. Runner/launcher support `probe_b_confirm`; local config/analysis self-tests pass.
-The confirmation has not run yet.
+seed rerolls. The run completed all 10 conditions (`TECHNICAL: PASS`, 1071.0 s) with boards
+identical to Probe B (max absolute difference 0.0) and **no frozen positive**:
+`positive_raw_conditions=0`, `specific_positive_conditions=0`. On seeds 5–9, FULL1 G2
+s=.50/1.00 are far-clean and overall-ok with mid mean gains +.0286/+.0341 (all five seeds
+≥ .02), but failing-frame maxima +.0744/+.0800 still miss +.10. All FULL1 random controls fail
+the far guard; CHECKER remains far-safe (far c03 1.000) but mid +.0180; HSTRIPE s=1.00 meets
+`mid_gain_ok` (+.0415, max failing +.1214) but fails the far guard (far min .2298). B0 itself
+lost frame 270 on this seed set (far c03 .9167 vs 1.000 in Probe B); primary far coverage is
+equal to or better than same-seed B0, but far mean is only neutral at s=.50 and slightly lower
+at s=1.00, and pooled over ten seeds frame 270 sits on the .3 threshold (.3035 B0 vs
+.2994/.2904 candidates). Mid coverage is unchanged (.7273, no failing frame crosses .3).
+This is the **reproducible-partial branch**; no threshold lowering or seed reroll, and the
+next step is Probe C (constraint/co-adaptation) or a Stage 2 design comparison. Full result:
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
 
 **Goal.** Establish whether a fine structure exists that is far-safe under the actual
 renderer/victim and produces a useful mid attack gain; and whether nested inheritance can carry
@@ -342,9 +358,11 @@ and validation plan.
    [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md), and the
    fresh-seed confirmation in
    [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md);
-   Step 0 passed, Probe A is negative, Probe B is mixed/near-positive with no frozen positive.
-   Next: run the frozen 10-condition confirmation on seeds 5–9 with thresholds unchanged.
-   Probe C/D remain to be triggered and frozen.
+   Step 0 passed, Probe A is negative, Probe B is mixed/near-positive, and the seeds 5–9
+   confirmation is a reproducible partial signal with no frozen positive. Next: decide and
+   freeze Probe C (inherited/free/flat-coarse attribution plus a minimal stronger actual-far
+   constraint) or a Stage 2 constrained/co-adapted design; no threshold lowering or seed
+   reroll. Probe C/D remain to be triggered and frozen.
 2. **Stage 2:** choose the mid-level design dimensions, arm/control set, objective/coupling
    variants, and comparison protocol.
 3. **Stage 3:** choose stable training/rollback protocol, seeds, validation and final gates.
@@ -357,6 +375,7 @@ No D2-A/B training is launched until the Stage 1–3 settings are discussed and 
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s3 confirmation result | 10 conditions complete (`TECHNICAL: PASS`, 1071.0 s); boards identical to Probe B; no frozen positive (`positive_raw=0`, `specific_positive=0`); FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and mid mean +.0286/+.0341 (all seeds ≥ .02) but failing max +.0744/+.0800 < .10; random controls fail far guard; CHECKER far-safe/weak; HSTRIPE s=1.00 mid_gain_ok but far guard fail; frame-270 margin threshold-fragile; candidate mid coverage unchanged, s=1 random controls drop to .636 | reproducible partial signal, not confirmed positive; no threshold change/seed reroll; move to Probe C constraint/co-adaptation or Stage 2 design; no training |
 | 2026-12-29 | v0.2.1-s3 | Probe B fresh-seed confirmation frozen/implemented in [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md): 10 Probe B conditions, victim seeds 5–9, same boards/thresholds, primary FULL1 G2 s=.50/1.00; runner/launcher support `probe_b_confirm`; run pending | Probe B near-positive on seeds 0–4; check victim-RNG robustness before Stage 2; no threshold change or seed shopping |
 | 2026-12-29 | v0.2.1-s2 Probe B result | Probe B complete (`TECHNICAL: PASS`, 19 conditions, 1210.4 s): no frozen positive (`positive_raw=0`, `specific_positive=0`); FULL1 G2-only s=.50/1.00 near-positive (far-clean/overall-ok, mid mean +.0267/+.0325 all seeds ≥ .02, failing max +.0730/+.0926 below .10); FULL1 random and HSTRIPE leak far at frames 270/271; CHECKER far-safe, mid +.0183; EQDP G2 weaker, leaks above s=.25; candidate mid coverage unchanged, s=1 random controls drop to .636; seed-4 extra far-frame loss | mixed near-positive at 1-px scale; Stage 1 unresolved; propose fresh victim-seed confirmation (5–9) before Stage 2; no threshold change, no sustained training |
 | 2026-12-29 | v0.2.1-s2 | focused G2-only Probe B implemented and settings frozen in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md): 19 conditions, 5-seed CRN, same screening; runner/launcher support `probe_b_g2`; run pending | Probe A negative for G1/G1+G2; G2-only 1-px is the untested scale window |

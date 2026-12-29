@@ -16,9 +16,13 @@ graft/random design space: far leakage in every graft, no positive screen. Probe
 then ran and is mixed/near-positive: no frozen positive, but FULL1 G2-only s=.50/1.00 is
 far-clean with mid mean +.0267/+.0325 and misses only the failing-frame +.10 component; random
 G2 and HSTRIPE leak far, CHECKER is far-safe but weaker mid. Stage 1 remains unresolved; a
-fresh-victim-seed confirmation (seeds 5–9) is now frozen in
-[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
-implemented, ready to run.** D2 has not been launched as a formal stage.
+fresh-victim-seed confirmation (seeds 5–9) has now run and is a reproducible partial signal: no
+frozen positive, FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and mid mean +.0286/+.0341,
+but failing max +.0744/+.0800 remains below +.10; frame-270 far margin is threshold-fragile,
+random controls fail the far guard, CHECKER is far-safe/weak, HSTRIPE s=1.00 meets mid_gain_ok
+but fails the far guard. Details in
+[`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.**
+D2 has not been launched as a formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
@@ -398,9 +402,12 @@ D3a conclusions:
   mixed/near-positive: no frozen positive, but FULL1 G2-only s=.50/1.00 is far-clean with mid
   mean +.0267/+.0325 and misses only the failing-frame +.10 component; random G2 and HSTRIPE
   leak far, CHECKER is far-safe but weaker mid. Stage 1 remains unresolved; a fresh-victim-seed
-  confirmation (10 Probe B conditions, victim seeds 5–9, unchanged thresholds) is frozen in
-  [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) and
-  implemented, ready to run.
+  confirmation (10 Probe B conditions, victim seeds 5–9, unchanged thresholds) then completed
+  and is a reproducible partial signal: FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and
+  mid mean +.0286/+.0341 but failing max +.0744/+.0800 remains below +.10; random controls fail
+  the far guard; CHECKER is far-safe/weak; HSTRIPE s=1.00 meets mid_gain_ok but fails far
+  guard; the frame-270 far margin is threshold-fragile. See
+  [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently

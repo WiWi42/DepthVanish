@@ -287,4 +287,24 @@ and `specific_positive=1` on at least one primary candidate; a reproducible far-
 mean ≥ .02 partial signal still leads to the constraint/co-adaptation question (Probe C or
 Stage 2), with no threshold lowering or seed rerolls. Runner/launcher support
 `STEP=probe_b_confirm`; seeds 5–9 are isolated in `d2_stage1_steps.py`; local config and
-analysis self-tests pass. The confirmation has not run yet. No training.
+analysis self-tests pass. The confirmation has not run yet. No training. (Superseded by the
+next update.)
+
+**Update (2026-12-29, Probe B confirmation result).** The 10-condition confirmation completed
+(`TECHNICAL: PASS`, 1071.0 s); all 10 units are identical to Probe B (max absolute difference
+0.0), so only victim seeds 5–9 changed. **No frozen positive** (`positive_raw=0`,
+`specific_positive=0`). FULL1 G2 s=.50/1.00 are far-clean and overall-ok with mid mean gains
++.0286/+.0341 (all five seeds ≥ .02; all ten seeds pooled ≥ .02), but failing-frame maxima
++.0744/+.0800 remain below +.10 (pooled +.0737/+.0860; only 2/10 seeds cross +.10 on frame 300
+for s=1.00). Random controls all fail the far guard (far c03 .8333; far min .288/.277/.260) and
+have near-zero or negative mid mean. CHECKER remains far-safe (far c03 1.000, mid +.0180, max
+failing +.0487); HSTRIPE s=1.00 again meets `mid_gain_ok` (+.0415, max failing +.1214) but
+fails the far guard (far min .2298). B0 itself lost frame 270 on seeds 5–9 (far c03 .9167,
+overall c03 .8621 vs .8966 in Probe B); primary far coverage is equal to or better than
+same-seed B0, but s=.50 far mean is neutral and s=1.00 is lower in every seed; pooled over ten
+seeds frame 270 sits on the .3 threshold (.3035 B0 vs .2994/.2904 candidates). Candidate mid
+coverage stays .7273 and no failing frame crosses .3; candidate overall c03 .8621 and all-37 .8378
+equal B0; holdout .75. This is the pre-registered **reproducible-partial branch**: no threshold
+lowering or seed reroll; next is Probe C (inherited/free/flat-coarse attribution + minimal
+stronger actual-far constraint) or a Stage 2 constrained/co-adapted design. No training.
+Details: [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6.
