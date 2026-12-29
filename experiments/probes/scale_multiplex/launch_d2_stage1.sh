@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 # =============================================================================
-# D2 Stage 1 -- forward-only probes (Step 0 reference batch and Probe A graft)
+# D2 Stage 1 -- forward-only probes (Step 0 reference, Probe A graft, Probe B G2-only)
 #
 # Protocol : docs/scale_multiplex/03a_D2_stage1_protocol.md
-# Settings : docs/scale_multiplex/03b_D2_stage1_settings.md
+# Settings : docs/scale_multiplex/03b_D2_stage1_settings.md (Step 0/A),
+#            docs/scale_multiplex/03c_D2_stage1_probe_b_g2_settings.md (Probe B)
 #
 # Usage (repository root, one free GPU required):
 #   STEP=step0  GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 #   STEP=probe_a GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
+#   STEP=probe_b_g2 GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 #
-# Step 0 must finish with "PARITY: PASS" before Probe A is allowed to run.
+# Step 0 must finish with "PARITY: PASS" before Probe A / Probe B is allowed to run.
 # Outputs: results/temporal/scale_multiplex/D2/stage1/<step>/
 # Logs:    results/temporal/scale_multiplex/D2/stage1/logs/<step>.log
 #
 # Environment overrides:
-#   REPO, PY, STEP=step0|probe_a, GPU, MIN_FREE_MIB,
+#   REPO, PY, STEP=step0|probe_a|probe_b_g2, GPU, MIN_FREE_MIB,
 #   ANCHOR, ANCHOR_SHA, EQDP, FULL1, PILOT, OUT_ROOT, OVERWRITE=0|1
 # =============================================================================
 set -euo pipefail
@@ -43,8 +45,8 @@ log() { printf '==> %s\n' "$*"; }
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
 
 case "$STEP" in
-  step0|probe_a) ;;
-  *) die "STEP must be step0 or probe_a, got '$STEP'" ;;
+  step0|probe_a|probe_b_g2) ;;
+  *) die "STEP must be step0, probe_a or probe_b_g2, got '$STEP'" ;;
 esac
 case "$OUT_ROOT" in
   ''|'/') die "refusing unsafe OUT_ROOT='$OUT_ROOT'" ;;
@@ -63,11 +65,11 @@ if [ "$STEP" = "step0" ]; then
 fi
 
 RUN_DIR="$OUT_ROOT/$STEP"
-if [ "$STEP" = "probe_a" ]; then
+if [ "$STEP" != "step0" ]; then
   [ -f "$OUT_ROOT/step0/check.txt" ] \
     || die "Step 0 has not run: missing $OUT_ROOT/step0/check.txt; run STEP=step0 first"
   grep -q '^PARITY: PASS$' "$OUT_ROOT/step0/check.txt" \
-    || die "Step 0 parity did not pass; refusing Probe A (see $OUT_ROOT/step0/check.txt)"
+    || die "Step 0 parity did not pass; refusing $STEP (see $OUT_ROOT/step0/check.txt)"
 fi
 
 if [ -e "$RUN_DIR" ]; then
@@ -156,7 +158,7 @@ if [ "$STEP" = "step0" ]; then
     || { echo "!! Step 0 parity failed; see $RUN_DIR/check.txt" >&2; exit 1; }
 else
   grep -q '^TECHNICAL: PASS$' "$RUN_DIR/check.txt" \
-    || { echo "!! Probe A technical checks failed; see $RUN_DIR/check.txt" >&2; exit 1; }
+    || { echo "!! $STEP technical checks failed; see $RUN_DIR/check.txt" >&2; exit 1; }
 fi
 log "Stage 1 $STEP complete: $RUN_DIR"
 log "artifacts: $(find "$RUN_DIR" -maxdepth 1 -type f -printf '%f ' 2>/dev/null || true)"

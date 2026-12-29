@@ -71,13 +71,14 @@ def main() -> int:
         for scale in (0.25, 0.5, 1.0):
             g1 = B.graft_unit(b0_g0, w1_g1=dec["w1_g1"], w2_pix=None, scale=scale)
             g2 = B.graft_unit(b0_g0, w1_g1=dec["w1_g1"], w2_pix=dec["w2_pix"], scale=scale)
-            for label, res in (("g1", g1), ("g2", g2)):
+            g2_only = B.graft_unit(b0_g0, w1_g1=None, w2_pix=dec["w2_pix"], scale=scale)
+            for label, res in (("g1", g1), ("g2", g2), ("g2_only", g2_only)):
                 a = res["audit"]
                 u = res["unit"]
                 assert u.shape == B.TARGET_UNIT_HW
                 assert a["unit_min"] >= -0.5 - 1e-9 and a["unit_max"] <= 0.5 + 1e-9, (label, a)
                 assert a["g0_readback_err"] < 1e-8, (name, scale, label, a)
-                if label == "g2":
+                if label in ("g2", "g2_only"):
                     assert a["g1_readback_err"] < 1e-8, (name, scale, label, a)
                 print(f"    scale={scale:.2f} {label}: bounds=[{a['unit_min']:+.3f},{a['unit_max']:+.3f}] "
                       f"detail_std={a['detail_std']:.4f} "
@@ -95,6 +96,20 @@ def main() -> int:
         print(f"    random matched control: w1/w2 std targets="
               f"{rs['target_w1_pix_std']:.4f}/{rs['target_w2_pix_std']:.4f} -> "
               f"actual={rs['actual_w1_pix_std']:.4f}/{rs['actual_w2_pix_std']:.4f}; readback OK")
+
+    # G2-only structured patterns: zero mean per G1, unit RMS, exact readback when grafted.
+    for kind in ("checkerboard", "horizontal_stripe"):
+        p = B.g2_structured_pattern(kind)
+        assert p.shape == B.TARGET_UNIT_HW
+        assert abs(float(np.sqrt(np.mean(p * p))) - 1.0) < 1e-12
+        assert float(np.max(np.abs(G.coarsen2(p)))) < 1e-12
+        for scale in (0.25, 0.5, 1.0):
+            target_std = scale * 0.1365
+            res = B.graft_unit(b0_g0, w1_g1=None, w2_pix=p * target_std, scale=1.0)
+            a = res["audit"]
+            assert a["g0_readback_err"] < 1e-8 and a["g1_readback_err"] < 1e-8, (kind, scale, a)
+            assert a["unit_min"] >= -0.5 - 1e-9 and a["unit_max"] <= 0.5 + 1e-9, (kind, scale, a)
+        print(f"  structured G2 {kind}: zero-per-G1, unit RMS, readback OK")
 
     print("\nD2 Stage 1 board self-test: PASS")
     return 0

@@ -210,7 +210,7 @@ def build_condition_summaries(per_frame: Sequence[dict],
 
 
 def add_specificity(condition_summaries: List[dict], cond_meta: Dict[str, dict]) -> None:
-    """Attach random-control specificity to G1+G2 graft records (in place)."""
+    """Attach random-control specificity to graft records (in place)."""
     by_label = {r["condition"]: r for r in condition_summaries}
     for rec in condition_summaries:
         label = rec["condition"]
@@ -231,4 +231,18 @@ def add_specificity(condition_summaries: List[dict], cond_meta: Dict[str, dict])
             rec["specific_positive"] = "pending"
             rec["specificity_note"] = (
                 "G1-only random control not run in first batch; required before a G1-only positive claim"
+            )
+        elif meta["group"] == "graft_g2":
+            rand_label = f"{meta['source']}__g2_random_s{meta['scale']:.2f}"
+            rand = by_label.get(rand_label)
+            if rand is None:
+                rec["specificity_note"] = f"missing random control {rand_label}"
+            else:
+                rec["specific_positive"] = int(bool(rec["positive_raw"]) and not bool(rand["positive_raw"]))
+                rec["specificity_note"] = (
+                    f"random control {rand_label}: positive_raw={rand['positive_raw']}"
+                )
+        elif meta["group"] == "structured_g2":
+            rec["specificity_note"] = (
+                "structured G2 candidate pattern; compare against same-scale random controls and B0"
             )

@@ -335,6 +335,29 @@ def random_matched_detail(
     }
 
 
+def g2_structured_pattern(kind: str) -> np.ndarray:
+    """Unit-RMS, zero-mean-per-G1 structured G2 pixel pattern.
+
+    ``kind`` is ``"checkerboard"`` (alternating in both axes) or ``"horizontal_stripe"``
+    (alternating by row).  Both patterns have zero mean inside every 2x2 / 2x3 G1 cell by
+    construction; the explicit projection removes any floating-point residual before the RMS
+    normalisation.  The pattern is then scaled by the caller to its target detail RMS.
+    """
+    y, x = np.indices((G.G2_H, G.G2_W))
+    if kind == "checkerboard":
+        p = np.where((x + y) % 2 == 0, 1.0, -1.0)
+    elif kind == "horizontal_stripe":
+        p = np.where(y % 2 == 0, 1.0, -1.0)
+    else:
+        raise ValueError(f"unknown structured G2 pattern: {kind!r}")
+    p = p.astype(np.float64)
+    p = p - G.lift2(G.coarsen2(p))
+    rms = float(np.sqrt(np.mean(p * p)))
+    if rms <= 0:
+        raise ValueError(f"degenerate structured G2 pattern: {kind!r}")
+    return p / rms
+
+
 def unit_array_stats(unit: np.ndarray) -> Dict[str, float]:
     """Small summary used by runners and tests for any 32x45 target unit."""
     u = _as_unit(unit, TARGET_UNIT_HW, "target_unit")

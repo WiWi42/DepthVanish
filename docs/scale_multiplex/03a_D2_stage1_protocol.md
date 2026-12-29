@@ -2,7 +2,8 @@
 
 **Status (2026-12-29).** Approved Stage 1 protocol; Step 0 + Probe A are implemented and
 settings-frozen; **Step 0 passed its parity/seed-noise gates on 2026-12-29; Probe A then ran and
-was negative for the tested graft/random conditions**. The user approved this Stage 1 design
+was negative for the tested graft/random conditions. A focused G2-only Probe B is now
+implemented and settings-frozen, ready to run.** The user approved this Stage 1 design
 on 2026-12-29 under the D2 v0.2 three-stage framework. It records the
 questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
 exact implementation settings (scale ladder, pattern family, amplitude steps, graft settings,
@@ -13,7 +14,8 @@ results.
 **Minimal first packet settings (2026-12-29).** Step 0 (reference/parity) and Probe A
 (known-effective detail graft) are frozen in
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) before implementation. Probe B/C/D
-settings remain open.
+settings remain open, except the focused G2-only Probe B run now frozen in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
 
 **Parent plan.** [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.2).
 **Scope.** Stage 1 only; Stage 2 (mid-level design comparison) and Stage 3 (stable
@@ -177,6 +179,10 @@ Four probes address the four questions while sharing the same reference setup:
 - **Scope of the claim.** Random-pattern mid changes measure visibility/sensitivity, not
   mid-effectiveness. A positive existence claim must also rest on probe A's known-effective
   pattern or on a directional attack gain.
+- **Focused G2-only run (2026-12-29).** Probe A tested G1-only and G1+G2 but never a 1-px
+  G2-only layer. The focused Probe B run tests source G2 graft, matched random G2 and
+  structured G2 patterns (checkerboard, horizontal stripes) at scales {.25,.50,1.00}; settings
+  are frozen in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
 
 ### C. Inheritance/constraint attribution (mechanism controls)
 
@@ -229,7 +235,9 @@ not the probes, controls or decision logic.
    evaluator, split, readback audit and geometry bridge.
 2. **Step 1a — Probe A (minimal existence witness).** EQDP/FULL1 → B0 graft at G1-only and
    G1+G2 with the frozen scale ladder and matched random controls.
-3. **Step 1b — Probe B.** G1/G2 (and G0 control) scale × amplitude visibility scan.
+3. **Step 1b — Probe B (G2-only focus).** G2-only source graft, matched random controls and
+   structured G2 patterns at scales {.25,.50,1.00}; B0 is the G0 anchor control. Settings:
+   [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
 4. **Step 2 — attribution.** If a candidate is far-safe and mid-effective, run probe C
    (inherited/free/flat-coarse controls). If far leakage is the dominant limitation, run the
    stronger far-constraint adequacy probe before deciding.
@@ -256,7 +264,9 @@ leaked far (farthest frames 270/271; seed-paired far mean fell in every seed), b
 mid-mean gain was +.009, and G1+G2 showed no consistent benefit over G1; random controls were
 worse on mid mean. The Step 0 pilot r20 G1 reference still meets the far-clean/mid-effective
 screen, and G2-only (1-px) was not tested. A focused G2-only Probe B scale test is proposed
-next; its settings remain to be frozen before running.
+next and is now implemented and settings-frozen in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md); it has not run
+yet.
 
 Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
 readback audit, anchor note, and a written decision: proceed to Stage 2, test a stronger
@@ -319,13 +329,14 @@ after results exist goes into the amendment log and P2 decision log.
 
 The Step 0 + Probe A minimal-first-packet settings are frozen in
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md); the rows below describe the remaining
-open settings (Probe B/C/D; the Step 0/A rows are now resolved there).
+open settings (Probe C/D; the Step 0/A rows are in 03b and the focused G2-only Probe B run is
+in 03c).
 
 | setting | what must be fixed | current status |
 |---|---|---|
-| Candidate scales | G1, G2, G0; threshold for inserting an intermediate 3–4 px scale | Probe A uses G1/G2 inheritance; Probe B scale ladder TBD |
-| Pattern family | random seeds and structured pattern(s); number of patterns | Probe B TBD; Probe A random control fixed in 03b |
-| Amplitude ladder | geometric amplitude values and units (board tone); maximum amplitude | Probe A frozen at {.25, .50, 1.00}; Probe B TBD |
+| Candidate scales | G1, G2, G0; threshold for inserting an intermediate 3–4 px scale | Probe A G1/G2; focused Probe B G2-only frozen in 03c; broader scale ladder TBD |
+| Pattern family | random seeds and structured pattern(s); number of patterns | Probe A random G1+G2; Probe B G2 random + checkerboard/horizontal-stripe frozen in 03c; broader family TBD |
+| Amplitude ladder | geometric amplitude values and units (board tone); maximum amplitude | Probe A and focused Probe B frozen at {.25, .50, 1.00}; broader ladder TBD |
 | Graft construction | EQDP/FULL1 detail extraction, G1-only versus G1+G2, graft scaling ladder, retention metric | frozen in 03b (including geometry bridge) |
 | Far-safe criterion | guard-level vs zero-far-loss; exact training-far thresholds | frozen for Step 0/A in 03b (`far_guard_pass` + `far_clean`) |
 | Mid-effective criterion | target training mid frames, minimum continuous/c03 effect size, whether any frame must cross 0.3 | frozen for Step 0/A in 03b (mid mean gain ≥ .02 + failing-frame gain ≥ .10) |
@@ -346,6 +357,7 @@ forward library `experiments/lib.py`. New forward-only pieces are
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s2 | focused G2-only Probe B settings frozen in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md); runner/launcher support `probe_b_g2`; 19 conditions, 5-seed CRN, same screening gates; run pending | Probe A negative for G1/G1+G2; G2-only 1-px scale untested and is the missing scale window |
 | 2026-12-29 | v0.2.1-s1 Probe A result | Probe A negative for tested graft/random conditions (`positive_raw=0`): far leakage in all grafts (frames 270/271; seed-paired far mean down every seed), best mid-mean +.009, G1+G2 no gain over G1; pilot r20 reference still far-clean/mid-effective; G2-only untested | Block-mean inheritance insufficient for generic detail; propose focused G2-only Probe B; no sustained training |
 | 2026-12-29 | v0.2.1-s1 Step 0 PASS | five-seed Step 0 passed B0 seed-0 parity, D0 mean sanity and geometry-bridge gates; seed noise recorded; Probe A thresholds unchanged; Probe A next | Step 0 validation complete; begin Probe A only after this gate |
 | 2026-12-29 | v0.2.1-s1 amendment 2 | victim stochasticity identified (PatchMatch torch.rand/uniform_ in eval); evaluate with fixed EVAL_SEEDS=(0,1,2,3,4), common random numbers, seed-averaged metrics; B0 seed-0 parity + D0 means + bridge are gates, pilot/D0 coverage report-only | second Step 0 run disproved the CPU/GPU rendering hypothesis; Probe A design/thresholds unchanged |

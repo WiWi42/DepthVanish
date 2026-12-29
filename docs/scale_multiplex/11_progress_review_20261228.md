@@ -249,3 +249,11 @@ consistent benefit; random controls were worse on mid mean. The Step 0 pilot r20
 still meets the far-clean/mid-effective screen, and the **G2-only (1-px) scale was never
 tested**; a focused G2-only Probe B (source graft + matched random + structured G2 patterns) is
 the proposed next step, with settings to freeze before running.
+
+**Update (2026-12-29, G2-only Probe B implemented/frozen).** A focused G2-only Probe B is now
+frozen in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md):
+19 conditions = B0 + EQDP/FULL1 G2-only source graft + matched random G2 controls + checkerboard
+and horizontal-stripe G2 patterns at scales {.25,.50,1.00}; exact G0/G1 readback and 5-seed
+CRN; same screening gates. Runner supports `--step probe_b_g2` and launcher supports
+`STEP=probe_b_g2`; board self-test covers G2-only and structured patterns. Probe B has not run
+yet; next is to run it and analyze.

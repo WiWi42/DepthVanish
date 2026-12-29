@@ -14,8 +14,9 @@ fine-detail mismatches: DeepPruner's PatchMatch sampler is stochastic in eval. S
 fixed seeds (0..4) with common random numbers and seed-averaged metrics. **The five-seed Step 0
 rerun passed all gates on 2026-12-29. Probe A then ran and was negative for the tested
 graft/random design space: far leakage in every graft, no positive screen; the G2-only (1-px)
-scale was never tested and is the proposed next Probe B focus.** D2 has not been launched as a
-formal stage.
+scale was never tested; a focused G2-only Probe B is now implemented and settings-frozen in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md), ready to
+run.** D2 has not been launched as a formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
@@ -383,7 +384,7 @@ D3a conclusions:
   training/generalization). The v0.1 single-instance D2-A/D2-B training protocol is superseded.
 - [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) records the **approved Stage 1
   protocol** (probes A–D, readout definitions, controls, decision logic, settings to freeze).
-  No Stage 1 probe has run yet.
+  Step 0 and Probe A have run; Probe B is frozen and ready to run.
 - [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) freezes the **Step 0 + Probe A**
   minimal-first-packet settings, including the D0 32×36 → target 32×45 geometry bridge; the
   forward-only runner and launcher are implemented. The first Step 0 run completed: B0 parity
@@ -391,8 +392,9 @@ D3a conclusions:
   traced this to stochastic PatchMatch sampling in eval. Stage 1 now uses fixed seeds (0..4)
   with common random numbers and seed-averaged metrics. The five-seed Step 0 run then passed
   all gates. Probe A then completed and was negative for the tested graft/random conditions
-  (far leakage in all grafts; no positive screen); G2-only (1-px) is untested and is the
-  proposed next Probe B scale test.
+  (far leakage in all grafts; no positive screen). A focused G2-only Probe B is now frozen in
+  [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) and ready to
+  run.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently

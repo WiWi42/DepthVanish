@@ -4,17 +4,21 @@
 evaluate the stochastic victim with fixed-seed common random numbers (§1.2). **Step 0 passed its
 parity gates on 2026-12-29** (B0 seed-0 parity, D0 mean sanity, geometry bridge). **Probe A has
 now run and is negative for the tested graft/random conditions** (§3.5); a focused G2-only
-Probe B is the proposed next step. Probe A's scientific construction, scales, controls and
+Probe B is now implemented and settings-frozen in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md), ready to run.
+Probe A's scientific construction, scales, controls and
 screening thresholds are unchanged. This table fills the settings that
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §7 left open for the **minimal first
 packet**: Step 0 (reference/parity batch) and Probe A (known-effective detail graft). Probe B
-(scale/visibility scan), Probe C (inheritance/constraint attribution) and Probe D (anchor
-sensitivity) remain deferred; their settings will be frozen before they run. No probe or
+is covered by the separate focused G2-only settings document `03c`; Probe C
+(inheritance/constraint attribution) and Probe D (anchor sensitivity) remain deferred; their
+settings will be frozen before they run. No probe or
 Probe A threshold in this document is changed after seeing results.
 
 **Parent protocol.** [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md).
-**Execution order.** Step 0 must print `PARITY: PASS` before Probe A is launched; the launcher
-enforces this gate.
+**Execution order.** Step 0 must print `PARITY: PASS` before Probe A or Probe B is launched; the
+launcher enforces this gate. The focused G2-only Probe B settings are in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
 
 ---
 
@@ -311,7 +315,8 @@ negative for scale multiplex as a whole: (i) the Step 0 pilot r20 reference is a
 does meet the far-clean/mid-effective screen, and (ii) Probe A never tested a **G2-only** (1-px)
 layer — its G1+G2 boards always included G1, and G1 cells are ~0.8–1.9 image px at far, whereas
 G2 pixels are ~0.4–0.65 image px at far and ~0.7–1.2 at mid. A focused G2-only Probe B scale
-test is the proposed next step; its settings are to be frozen before running.
+test is the next step; its settings are frozen in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
 
 ---
 
@@ -348,8 +353,9 @@ technical readback/bounds lines and per-condition screen lines. `step0/check.txt
 
 ## 5. Deferred settings
 
-- **Probe B**: candidate scale ladder (G1/G2/G0, optional intermediate 3–4 px), pattern family
-  and seeds, amplitude steps, frame-distance readout.
+- **Probe B**: the focused G2-only run is now frozen in
+  [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md); broader
+  G1/G2/G0/intermediate scale and pattern exploration remains deferred.
 - **Probe C**: free/unconstrained detail, flat-coarse envelope control, stronger actual-far
   constraint probe.
 - **Probe D**: pre-registered second dev anchor (`const/seed4` r290) trigger and subset.

@@ -8,6 +8,8 @@ This runner implements the minimal first packet of the approved Stage 1 protocol
                   boards.  Verifies evaluator and geometry parity before any probe is trusted.
   --step probe_a  known-effective detail graft from D0 EQDP/FULL1 onto B0 under exact D2
                   inheritance, with G1-only / G1+G2, scale ladders and matched random controls.
+  --step probe_b_g2  G2-only (1-px) scale probe: source G2 graft, matched random, and structured
+                  G2 patterns (checkerboard, horizontal stripes), all with exact G0/G1 readback.
 
 It never trains and never calls an optimizer.  Scoring uses the shared forward library in
 experiments/lib.py (same area-sampling renderer and suppression definition as D0/D2), with
@@ -21,6 +23,7 @@ Usage (server, repository root):
 Normally use the launcher:
     STEP=step0  GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
     STEP=probe_a GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
+    STEP=probe_b_g2 GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 """
 
 from __future__ import annotations
@@ -83,6 +86,7 @@ SOURCE_UNIT_W_PX = 36
 D2_ANCHOR_SHA256 = "47ef9cb3756d24073760fc2e11777b769e7003b3bc352fc364cac0c694825cc2"
 SOURCE_ROUNDS = {"EQDP": 200, "FULL1": 300}
 GRAFT_SCALES = (0.25, 0.50, 1.00)
+G2_STRUCTURED = (("CHECKER", "checkerboard"), ("HSTRIPE", "horizontal_stripe"))
 RANDOM_CONTROL_SEED = B.RANDOM_CONTROL_SEED
 # Victim PatchMatch uses torch.rand/uniform_ in eval, so a saved board has no unique forward
 # value.  Every condition is evaluated under the same fixed seed list (common random numbers)
@@ -353,6 +357,110 @@ def build_probe_a_conditions(anchor: np.ndarray, sources: Dict[str, np.ndarray])
     return conds
 
 
+def build_probe_b_conditions(anchor: np.ndarray, sources: Dict[str, np.ndarray]) -> List[dict]:
+    """G2-only Probe B: source graft, matched random, and structured G2 patterns.
+
+    B0 is the G0 parent; no G1 detail is added (G1 state = lift1(B0)); only the 1-px G2
+    residual is varied.  All target units preserve C1 B1 = B0 and C2 B2 = B1 exactly.
+    """
+    conds: List[dict] = [
+        _cond_common(
+            "B0_zero", "anchor", "B0", "g0", 0.0, anchor, TARGET_UNIT_HW, TARGET_TILES,
+            TARGET_UNIT_W_PX, "D3a const/seed2024 r250 zero-detail anchor; same-run baseline",
+        )
+    ]
+    b0_g0 = B.target_g0(anchor)
+    decomps = {}
+    for src_name in ("EQDP", "FULL1"):
+        s45 = B.source_to_target_unit(sources[src_name])
+        decomps[src_name] = B.decompose_target_detail(s45)
+    g2_ref_std = float(np.mean([decomps[s]["stats"]["w2_pix_std"] for s in ("EQDP", "FULL1")]))
+
+    for src_name in ("EQDP", "FULL1"):
+        dec = decomps[src_name]
+        st = dec["stats"]
+        for scale in GRAFT_SCALES:
+            # G2-only source-detail graft
+            r = B.graft_unit(b0_g0, w1_g1=None, w2_pix=dec["w2_pix"], scale=scale)
+            conds.append(_cond_common(
+                f"{src_name}__g2_graft_s{scale:.2f}", "graft_g2", src_name, "g2", scale,
+                r["unit"], TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+                f"B0 + scale*{src_name} G2-only (1-px) detail; no G1 detail; exact G0/G1 readback",
+            ))
+            conds[-1].update(
+                detail_std=r["audit"]["detail_std"],
+                g1_detail_std=0.0,
+                g2_detail_std=r["audit"]["g2_detail_std"],
+                g0_readback_err=r["audit"]["g0_readback_err"],
+                g1_readback_err=r["audit"]["g1_readback_err"],
+                unit_min=r["audit"]["unit_min"],
+                unit_max=r["audit"]["unit_max"],
+                w1_var_fraction=0.0,
+                w2_var_fraction=st["w2_var_fraction"],
+                adaptation="horizontal_bilinear_32x36_to_32x45",
+            )
+
+            # matched-amplitude random G2-only control
+            rnd = B.random_matched_detail(
+                0.0, scale * st["w2_pix_std"], seed=RANDOM_CONTROL_SEED
+            )
+            rr = B.graft_unit(b0_g0, w1_g1=None, w2_pix=rnd["w2_pix"], scale=1.0)
+            conds.append(_cond_common(
+                f"{src_name}__g2_random_s{scale:.2f}", "random_g2", src_name, "g2", scale,
+                rr["unit"], TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+                f"B0 + matched-amplitude random G2-only detail (seed={RANDOM_CONTROL_SEED}), "
+                f"target RMS {scale * st['w2_pix_std']:.4f}",
+            ))
+            conds[-1].update(
+                detail_std=rr["audit"]["detail_std"],
+                g1_detail_std=0.0,
+                g2_detail_std=rr["audit"]["g2_detail_std"],
+                g0_readback_err=rr["audit"]["g0_readback_err"],
+                g1_readback_err=rr["audit"]["g1_readback_err"],
+                unit_min=rr["audit"]["unit_min"],
+                unit_max=rr["audit"]["unit_max"],
+                random_seed=RANDOM_CONTROL_SEED,
+                target_w1_std=0.0,
+                target_w2_std=scale * st["w2_pix_std"],
+                actual_w1_std=0.0,
+                actual_w2_std=rnd["stats"]["actual_w2_pix_std"],
+                w1_var_fraction=0.0,
+                w2_var_fraction=1.0,
+                adaptation="horizontal_bilinear_32x36_to_32x45",
+            )
+
+    # Structured G2-only patterns; amplitudes matched to the mean source G2 RMS at each scale.
+    for prefix, kind in G2_STRUCTURED:
+        pattern = B.g2_structured_pattern(kind)
+        for scale in GRAFT_SCALES:
+            target_std = scale * g2_ref_std
+            w2_pix = pattern * target_std
+            rr = B.graft_unit(b0_g0, w1_g1=None, w2_pix=w2_pix, scale=1.0)
+            conds.append(_cond_common(
+                f"{prefix}__g2_s{scale:.2f}", "structured_g2", prefix, "g2", scale,
+                rr["unit"], TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+                f"B0 + {kind} G2-only pattern, target RMS {target_std:.4f} "
+                f"(mean source G2 RMS {g2_ref_std:.4f} x scale); exact G0/G1 readback",
+            ))
+            conds[-1].update(
+                detail_std=rr["audit"]["detail_std"],
+                g1_detail_std=0.0,
+                g2_detail_std=rr["audit"]["g2_detail_std"],
+                g0_readback_err=rr["audit"]["g0_readback_err"],
+                g1_readback_err=rr["audit"]["g1_readback_err"],
+                unit_min=rr["audit"]["unit_min"],
+                unit_max=rr["audit"]["unit_max"],
+                target_w1_std=0.0,
+                target_w2_std=target_std,
+                actual_w1_std=0.0,
+                actual_w2_std=float(w2_pix.std()),
+                w1_var_fraction=0.0,
+                w2_var_fraction=1.0,
+                adaptation="target_geometry_structured_g2",
+            )
+    return conds
+
+
 def validate_conditions(conds: Sequence[dict]) -> None:
     seen = set()
     for c in conds:
@@ -367,11 +475,11 @@ def validate_conditions(conds: Sequence[dict]) -> None:
                 label, u.min(), u.max())
             err = float(G.anchor_block_constant_error(u))
             c["g0_block_constant_err"] = err
-            if c["group"].startswith("graft") or c["group"] == "random_control":
+            if "g0_readback_err" in c:
                 # Exact readback errors were recorded by the builder; check them here too.
                 assert c.get("g0_readback_err", 0.0) <= 1e-8, (label, c.get("g0_readback_err"))
-                if c.get("level") in ("g1g2",):
-                    assert c.get("g1_readback_err", 0.0) <= 1e-8, (label, c.get("g1_readback_err"))
+            if c.get("level") in ("g1g2", "g2"):
+                assert c.get("g1_readback_err", 0.0) <= 1e-8, (label, c.get("g1_readback_err"))
         c["unit_sha256"] = sha256_array(u.astype(np.float32))
 
 
@@ -609,7 +717,7 @@ def write_check(out: Path, header_lines: List[str], parity_lines: List[str],
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--step", choices=("step0", "probe_a"), required=True)
+    ap.add_argument("--step", choices=("step0", "probe_a", "probe_b_g2"), required=True)
     ap.add_argument("--cfg", default=str(ROOT / "src/config/temporal/deeppruner.py"))
     ap.add_argument("--set", nargs="+", default=[], metavar="KEY=VALUE")
     ap.add_argument("--anchor", default=str(ROOT / "results/temporal/scale_multiplex/D3a_strict/d3as_const_s2024/round250/_unit.npy"))
@@ -695,8 +803,10 @@ def main() -> int:
 
     if args.step == "step0":
         conds = build_step0_conditions(anchor, pilot, sources)
-    else:
+    elif args.step == "probe_a":
         conds = build_probe_a_conditions(anchor, sources)
+    else:
+        conds = build_probe_b_conditions(anchor, sources)
     validate_conditions(conds)
 
     # Technical readback/bounds summary for the check file.
@@ -710,9 +820,9 @@ def main() -> int:
                 f"g1_err={c.get('g1_readback_err', 0.0):.2e}"
             )
     for c in conds:
-        if c["group"].startswith("graft") or c["group"] == "random_control":
+        if "g0_readback_err" in c:
             assert c["g0_readback_err"] <= 1e-8, (c["label"], c["g0_readback_err"])
-            if c["level"] == "g1g2":
+            if c["level"] in ("g1g2", "g2"):
                 assert c["g1_readback_err"] <= 1e-8, (c["label"], c["g1_readback_err"])
             assert c["unit"].min() >= -0.5 - TONE_BOUND_TOL and c["unit"].max() <= 0.5 + TONE_BOUND_TOL, (
                 c["label"], c["unit"].min(), c["unit"].max())
@@ -759,9 +869,11 @@ def main() -> int:
             print("!! Step 0 parity FAILED; see check.txt", flush=True)
             return 1
     else:
-        parity_lines = ["PARITY: not applicable to probe_a (Step 0 parity gate is enforced by launcher)"]
+        parity_lines = [
+            f"PARITY: not applicable to {args.step} (Step 0 parity gate is enforced by launcher)"
+        ]
 
-    if args.step == "probe_a":
+    if args.step in ("probe_a", "probe_b_g2"):
         pos = [r for r in condition_summaries if r["positive_raw"]]
         spec = [r for r in condition_summaries if r.get("specific_positive") == 1]
         analysis_lines = [

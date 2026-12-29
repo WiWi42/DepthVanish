@@ -71,6 +71,16 @@ def main() -> int:
                       286: 0.42, 287: 0.42, 288: 0.42, 289: 0.42, 290: 0.42,
                       295: 0.42, 296: 0.42, 299: 0.42, 291: 0.42, 292: 0.42},
     )
+    rows += make_rows(
+        "G2SRC__g2_graft_s0.50",
+        mid_override={297: 0.17, 298: 0.10, 300: 0.08, 293: 0.05, 294: 0.05,
+                      286: 0.42, 287: 0.42, 288: 0.42, 289: 0.42, 290: 0.42,
+                      295: 0.42, 296: 0.42, 299: 0.42, 291: 0.42, 292: 0.42},
+    )
+    rows += make_rows(
+        "G2SRC__g2_random_s0.50",
+        mid_override={297: 0.05, 298: 0.05, 300: 0.05, 293: 0.05, 294: 0.05},
+    )
     summary = A.build_summary(rows)
     cond = {r["condition"]: r for r in A.build_condition_summaries(rows, summary)}
     meta = {
@@ -79,6 +89,8 @@ def main() -> int:
         "SRC__random_g1g2_s0.50": dict(group="random_control", source="SRC", scale=0.50),
         "SRC__graft_g1_s0.50": dict(group="graft_g1", source="SRC", scale=0.50),
         "SRC__graft_g1g2_s0.50_leak": dict(group="graft_g1g2", source="SRC", scale=0.50),
+        "G2SRC__g2_graft_s0.50": dict(group="graft_g2", source="G2SRC", scale=0.50),
+        "G2SRC__g2_random_s0.50": dict(group="random_g2", source="G2SRC", scale=0.50),
     }
     A.add_specificity(list(cond.values()), meta)
 
@@ -107,6 +119,10 @@ def main() -> int:
     assert leak["far_guard_pass"] == 1 and leak["far_clean"] == 0, leak
     assert leak["positive_raw"] == 0, leak
     print("  one-far-frame-loss: guard passes but far_clean=0, positive_raw=0")
+
+    g2 = cond["G2SRC__g2_graft_s0.50"]
+    assert g2["positive_raw"] == 1 and g2["specific_positive"] == 1, g2
+    print("  G2-only graft positive: paired random control specificity=1")
 
     # Strict far guard failure must also fail clean.
     rows2 = make_rows("B0_zero", mid_override={297: 0.05, 298: 0.05, 300: 0.05, 293: 0.05, 294: 0.05})
