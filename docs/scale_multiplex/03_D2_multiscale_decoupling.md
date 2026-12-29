@@ -6,9 +6,11 @@ whose far-effective coarse pattern is refined by nested, inherited finer structu
 reconstruct back to the coarse parent — is a reasonable and effective way to improve the whole
 trajectory. v0.1 committed too early to one concrete instance and one training recipe, and its
 LR/smoke investigation drifted into low-level optimization settings. The user asked for a
-mid-level reorganization into three stages; this document records that structure. **The specific
-experimental settings for the three stages are deliberately left open for the next discussion;
-this is a plan framework, not a frozen pre-registration.**
+mid-level reorganization into three stages; this document records that structure. **The Stage 1
+design was approved on 2026-12-29 and is recorded in the dedicated protocol
+[`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md); no Stage 1 experiment has been
+launched, and the exact Stage 1 implementation settings plus Stage 2/3 settings remain to be
+discussed and frozen.**
 
 ---
 
@@ -93,34 +95,36 @@ for reuse in Stage 1/2 probes.
 
 ## 4. Stage 1 — Existence and mechanism feasibility probes
 
+**Status.** The Stage 1 design was approved by the user on 2026-12-29 and is recorded in the
+dedicated protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). No Stage 1
+experiment has been launched; implementation settings (scale ladder, pattern family, amplitude
+steps, graft settings, effect-size criteria, second-anchor trigger) remain to be frozen in the
+Stage 1 settings table before any probe runs.
+
 **Goal.** Establish whether a fine structure exists that is far-safe under the actual
-renderer/victim and produces a useful mid response; and whether a nested inherited representation
-can carry it. This stage should require little or no delicate training.
+renderer/victim and produces a useful mid attack gain; and whether nested inheritance can carry
+it. The stage uses forward-only probes, no sustained training, and no optimizer search.
 
-**Candidate probe questions (specific probes/settings TBD):**
+**Approved probe suite (summary; details, readouts and controls in the protocol):**
 
-1. **Scale/visibility response.** From `B0`, apply deterministic fine structures at candidate
-   scales (e.g. G1 2–3 board px, a candidate intermediate scale, G2 1 px), with a small amplitude
-   ladder. Measure actual far-guard change and mid victim response. Is there an amplitude window
-   where far stays acceptable and mid responds?
-2. **Fine-content source / graft test.** Extract fine detail from existing boards known to attack
-   mid/near (e.g. full-resolution boards from D0) and graft it onto the far-effective `B0`
-   envelope while respecting inheritance. Does that produce far-safe mid improvement? This tests
-   existence with a strong existing fine pattern instead of relying on an optimizer to discover
-   one.
-3. **Constraint adequacy.** Is block-mean-preserving detail sufficient to keep actual far frames
-   safe, or does the real far operator demand a stronger nullspace/consistency constraint? This
-   can be answered from the same probes.
-4. **Anchor sensitivity.** How fragile is the selected anchor to small fine perturbations, and
-   is that a property of the anchor/board or of the scale-multiplex construction?
+- **A. Known-effective detail graft** — transfer the fine component of D0 full-resolution
+  `EQDP/FULL1` boards onto `B0` under exact inheritance (G1-only and G1+G2), with same-run B0,
+  source and random-detail controls. This is the primary existence witness.
+- **B. Scale/visibility scan** — deterministic zero-mean patterns across candidate scales (G1
+  2–3 board px, G2 1 px, G0 4–5 px control; insert an intermediate 3–4 px scale only if needed)
+  and a small amplitude ladder. Map actual far leakage against mid response and test whether
+  block-mean preservation is sufficient for actual far safety.
+- **C. Inheritance/constraint attribution** — inherited versus free/unconstrained detail,
+  B0+detail versus flat-coarse+detail, and a minimal stronger-far-constraint probe if leakage
+  dominates. This separates nested-inheritance value from merely adding degrees of freedom.
+- **D. Anchor sensitivity** — lightweight control on the primary anchor; a pre-registered
+  second dev anchor (`const/seed4` r290) is used only if a positive or fragile signal requires
+  it.
 
-**Decision principle (details to be discussed):** if no far-safe/mid-effective structure can be
-found in Stage 1 at candidate scales or constraints, D2 should report that negative result and
-stop or revise the representation before any sustained training. If Stage 1 shows a signal,
-proceed to Stage 2.
-
-**Open for next discussion:** which scales, amplitudes, patterns, target frames, graft sources,
-and acceptance criteria define the Stage 1 probes.
+**Decision principle.** A positive Stage 1 signal requires far-safe, mid-effective inherited
+detail with attribution controls; it proceeds to Stage 2, not straight to 300-round training. A
+negative result is reported and D2 stops or revises the representation. The protocol records the
+readout definitions, attribution logic, non-goals and settings-to-freeze list.
 
 ---
 
@@ -200,6 +204,7 @@ and validation plan.
 ## 9. Existing assets relevant to the new stages
 
 - Background and prior failures: [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md).
+- Approved Stage 1 protocol: [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md).
 - D2 hierarchy/board/preflight/pilot code and scripts in `src/utils/d2_grid.py`,
   `src/utils/d2_hierarchy.py`, `src/opt_video_case_d2.py`,
   `experiments/probes/scale_multiplex/d2_preflight.py`,
@@ -213,8 +218,11 @@ and validation plan.
 
 ## 10. Next discussion agenda
 
-1. **Stage 1:** choose the existence/mechanism probes: scales, amplitudes, fine-content graft
-   source, anchor sensitivity; define what counts as a far-safe mid-effective signal.
+1. **Stage 1:** design approved and recorded in
+   [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md). Next freeze the still-open
+   implementation settings in its §7 (scale ladder, pattern family, amplitude steps, graft
+   settings, effect-size criteria, second-anchor trigger), then implement the forward-only probe
+   runner and run the minimal first packet.
 2. **Stage 2:** choose the mid-level design dimensions, arm/control set, objective/coupling
    variants, and comparison protocol.
 3. **Stage 3:** choose stable training/rollback protocol, seeds, validation and final gates.
@@ -227,6 +235,7 @@ No D2-A/B training is launched until the Stage 1–3 settings are discussed and 
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1 | approved Stage 1 protocol recorded in [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md): probes A–D, readout definitions, attribution logic, decision table, settings-to-freeze list; no experiment run | user approved the Stage 1 design before implementation |
 | 2026-12-29 | v0.2 | reorganized D2 into three mid-level stages (existence → design comparison → stable training/generalization); recorded LR pilot results; superseded v0.1 D2-A/B training protocol; specific stage settings left open | user direction: focus on whether scale multiplex is reasonable/effective, not low-level hyperparameter tuning |
 | 2026-12-28 | v0.1 implementation 0c | Step 0 preflight PASS; 2-round strict smoke mechanically PASS; smoke at lr=0.1 showed one-step far collapse; added LR stability pilot; ran 20-round pilot at {0.01,0.02,0.05} | optimization-stability finding; pilot results summarized in v0.2 §2 |
 | 2026-12-28 | v0.1 implementation 0b | first server preflight clamp-bound failure; replaced with exact per-parent box+mean projection; added anchor bounds checks | preflight debugging |

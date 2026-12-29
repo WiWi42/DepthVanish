@@ -1,0 +1,302 @@
+# D2 Stage 1 — Existence and mechanism feasibility probes: protocol (v0.2.1)
+
+**Status (2026-12-29).** Approved Stage 1 protocol; not yet implemented or run. The user approved
+this Stage 1 design on 2026-12-29 under the D2 v0.2 three-stage framework. It records the
+questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
+exact implementation settings (scale ladder, pattern family, amplitude steps, graft settings,
+minimum effect sizes, second-anchor trigger) are listed in §7 and must be frozen in a Stage 1
+settings table before probing. No probe, gate or interpretation rule is changed after seeing
+results.
+
+**Parent plan.** [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.2).
+**Scope.** Stage 1 only; Stage 2 (mid-level design comparison) and Stage 3 (stable
+training/rollback/generalization) remain open.
+
+---
+
+## 1. Purpose and questions
+
+**Big question.** Is scale multiplex — a single static patch whose far-effective coarse pattern
+is refined by nested, inherited finer structures that reconstruct back to the coarse parent — a
+reasonable and effective way to improve the whole trajectory?
+
+Stage 1 answers whether the proposed mechanism is feasible before committing to an optimizer or
+a sustained training recipe. It separates four questions:
+
+| ID | question | role |
+|---|---|---|
+| **Q1 Existence** | Under the actual renderer/evaluator, is there a fine structure that is safe at far and produces a real attack gain at mid? | primary |
+| **Q2 Carrier** | Can nested inheritance (G0 → G1 → G2 with exact coarse readback) carry such a structure, rather than merely adding extra degrees of freedom? | primary |
+| **Q3 Constraint adequacy** | Is block-mean-preserving detail (C1/C2 readback) sufficient to keep actual far frames safe, or does actual far observation require a stronger constraint? | diagnostic |
+| **Q4 Anchor sensitivity** | Is an observed far-safe window, or its absence, specific to the selected anchor? | diagnostic/control |
+
+**Representational view.** The hierarchy gives detail freedoms `W1 = ker C1` at G1 and `W2`
+at G2 (relative to G1). Stage 1 asks whether this subspace contains directions that are both
+actually far-safe and effective at mid. Algebraic readback (`C1B1 = B0`, etc.) is necessary for
+inheritance but is not evidence of actual far invariance.
+
+**What counts as evidence.** A Stage 1 positive signal requires both (a) a real far-safe /
+mid-effective condition under the actual forward, and (b) carrier attribution through the
+inheritance controls, with no material whole-window loss. A local mechanism result on the
+primary anchor is not a graded or adopted claim; adoption and generalization belong to Stage 3
+and D4.
+
+**What Stage 1 is not.** It is not a 300-round training run, an optimizer/lr/trust-region search,
+or a final adoption gate. It uses only forward evaluation on fixed patterns and grafted
+structures so that "does such a structure exist?" is not confounded with "can the optimizer
+find it?".
+
+---
+
+## 2. Reference setup and readout definitions
+
+### 2.1 Fixed reference setup
+
+- **Primary anchor `B0`.** D3a strict `const/seed2024` r250, SHA-256
+  `47ef9cb3756d24073760fc2e11777b769e7003b3bc352fc364cac0c694825cc2`. Zero-detail B0 is the
+  far-effective parent texture.
+- **Nested levels.** G0 `8×9` cells (4×5 board px; B0's parent grid) → G1 `16×18` cells
+  (2×2 / 2×3 board px; 216 detail DOF) → G2 `32×45` pixels (1×1 board px; 1152 further DOF).
+  `C1`, `C2` are the exact coarsening operators and `U1`, `U2` the lifts; detail lies in the
+  corresponding kernels.
+- **Frames and split.** Deployment frames 270–306; far 270–285, mid 286–300, near 301–306.
+  Selection/decision uses the 29 training frames only; holdout frames 277–280, 291–294 are
+  report-only. Current failing mid training frames are 297, 298, 300; holdout failures 293,
+  294 are not used for selection.
+- **Evaluator.** The same actual D2/Deployment evaluator and area-sampling setup as the D2
+  pilot (`area_samples=4`, strict deterministic). Every probe batch includes its own same-run
+  zero-detail B0 reference; archived numbers are not substituted for a same-run baseline.
+- **Existing zero-detail reference.** The D2 smoke/preflight run measured training overall
+  c03 `.8966` / mean `.4374`, training far c03 `1.000` / mean `.4369` / min `.3014`, training
+  mid c03 `.7273`, all-37 c03 `.8649` / mean `.4187`, holdout c03 `.750`. These are orientation
+  values only; every Stage 1 batch must carry its own same-run B0 row.
+- **Reference boards.** D0 full-resolution `EQDP r200` and `FULL1 r300` are the known
+  mid-effective fine-detail sources for the graft probe. D0 reports envelope-only mid coverage
+  `.27` / `.47` versus full-resolution `1.00` / `.93` respectively, i.e. mid effectiveness in
+  these boards depends on the fine component. Source full-resolution and envelope-only
+  conditions are rerun under the same evaluator in Stage 1.
+
+### 2.2 Readout definitions
+
+- **Far-safe is measured on actual far evaluation, not inferred from C1.** Report training-far
+  c03, mean, min, worst frame, and the number of far frames below 0.3; report holdout
+  separately. The earlier training-far guard (`c03 ≥ .90`, `mean ≥ .410`, `min ≥ .273`) is the
+  reference. Also report the stricter "no far coverage loss" view (no far frame below 0.3,
+  i.e. far c03 = 1.000 relative to B0). Far guard tolerance versus zero-loss is fixed in the
+  Stage 1 settings table; both views are always shown. A guard pass with a lost far frame is
+  labelled as leakage risk, not as "far unchanged".
+- **Mid-effective means attack-direction improvement on training mid frames**, especially the
+  current failure segment (297/298/300). Report continuous suppression changes and c03; report
+  per-frame and per-distance profiles, not only band averages. Merely changing victim output is
+  "mid-responsive", not "mid-effective". Crossing 0.3 is not required for a Stage 1 existence
+  signal — these frames are far below threshold — but the minimum effect size must be frozen
+  before running.
+- **Overall-first remains the eventual selection principle.** Whole-window overall coverage@0.3
+  (with mean/worst companions) is the primary context readout; far/mid/near are profiles. A
+  Stage 1 positive signal should not come at the cost of a material whole-window coverage loss.
+  Stage 1 does not change the overall-first adoption rule.
+- **Carrier readback.** Report exact `C1B1 − B0`, `C2B2 − B1`, `C1C2B2 − B0` errors for every
+  inherited condition, plus actual far/mid outcomes. Exact readback is necessary, not
+  sufficient.
+- **Pattern provenance.** The pattern family and seeds are pre-registered; report the full
+  distribution (e.g. median and range across fixed seeds/patterns), not only the best-looking
+  seed. A single best case is not an existence proof.
+- **Reporting split.** Decisions use training frames; holdout rows and all-37 summaries are
+  displayed for context only.
+
+---
+
+## 3. Probe suite
+
+Four probes address the four questions while sharing the same reference setup:
+
+| probe | primary question | main output |
+|---|---|---|
+| **A. Known-effective detail graft** | Q1 existence + Q2 carrier | far/mid change of B0 with inherited known-effective fine detail versus B0, source and controls |
+| **B. Scale/visibility scan** | Q1 scale window + Q3 constraint adequacy | far-leakage versus mid-response map across candidate scales and amplitudes |
+| **C. Inheritance/constraint attribution** | Q2 carrier + Q3 constraint adequacy | inherited versus free/flat-coarse controls; attribution of any gain or leak |
+| **D. Anchor sensitivity** | Q4 anchor specificity | minimal-perturbation behaviour of the primary anchor; optional pre-registered second anchor |
+
+### A. Known-effective detail graft (primary existence witness)
+
+- **Sources.** D0 full-resolution `EQDP r200` and `FULL1 r300`, two independent known
+  mid-effective boards. Use both; do not rely on one source.
+- **Construction.** Decompose each source into its D0 envelope and fine detail, then graft the
+  fine component onto `B0` under exact inheritance. Test first G1-only (2–3 board px; source
+  detail pooled to G1) and then the full two-level G1+G2 construction (preserving 1-px source
+  detail). Each parent's weighted mean is preserved exactly; all board values remain within
+  `[-0.5, 0.5]`. No optimization or training is applied.
+- **Amplitude ladder.** Scale the grafted detail by a small pre-registered factor ladder and
+  report actual detail amplitude. If a source detail is too strong for far, a smaller factor is
+  a legitimate existence test; a single unscaled graft that fails far is not a verdict.
+- **Retention check.** Report how much of the source detail was actually carried by the discrete
+  hierarchy (e.g. preserved detail amplitude/variance at G1 and G2). This prevents "the detail
+  was not transferred" from being misread as "fine structure is ineffective".
+- **Controls.** B0 zero-detail; source full-resolution board; source envelope-only; B0 plus
+  inherited detail; B0 plus matched-amplitude random zero-mean detail (specificity control).
+- **Readouts.** Actual far guard/leakage, mid continuous suppression/c03 and overall metrics,
+  all bands, per-frame; exact readback audit.
+- **Question answered.** Can an already mid-effective fine pattern be placed inside B0's nested
+  hierarchy and retain far safety plus mid attack gain? This is the most direct existence
+  witness. Graft failure alone is not proof of nonexistence: source detail may be incompatible
+  with the B0 envelope, or the effective scale may lie outside G1/G2; pair it with probe B.
+
+### B. Scale/visibility scan (scale window and constraint adequacy)
+
+- **Candidate scales.** Start with G1 (2–3 board px, primary candidate), G2 (1 board px, fine
+  end), and G0 (4–5 board px, coarse anchor/control). If results indicate the window lies
+  between G1 and G0 or between G1 and G2, insert an intermediate scale (e.g. 3–4 board px) using
+  the D0 post-hoc coarsening ladder. Do not build a large grid zoo in Stage 1. The current G1
+  `2+2` row / `2+3` column split is one concrete instance, not the scale hypothesis itself.
+- **Patterns.** A small pre-registered family of zero-mean details: several fixed random seeds
+  plus at least one structured pattern (e.g. checkerboard/stripe) to span orientation/frequency
+  response. Use a few geometric amplitude steps; no optimization, no continuous amplitude
+  sweep. Report the full distribution, not the best pattern.
+- **Readouts.** Forward-evaluated far leakage versus mid response for every
+  scale × pattern × amplitude condition, plus per-frame/distance profiles. The key deliverable
+  is a `far-leakage × mid-gain` response map: is there a region that is far-safe and
+  mid-responsive? Also report which mid frames respond (especially the 4.5–6.4 m failure
+  segment).
+- **Constraint adequacy.** If even the smallest amplitudes already push far beyond the guard
+  before any mid response appears, the bottleneck is the block-mean constraint or the anchor, not
+  the optimizer. If small amplitudes are far-safe and mid-responsive, a candidate window exists.
+- **Scope of the claim.** Random-pattern mid changes measure visibility/sensitivity, not
+  mid-effectiveness. A positive existence claim must also rest on probe A's known-effective
+  pattern or on a directional attack gain.
+
+### C. Inheritance/constraint attribution (mechanism controls)
+
+Run once A/B identify candidate conditions:
+
+- inherited detail (parent means preserved exactly);
+- free/unconstrained detail (no parent-mean preservation; same target amplitude);
+- B0 coarse envelope + detail versus a flat coarse envelope + the same detail;
+- matched-amplitude random detail where not already covered by A/B.
+
+Attribution logic:
+
+- If `far-safe + mid-effective` appears only in the inherited version and the free version loses
+  far or fails to preserve it, nested inheritance is doing the work.
+- If the free version does just as well, extra degrees of freedom alone explain the effect; this
+  does not support the value of nested inheritance.
+- If the detail's effect depends on B0's coarse envelope (flat-coarse control fails or loses the
+  mid gain), the coarse and fine layers are genuinely interacting rather than being independent.
+- If block-mean-preserving detail leaks too much at far (from B), add one minimal constraint
+  adequacy probe using a stronger actual-far constraint (not just C1/C2). If even that cannot
+  produce far-safe mid response, the result is negative for the current inheritance constraint,
+  not automatically for scale multiplex as a concept.
+
+### D. Anchor sensitivity (lightweight control)
+
+- On the primary anchor, measure the far response to the smallest perturbations used in B (and,
+  if available, a few nearby anchor checkpoints). A very narrow far-safe window suggests the
+  anchor sits near a far-basin edge.
+- Only if a positive signal appears or the primary anchor looks fragile, repeat a small
+  subset on a pre-registered second dev anchor (planned: `const/seed4` r290). Never choose the
+  anchor after seeing which one passes. Stage 1 remains single-anchor mechanism evidence; full
+  replication and validation seeds 9–12 remain Stage 3/D4 work.
+
+**Reference only — LR pilot checkpoint.** The `lr=0.01` r20 pilot checkpoint may be re-evaluated
+under the same-run Stage 1 evaluator and have its G1 detail decomposed as a known-candidate
+reference. It is a training artifact with a non-monotonic far history, so it is not primary
+Stage 1 evidence and cannot replace A/B/C.
+
+---
+
+## 4. Execution order and minimal first packet
+
+1. **Step 0 — reference batch.** Same-run zero-detail B0; source full-resolution and
+   envelope-only boards; confirm the evaluator, split, and readback audit.
+2. **Step 1 — minimal first packet.** Probe A: EQDP/FULL1 → B0 graft at G1-only and G1+G2;
+   Probe B: G1/G2 (and G0 control) scale × amplitude visibility scan. These are forward-only
+   and can be launched together.
+3. **Step 2 — attribution.** If a candidate is far-safe and mid-effective, run probe C
+   (inherited/free/flat-coarse controls). If far leakage is the dominant limitation, run the
+   stronger far-constraint adequacy probe before deciding.
+4. **Step 3 — anchor control and decision.** Run probe D if needed; if a positive signal
+   survives the controls, consider a small pre-registered second-anchor check before carrying
+   the result into Stage 2. Full replication stays in Stage 3.
+
+Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
+readback audit, anchor note, and a written decision: proceed to Stage 2, test a stronger
+constraint, or report a negative result.
+
+---
+
+## 5. Decision logic
+
+| observation | interpretation | next step |
+|---|---|---|
+| far-safe + mid-effective + inheritance controls support attribution | existence/carrier signal | carry into Stage 2 mid-level design comparison; no direct 300-round training |
+| mid improvement but far crosses the guard | block-mean constraint is insufficient or detail leaks | run stronger actual-far constraint probe; do not yet declare scale multiplex negative |
+| far-safe but no mid improvement | no effective fine structure at tested scales/sources | report negative for this tested design space; stop or revise representation/scale; do not start sustained training |
+| neither far-safe nor mid gain | no usable window in the tested design space | report negative; stop or revise representation |
+
+Additional interpretation rules:
+
+- **Random scan only shows mid response, not attack gain:** do not call this negative yet if
+  graft results are pending. If the graft also fails to produce a mid gain, the balance is
+  negative for the tested scales/sources.
+- **Graft fails but scan finds a far-safe mid-responsive window:** treat as unresolved; inspect
+  retention, scale mismatch and source/envelope compatibility before Stage 2.
+- **Mid gain that pushes far beyond the guard:** this is positive for visibility but negative
+  for the current constraint; the constraint problem must be solved before Stage 2 can test the
+  design.
+- **Anchor-specific fragility:** record it; a pre-registered second-anchor check can separate an
+  anchor property from a construction property, but anchor switching cannot rescue a negative.
+
+A Stage 1 positive signal is not an adoption result. If Stage 1 is negative, D2 should report
+that negative result and stop or revise the representation before any sustained training.
+
+---
+
+## 6. Non-goals and pitfalls to avoid
+
+- No 300-round D2 training, no lr/trust-region/optimizer/checkpoint sweep, no objective changes
+  to rescue a probe. Those belong to implementation/Stage 3 and must not be mixed into the
+  existence question.
+- No selection on holdout frames; no choosing amplitude, pattern, anchor, or gate after seeing
+  results; no reporting only the best seed/pattern.
+- Do not equate exact C1/C2 readback with actual far invariance; smoke and the pilot already
+  showed actual far can move while coarse readback is exact.
+- Do not require G2 to succeed: near is already at 1.0 coverage and whether G2 is needed is a
+  Stage 2 design question. G2 is included as a fine-scale bound and a two-level carrier test.
+- Do not let one G1 split layout stand in for the whole scale hypothesis; if the scale boundary
+  is the issue, evaluate the scale ladder before changing grids.
+- Do not repeat the historical weighted multiscale mixture / learned per-pixel weight route.
+- Do not make graded claims from the single primary anchor; call these mechanism evidence only.
+- No P0/physical/printability claims from Stage 1 digital probes.
+
+---
+
+## 7. Settings to freeze before implementation
+
+The approved part of this document is the question framing, probe structure, controls, readout
+definitions and decision logic. The following implementation settings are deliberately still
+open; they must be filled into a Stage 1 settings table and frozen before running. Any change
+after results exist goes into the amendment log and P2 decision log.
+
+| setting | what must be fixed | current status |
+|---|---|---|
+| Candidate scales | G1, G2, G0; threshold for inserting an intermediate 3–4 px scale | proposed; exact ladder TBD |
+| Pattern family | random seeds and structured pattern(s); number of patterns | TBD |
+| Amplitude ladder | geometric amplitude values and units (board tone); maximum amplitude | TBD |
+| Graft construction | EQDP/FULL1 detail extraction, G1-only versus G1+G2, graft scaling ladder, retention metric | design fixed; exact steps TBD |
+| Far-safe criterion | guard-level vs zero-far-loss; exact training-far thresholds | reference values recorded; final criterion TBD |
+| Mid-effective criterion | target training mid frames, minimum continuous/c03 effect size, whether any frame must cross 0.3 | TBD |
+| Attribution controls | exact free-detail definition, flat-coarse construction, matching of amplitude | design fixed; exact implementations TBD |
+| Anchor control | second anchor identity and trigger for the small repeat | proposed `const/seed4` r290; trigger TBD |
+| Execution scope | frames per evaluation, deterministic mode, GPU allocation, output root | TBD (proposed output root: `results/temporal/scale_multiplex/D2/stage1/`) |
+
+The implementation will reuse `src/utils/d2_grid.py` and `src/utils/d2_hierarchy.py` (coarsening,
+lifting, exact projection, readback audit) and the existing D2/Deployment evaluator. It needs a
+forward-only Stage 1 probe runner and launcher; no optimizer or D2 training fork is required for
+the minimal packet.
+
+---
+
+## 8. Amendment log
+
+| date | version | change | reason |
+|---|---|---|---|
+| 2026-12-29 | v0.2.1 | Stage 1 protocol approved and recorded: four probes A–D, reference/readout definitions, decision logic, non-goals, settings-to-freeze list; no experiment launched | user approved the Stage 1 experimental approach before implementation |

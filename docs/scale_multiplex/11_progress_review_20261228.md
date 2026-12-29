@@ -197,3 +197,11 @@ big question of whether scale multiplex is reasonable/effective. D2 is now reorg
 Stage 1 existence/mechanism feasibility probes → Stage 2 mid-level design comparison → Stage 3
 stable training/rollback/generalization. The v0.1 D2-A/D2-B training protocol is superseded;
 stage settings remain to be discussed before formal launch.
+
+**Update (2026-12-29, D2 Stage 1 protocol approved).** The user approved the Stage 1
+existence/mechanism approach before implementation. It is recorded in
+[`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md): known-effective detail graft (EQDP/FULL1
+→ B0 under exact inheritance); scale/visibility scan across G1/G2 (and G0 control) with a small
+amplitude ladder; inheritance/constraint attribution controls; and a lightweight anchor-sensitivity
+control. Stage 1 uses forward-only probes and no sustained training. Exact implementation
+settings remain to be frozen; no Stage 1 probe has run yet.

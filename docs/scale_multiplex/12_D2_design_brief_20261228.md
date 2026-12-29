@@ -5,7 +5,9 @@
 mid-level plan** is now recorded in
 [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); the earlier v0.1
 single-instance training protocol is superseded. Step 0 preflight/smoke and a 20-round LR pilot
-have run; D2 has not been launched as a formal stage. This brief remains the evidence,
+have run; the Stage 1 design is approved and recorded in
+[`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md), with implementation settings still to
+be frozen; D2 has not been launched as a formal stage. This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
 **Audience:** the user and coding team implementing D2; the original design-agent handoff context
@@ -49,7 +51,7 @@ tree when a gate fails.
 | D3a | complete 2026-12-27 | strict objective screen; no clean objective winner; `deficit` is only mid-first candidate, with far trade-off; `disttarget` negative; `noeq` fails; equalisation stays ON |
 | D3b | complete 2026-12-28 | onset-aware delayed cosine mechanically valid (4/4 prefix PASS) but negative/mixed; 0/4 full-success; not adopted |
 | **D3** | **closed 2026-12-28** | mid-first objective/schedule loop stopped; constant lr retained; no D3 winner |
-| **D2** | **v0.2 three-stage plan recorded; not formally launched** | D2 doc: Stage 1 existence/mechanism probes → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
+| **D2** | **v0.2 three-stage plan recorded; Stage 1 protocol approved; not formally launched** | D2 doc: Stage 1 existence/mechanism probes (protocol in `03a_D2_stage1_protocol.md`) → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
 | D4 | planned | digital candidate freeze (n ≥ 3 seeds, print-ready artefact, legality audit, cross-model inference) |
 | P0 / P1 / P2 | not started | print-capture calibration; physical verification; conditional decision tree |
 
@@ -65,7 +67,10 @@ tree when a gate fails.
   archived and the active plan is in
   [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md).
 - After these discussions, the user approved the v0.2 three-stage mid-level reorganization on
-  2026-12-29; preflight/smoke and a 20-round LR pilot were run. D2 is not yet formally launched.
+  2026-12-29; preflight/smoke and a 20-round LR pilot were run. On 2026-12-29 the user also
+  approved the Stage 1 existence/mechanism approach, recorded as
+  [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md); implementation settings remain to be
+  frozen. D2 is not yet formally launched.
 
 ---
 
@@ -367,6 +372,9 @@ D3a conclusions:
 - [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now contains the **v0.2
   three-stage mid-level plan** (existence/mechanism probes → design comparison → stable
   training/generalization). The v0.1 single-instance D2-A/D2-B training protocol is superseded.
+- [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) records the **approved Stage 1
+  protocol** (probes A–D, readout definitions, controls, decision logic, settings to freeze).
+  No Stage 1 probe has run yet.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently
@@ -744,6 +752,7 @@ and the failure history above.
 | [`11_progress_review_20261228.md`](11_progress_review_20261228.md) | current whole-project status after D3 closure; archive paths; overall-first reorientation |
 | [`video_attack_design.md`](video_attack_design.md) | original design hypotheses, fixed settings, stage plan, guardrails; some D2 assumptions are historical |
 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | active D2 v0.2 three-stage mid-level plan; LR pilot results; old v0.1 training protocol and A/B/C plan archived in git history |
+| [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) | approved D2 Stage 1 protocol (v0.2.1): graft, scale/visibility scan, inheritance attribution, anchor control; readouts, decision logic and settings-to-freeze list |
 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | D3a/D3b protocols, results, closure; baseline numbers and objective/schedule conclusions |
 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | D0 envelope/frontier evidence and C1 flags |
 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | D1/D1b base, B1 vs B2, far/mid/near findings |
