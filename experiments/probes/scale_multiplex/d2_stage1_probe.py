@@ -83,6 +83,9 @@ GRAFT_SCALES = (0.25, 0.50, 1.00)
 RANDOM_CONTROL_SEED = B.RANDOM_CONTROL_SEED
 BRIDGE_MIN_MID_C03 = 0.80
 BRIDGE_MIN_DETAIL_GAIN = 0.20
+# Float32 checkpoints (including the D2 pilot reference) can sit a few 1e-8 outside
+# [-0.5, 0.5]; the fixed boards are projected in float64 and should be well inside this.
+TONE_BOUND_TOL = 1e-6
 # D2 config stores holdout_frames as two (first,last) blocks, i.e. the flat tuple
 # (277, 280, 291, 294); the expanded holdout set is HOLDOUT_FRAMES (8 frames).
 HOLDOUT_BLOCKS = (277, 280, 291, 294)
@@ -341,7 +344,8 @@ def validate_conditions(conds: Sequence[dict]) -> None:
         assert u.shape == c["unit_hw"], (label, u.shape, c["unit_hw"])
         if c["unit_hw"] == TARGET_UNIT_HW:
             assert np.all(np.isfinite(u)), label
-            assert u.min() >= -0.5 - 1e-8 and u.max() <= 0.5 + 1e-8, (label, u.min(), u.max())
+            assert u.min() >= -0.5 - TONE_BOUND_TOL and u.max() <= 0.5 + TONE_BOUND_TOL, (
+                label, u.min(), u.max())
             err = float(G.anchor_block_constant_error(u))
             c["g0_block_constant_err"] = err
             if c["group"].startswith("graft") or c["group"] == "random_control":
@@ -601,7 +605,7 @@ def main() -> int:
             assert c["g0_readback_err"] <= 1e-8, (c["label"], c["g0_readback_err"])
             if c["level"] == "g1g2":
                 assert c["g1_readback_err"] <= 1e-8, (c["label"], c["g1_readback_err"])
-            assert c["unit"].min() >= -0.5 - 1e-8 and c["unit"].max() <= 0.5 + 1e-8, (
+            assert c["unit"].min() >= -0.5 - TONE_BOUND_TOL and c["unit"].max() <= 0.5 + TONE_BOUND_TOL, (
                 c["label"], c["unit"].min(), c["unit"].max())
 
     t_start = time.time()
