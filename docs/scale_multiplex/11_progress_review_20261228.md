@@ -187,3 +187,13 @@ After further analysis, the user approved a **D2 v0.1 initial implementation dra
 overall-first with far guard; exact readback and rollback). It is now recorded in
 [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); the old A/B/C plan is archived
 in git history. D2 has not yet been implemented or launched; next step is preflight, then D2-A.
+
+**Update (2026-12-29, D2 v0.2 three-stage mid-level plan).** Step 0 preflight/smoke and a 20-round
+LR pilot (lr 0.01/0.02/0.05) were run. lr=0.01 showed a signal at r20 (all-37 coverage .892, mean
+.461, holdout c03 .875, far guard passing at r20) but far guard failed transiently earlier; lr
+.02/.05 were weaker. The user directed D2 away from low-level hyperparameter tuning toward the
+big question of whether scale multiplex is reasonable/effective. D2 is now reorganized into
+**three mid-level stages** in [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md):
+Stage 1 existence/mechanism feasibility probes → Stage 2 mid-level design comparison → Stage 3
+stable training/rollback/generalization. The v0.1 D2-A/D2-B training protocol is superseded;
+stage settings remain to be discussed before formal launch.

@@ -1,10 +1,11 @@
 # D2 design brief — background, evidence, constraints, and open design questions
 
 **Date:** 2026-12-28
-**Status (updated 2026-12-28):** background/evidence document. The active D2 **v0.1 initial
-implementation draft** is now recorded in
-[`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); D2 has not been launched yet.
-The independent design-agent handoff is no longer pending. This brief remains the evidence,
+**Status (updated 2026-12-29):** background/evidence document. The active D2 **v0.2 three-stage
+mid-level plan** is now recorded in
+[`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); the earlier v0.1
+single-instance training protocol is superseded. Step 0 preflight/smoke and a 20-round LR pilot
+have run; D2 has not been launched as a formal stage. This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
 **Audience:** the user and coding team implementing D2; the original design-agent handoff context
@@ -48,7 +49,7 @@ tree when a gate fails.
 | D3a | complete 2026-12-27 | strict objective screen; no clean objective winner; `deficit` is only mid-first candidate, with far trade-off; `disttarget` negative; `noeq` fails; equalisation stays ON |
 | D3b | complete 2026-12-28 | onset-aware delayed cosine mechanically valid (4/4 prefix PASS) but negative/mixed; 0/4 full-success; not adopted |
 | **D3** | **closed 2026-12-28** | mid-first objective/schedule loop stopped; constant lr retained; no D3 winner |
-| **D2** | **v0.1 initial draft recorded; not run** | scale-inherited refinement plan in `03_D2_multiscale_decoupling.md` (G0/G1/G2, D2-A → D2-B, overall-first + far guard); old A/B/C plan archived; no D2 code or results yet |
+| **D2** | **v0.2 three-stage plan recorded; not formally launched** | D2 doc: Stage 1 existence/mechanism probes → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
 | D4 | planned | digital candidate freeze (n ≥ 3 seeds, print-ready artefact, legality audit, cross-model inference) |
 | P0 / P1 / P2 | not started | print-capture calibration; physical verification; conditional decision tree |
 
@@ -63,7 +64,8 @@ tree when a gate fails.
   refinement initial draft on 2026-12-28 and asked for stepwise experiments; the old A/B/C plan is
   archived and the active plan is in
   [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md).
-- No new D2 design, code, or experiment has been produced since these discussions.
+- After these discussions, the user approved the v0.2 three-stage mid-level reorganization on
+  2026-12-29; preflight/smoke and a 20-round LR pilot were run. D2 is not yet formally launched.
 
 ---
 
@@ -361,16 +363,19 @@ D3a conclusions:
 
 ### 4.5 D2 current state
 
-- D2 has **not been launched**; no D2 result directories, launcher, analysis, or `_unit.npy`
-  artifacts under a D2 path exist.
-- [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now contains the approved
-  **v0.1 scale-inherited refinement initial draft** (anchor `const/seed2024` r250; G0/G1/G2;
-  D2-A → conditional D2-B; overall-first with far guard; exact readback/rollback). The old A/B/C
-  plan is preserved in git history (`git show 882ad84:docs/scale_multiplex/03_D2_multiscale_decoupling.md`)
-  and summarised in §5.1 below; do not execute it.
-- The D2 v0.1 anchor choice is `const/seed2024` r250; `const/seed4` r290 is the planned replication
-  anchor and validation seeds 9–12 are deferred to D4. No D2 implementation or preflight has run
-  yet.
+- D2 has **not been launched as a formal stage**; no formal D2-A/D2-B training has run.
+- [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now contains the **v0.2
+  three-stage mid-level plan** (existence/mechanism probes → design comparison → stable
+  training/generalization). The v0.1 single-instance D2-A/D2-B training protocol is superseded.
+- Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
+  (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
+  .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently
+  earlier; full numbers are in the D2 v0.2 doc §2. This is mechanism/pilot evidence, not a formal
+  D2 result.
+- The old A/B/C plan is preserved in git history
+  (`git show 882ad84:docs/scale_multiplex/03_D2_multiscale_decoupling.md`) and summarised in
+  §5.1 below; do not execute it. The v0.1 protocol text is preserved at
+  `git show a82a30a:docs/scale_multiplex/03_D2_multiscale_decoupling.md`.
 
 ---
 
@@ -380,7 +385,7 @@ D3a conclusions:
 
 Source: the old A/B/C plan, archived in git history
 (`git show 882ad84:docs/scale_multiplex/03_D2_multiscale_decoupling.md`) and summarised here; the
-active v0.1 plan is in [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md).
+active v0.2 plan is in [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md).
 
 - Question: does adding fine levels above the legal envelope recover mid/near **without losing
   far**? Explicitly a “coupling/feasibility device”, not a far-ceiling lever.
@@ -738,7 +743,7 @@ and the failure history above.
 |---|---|
 | [`11_progress_review_20261228.md`](11_progress_review_20261228.md) | current whole-project status after D3 closure; archive paths; overall-first reorientation |
 | [`video_attack_design.md`](video_attack_design.md) | original design hypotheses, fixed settings, stage plan, guardrails; some D2 assumptions are historical |
-| [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | active D2 v0.1 initial implementation draft (scale-inherited refinement); old A/B/C plan archived in git history |
+| [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | active D2 v0.2 three-stage mid-level plan; LR pilot results; old v0.1 training protocol and A/B/C plan archived in git history |
 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | D3a/D3b protocols, results, closure; baseline numbers and objective/schedule conclusions |
 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | D0 envelope/frontier evidence and C1 flags |
 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | D1/D1b base, B1 vs B2, far/mid/near findings |

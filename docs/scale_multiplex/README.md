@@ -1,13 +1,14 @@
 # Scale-Multiplexed Patch for Stereo Video — design and stage plan
 
-**Status (2026-12-28).** Design frozen (Dec 11 2026); stage order updated 2026-12-13: after
+**Status (2026-12-29).** Design frozen (Dec 11 2026); stage order updated 2026-12-13: after
 D1/D1b, **D3 runs before D2** (user decision). D0, D1/D1b and D3 are complete; **D3 is closed
 without an adopted objective or schedule** (D3a partial/no clean objective winner; D3b delayed
 cosine mechanically valid but negative/mixed and not adopted). D2/D4 and P0-P2 remain planned.
 Per user direction (2026-12-28), the primary readout is now **whole-pipeline/whole-window overall
-effect first; per-band far/mid/near adjustment later**. **D2 initial implementation draft v0.1 is
-approved and recorded in [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); D2 has
-not been launched yet.** [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md)
+effect first; per-band far/mid/near adjustment later**. **D2 is now planned as a three-stage
+mid-level program (v0.2) in [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md);
+D2 has not been launched as a formal stage yet, and the concrete settings of the three stages are
+still to be discussed.** [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md)
 remains the background/evidence brief. See
 [`11_progress_review_20261228.md`](11_progress_review_20261228.md) for the current state, archive
 map and reoriented entry point. This directory is the reference for the whole line: one overview
@@ -36,12 +37,15 @@ exact B1 old script (`475b9df5`) and the strict-capable D3 fork; see
 [`11_progress_review_20261228.md`](11_progress_review_20261228.md) records the closed D3 state,
 the whole-window snapshot, negative results, archive paths and the overall-first reorientation.
 
-## D2 background and initial plan (2026-12-28)
+## D2 background and v0.2 staged plan (2026-12-29)
 
-[`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now holds the approved D2 v0.1
-initial implementation draft (scale-inherited refinement; G0/G1/G2; staged D2-A → D2-B;
-overall-first with far guard; exact readback and rollback). The earlier multiscale A/B/C plan is
-archived in git history and summarised in the background brief. D2 has not been launched yet.
+[`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) now holds the D2 v0.2
+three-stage mid-level plan: **Stage 1 existence/mechanism feasibility probes → Stage 2 mid-level
+design comparison → Stage 3 stable training/rollback/generalization**. The v0.1 single-instance
+D2-A/D2-B training protocol is superseded; its hierarchy/preflight/pilot code and assets remain
+available for reuse. Specific stage settings are deliberately left open for the next discussion.
+The earlier multiscale A/B/C plan is archived in git history and summarised in the background
+brief. D2 has not been launched as a formal stage yet.
 [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) remains the background and
 evidence brief (project setting, completed experiments, user direction, failed-multiscale
 history, technical tensions and open items); the earlier independent-design-agent handoff is no
@@ -53,7 +57,7 @@ longer pending.
 D0  envelope / frontier pre-analysis        (render-only; no training)
  └─ D1  legal-envelope decisive retraining  (C1 partial pass; D1b all-frame is the base)
      ├─ pass/partial ── D3  coverage objective / stability / distance target
-     │                   └─ D2  scale-inherited refinement (v0.1; G1 → G2 staged, not launched)
+     │                   └─ D2  scale-multiplexed refinement (v0.2; three-stage mid-level plan, not launched)
      │                       └─ D4  digital candidate freeze (n>=3 seeds, print-ready artefact)
      │                           └─ P0  print-capture calibration
      │                               └─ P1  physical verification
@@ -86,7 +90,7 @@ planned afterwards because the user wants the far-optimised pattern refined for 
 | D0 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | **completed 2026-12-11** (two reproducible runs; canonical `results/temporal/scale_frontier/20261211-151846`) | H1-envelope **not** supported as written; far effect is low-frequency and lives at the legal leaf scale; D1 candidates fixed (cell 4 board px); C1 high risk if P0 finds `c* >= 5.1 board px` |
 | D1 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | **run complete** (D1 4 arms + D1b 2 arms); **C1 partial pass recorded**: D1 far cov@0.3 0.75-0.81; D1b all-frame N4 k1 far 0.88 / mid 0.60 (new best legal candidate, §10.1); order decision: D3 next | C1: far cov@0.3 >= 0.5 + uniformity floor; @0.5 report-only; worst-frame report-only |
 | D3 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | **D3 closed 2026-12-28.** D3a strict partial/no clean objective winner (`deficit` only mid-first candidate, far tradeoff; `disttarget` negative; `noeq` fails; equalisation ON). D3b delayed cosine mechanically valid (4/4 prefix PASS) but mixed/negative (0/4 full-success, no whole-window gain); only `deficit/seed4` clean positive; delayed schedule not adopted. Mid-first D3 loop closed. **Overall-first reorientation 2026-12-28; next stage D2 entry to be set** | No D3 recipe adopted; D2 remains planned; whole-pipeline overall readout first, distance profiles second; validation seeds 9-12 pending |
-| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.1); background [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) | **initial draft v0.1 approved 2026-12-28; Step 0 preflight + smoke passed; D2 not launched.** Anchor `const/seed2024` r250 (sha `47ef9cb...`); G0 8×9 → G1 16×18 → G2 32×45; exact readback; 2-round strict smoke ran; lr=0.1 showed one-step far collapse (training far c03 .4167), so LR stability pilot {0.01,0.02,0.05} is next before 300-round D2-A | Step 1 LR pilot → D2-A at selected lr: training overall improvement + far guard; if positive, conditional D2-B; then replicate on seed4/validation seeds before adoption |
+| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.2); background [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) | **v0.2 three-stage mid-level plan; D2 not formally launched; stage settings TBD.** Step 0 preflight/smoke and LR pilot completed. LR pilot gives an existence/effectiveness signal: `lr=0.01` r20 all-37 coverage .892 / mean .461 / holdout c03 .875, far guard passes at r20, but far guard was transiently violated earlier; lr .02/.05 weaker. v0.1 single-instance D2-A/D2-B protocol superseded | Stage 1 existence/mechanism probes → Stage 2 small mid-level design comparison → Stage 3 stable training/rollback/validation; exact settings to be discussed before launching |
 | D4 | [`05_D4_digital_freeze.md`](05_D4_digital_freeze.md) | planned (after D2, which follows D3) | n >= 3 seeds; print-ready artefact; legality audit |
 | P0 | [`06_P0_print_capture_calibration.md`](06_P0_print_capture_calibration.md) | planned (first physical step, after D4) | measured `r_min`/`K`/`c*`; deployable point on the D1 frontier |
 | P1 | [`07_P1_physical_verification.md`](07_P1_physical_verification.md) | planned (after P0) | digital->physical retention per band |
