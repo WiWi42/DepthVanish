@@ -4,13 +4,13 @@
 evaluate the stochastic victim with fixed-seed common random numbers (§1.2). **Step 0 passed its
 parity gates on 2026-12-29** (B0 seed-0 parity, D0 mean sanity, geometry bridge). **Probe A has
 now run and is negative for the tested graft/random conditions** (§3.5); a focused G2-only
-Probe B is now implemented and settings-frozen in
-[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md), ready to run.
+Probe B has now run; its mixed/near-positive result is recorded in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.
 Probe A's scientific construction, scales, controls and
 screening thresholds are unchanged. This table fills the settings that
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §7 left open for the **minimal first
 packet**: Step 0 (reference/parity batch) and Probe A (known-effective detail graft). Probe B
-is covered by the separate focused G2-only settings document `03c`; Probe C
+is evaluated in the separate focused G2-only settings document `03c`; Probe C
 (inheritance/constraint attribution) and Probe D (anchor sensitivity) remain deferred; their
 settings will be frozen before they run. No probe or
 Probe A threshold in this document is changed after seeing results.
@@ -353,15 +353,15 @@ technical readback/bounds lines and per-condition screen lines. `step0/check.txt
 
 ## 5. Deferred settings
 
-- **Probe B**: the focused G2-only run is now frozen in
-  [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md); broader
+- **Probe B**: the focused G2-only run is recorded in
+  [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1; broader
   G1/G2/G0/intermediate scale and pattern exploration remains deferred.
 - **Probe C**: free/unconstrained detail, flat-coarse envelope control, stronger actual-far
   constraint probe.
 - **Probe D**: pre-registered second dev anchor (`const/seed4` r290) trigger and subset.
 - **Later Stage 2/3**: arm/objective/coupling choices and stable training/generalization.
 
-These are not part of the Step 0/Probe A run; freeze them before their runs.
+These are not part of the Step 0/Probe A/Probe B runs; freeze them before their runs.
 
 ---
 
@@ -369,6 +369,7 @@ These are not part of the Step 0/Probe A run; freeze them before their runs.
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-29 | v0.2.1-s2 status | Probe B (G2-only) ran and is recorded in 03c §5.1; Step 0/Probe A settings and thresholds unchanged | Step 0/A reference packet complete; G2-only probe reported separately |
 | 2026-12-29 | v0.2.1-s1 amendment 2 | correct diagnosis: victim DeepPruner PatchMatch is stochastic in eval (`torch.rand`/`.uniform_`); evaluate all conditions with fixed `EVAL_SEEDS=(0,1,2,3,4)` and common random numbers, seed-averaged main metrics + per-seed columns/seed_summary; B0 seed-0 parity + D0 means + bridge are gates; pilot/D0 coverage are report-only | second Step 0 run produced identical results to the first (CPU vs GPU rendering was not the cause); GT/`u_px`/geometry matched archives while fine-detail predictions differed, consistent with PatchMatch RNG realizations |
 | 2026-12-29 | v0.2.1-s1 amendment 1 | (superseded diagnosis) moved board rendering to GPU; kept B0/pilot parity and bridge as gates; D0 source means as sanity; D0 coverage report-only | initial hypothesis that the mismatch came from CPU vs GPU board rendering; disproved by the second Step 0 run — see amendment 2 |
 | 2026-12-29 | v0.2.1-s1 | froze Step 0 + Probe A settings; documented 32×36→32×45 horizontal-resampling geometry bridge and Step 0 parity/bridge gate; fixed scales {.25,.50,1.00}, source conditions, random controls, and screening thresholds | implementation of the approved Stage 1 protocol, before any Stage 1 run |

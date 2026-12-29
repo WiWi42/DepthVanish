@@ -256,4 +256,21 @@ frozen in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_sett
 and horizontal-stripe G2 patterns at scales {.25,.50,1.00}; exact G0/G1 readback and 5-seed
 CRN; same screening gates. Runner supports `--step probe_b_g2` and launcher supports
 `STEP=probe_b_g2`; board self-test covers G2-only and structured patterns. Probe B has not run
-yet; next is to run it and analyze.
+yet; next is to run it and analyze. (Superseded by the next update.)
+
+**Update (2026-12-29, Probe B result).** Probe B completed all 19 conditions in 1210.4 s
+(`TECHNICAL: PASS`) with **no frozen positive** (`positive_raw=0`, `specific_positive=0`). It is
+mixed/near-positive: `FULL1` G2-only s=.50/1.00 is far-clean and overall-ok, mid mean gain
++.0267/+.0325 (all five seeds ≥ .02), failing-frame max +.0730/+.0926 just below the
+pre-registered +.10; FULL1 random G2 controls and HSTRIPE leak far at frames 270/271 and have
+near-zero/negative mid mean (random) or far-guard failure (HSTRIPE s=1.00); CHECKER is far-safe
+at every scale but mid gain is only +.0183 at s=1.00; EQDP G2 is weaker and leaks above s=.25.
+Far preservation is average-level: B0 itself loses frame 270 in seed 2, and FULL1 G2 s=.50/1.00
+additionally lose it in seed 4 (far c03 .917, overall .862 there); far mean is unchanged at
+s=.50 and slightly lower in every seed at s=1.00. Candidate mid coverage stays .727 and no
+failing frame crosses .3; the two s=1.00 random controls drop mid c03 to .636, while candidate
+overall/holdout coverage is unchanged. G2-only is therefore
+pattern/direction-dependent rather than uniformly far-invisible, and Stage 1 remains unresolved.
+A fresh-victim-seed confirmation (seeds 5–9) of FULL1 G2 s=.50/1.00 and controls is proposed
+before Stage 2; thresholds unchanged, no sustained training. Full table and reading:
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.

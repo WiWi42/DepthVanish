@@ -6,17 +6,19 @@ mid-level plan** is now recorded in
 [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md); the earlier v0.1
 single-instance training protocol is superseded. Step 0 preflight/smoke and a 20-round LR pilot
 have run; the Stage 1 design is approved and recorded in
-[`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md), with implementation settings still to
-be frozen. Step 0 + Probe A settings are frozen in
+[`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md); Step 0 + Probe A settings are frozen in
 [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md), and the forward-only runner is
 implemented. Two Step 0 runs gave identical results and identified the real cause of archived
 fine-detail mismatches: DeepPruner's PatchMatch sampler is stochastic in eval. Stage 1 now uses
 fixed seeds (0..4) with common random numbers and seed-averaged metrics. **The five-seed Step 0
 rerun passed all gates on 2026-12-29. Probe A then ran and was negative for the tested
-graft/random design space: far leakage in every graft, no positive screen; the G2-only (1-px)
-scale was never tested; a focused G2-only Probe B is now implemented and settings-frozen in
-[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md), ready to
-run.** D2 has not been launched as a formal stage.
+graft/random design space: far leakage in every graft, no positive screen. Probe B (G2-only)
+then ran and is mixed/near-positive: no frozen positive, but FULL1 G2-only s=.50/1.00 is
+far-clean with mid mean +.0267/+.0325 and misses only the failing-frame +.10 component; random
+G2 and HSTRIPE leak far, CHECKER is far-safe but weaker mid. Stage 1 remains unresolved; a
+fresh-victim-seed confirmation is proposed in
+[`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.** D2 has
+not been launched as a formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
 design-agent deliverable describe the earlier state of the discussion.
@@ -384,7 +386,7 @@ D3a conclusions:
   training/generalization). The v0.1 single-instance D2-A/D2-B training protocol is superseded.
 - [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) records the **approved Stage 1
   protocol** (probes A–D, readout definitions, controls, decision logic, settings to freeze).
-  Step 0 and Probe A have run; Probe B is frozen and ready to run.
+  Step 0, Probe A and Probe B have run; Probe B is mixed/near-positive.
 - [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) freezes the **Step 0 + Probe A**
   minimal-first-packet settings, including the D0 32×36 → target 32×45 geometry bridge; the
   forward-only runner and launcher are implemented. The first Step 0 run completed: B0 parity
@@ -392,9 +394,12 @@ D3a conclusions:
   traced this to stochastic PatchMatch sampling in eval. Stage 1 now uses fixed seeds (0..4)
   with common random numbers and seed-averaged metrics. The five-seed Step 0 run then passed
   all gates. Probe A then completed and was negative for the tested graft/random conditions
-  (far leakage in all grafts; no positive screen). A focused G2-only Probe B is now frozen in
-  [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) and ready to
-  run.
+  (far leakage in all grafts; no positive screen). Probe B (G2-only) then completed and is
+  mixed/near-positive: no frozen positive, but FULL1 G2-only s=.50/1.00 is far-clean with mid
+  mean +.0267/+.0325 and misses only the failing-frame +.10 component; random G2 and HSTRIPE
+  leak far, CHECKER is far-safe but weaker mid. Stage 1 remains unresolved; a fresh-victim-seed
+  confirmation is proposed in
+  [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently
