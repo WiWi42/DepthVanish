@@ -10,7 +10,9 @@ research line and one background/history block.
 The completed D2 Stage 1 is a **static compatibility screen on fixed r250**, not a reliable
 existence test for scale multiplex. The existence question has been reopened around
 scale-channel separability, cross-talk, crossover and reconstruction. **Stage 1.5 base selection
-is on hold**; no new experiment has been implemented from this review.
+is on hold**; no new experiment has been implemented from this review. Separately, a bounded
+old-logic probe ([coarse-anchored G1 refinement](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md))
+is implemented and awaiting its server run; it does not replace the existence gate.
 
 ## Directory layout
 
@@ -42,6 +44,7 @@ docs/
     d2/                           # D2 plan, background brief, Stage 1 protocol/settings/results
       D2_multiscale_decoupling.md
       D2_design_brief_20261228.md
+      oldlogic_coarse_anchored_refinement.md
       stage1/
         03a_protocol.md
         03b_step0_probe_a_settings.md
@@ -77,10 +80,12 @@ docs/
 5. [`scale_multiplex/d2/D2_multiscale_decoupling.md`](scale_multiplex/d2/D2_multiscale_decoupling.md)
    and [`d2/stage1/`](scale_multiplex/d2/stage1/) — D2 plan and the completed Stage 1 static
    screen (protocol, settings, results).
-6. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
+6. [`scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)
+   — bounded old-logic probe: coarse-anchored G1 mid refinement with/without far hinge.
+7. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
    and [`scale_multiplex/decisions/P2_decision_tree.md`](scale_multiplex/decisions/P2_decision_tree.md)
    — earlier whole-project review and decision history.
-7. [`background/README.md`](background/README.md) — pre-Dec-11 context, failed routes and
+8. [`background/README.md`](background/README.md) — pre-Dec-11 context, failed routes and
    supporting evidence.
 
 ## Reading conventions

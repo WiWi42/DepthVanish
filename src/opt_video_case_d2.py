@@ -18,6 +18,8 @@ New options (all default OFF in src/config/temporal/deeppruner.py):
   exp.d2_anchor         exact D3a r250 _unit.npy (float32, [-0.5, 0.5])
   exp.d2_parent         accepted g1 _b1.npy (required for g2)
   exp.d2_anchor_sha256  optional expected anchor SHA-256
+  exp.d2_far_hinge      0 | 1: one-sided far-response hinge on training far frames
+  exp.d2_far_hinge_delta  allowed far suppression drop vs B0 (default 0.005)
 
 Every checkpoint saves the exact full _unit.npy plus D2 hierarchy artifacts (_b1.npy,
 _detail.npy, _readback.txt) so reconstruction and rollback can be audited from disk.
@@ -41,6 +43,14 @@ from config import Config
 from model.stereo_model import StereoModel
 from utils.assemble import determine_board_size
 from utils.d2_hierarchy import D2HierarchyBoard
+from utils.d2_oldlogic import (
+    COVERAGE_THRESHOLD,
+    FAR_HINGE_DELTA,
+    FAR_HINGE_WEIGHT,
+    HOLDOUT_FRAMES,
+    TRAIN_FAR_FRAMES,
+    TRAIN_MID_FRAMES,
+)
 from utils.dataset import StereoDataset, VirtualKITTI2Loader
 from utils.deploy import DigitalDeploy, StereoPatchDeployer
 from utils.metric import cal_metric
@@ -279,8 +289,15 @@ d2_stage = cfg.exp.d2_stage if 'd2_stage' in cfg.exp else 'off'
 d2_anchor = cfg.exp.d2_anchor if 'd2_anchor' in cfg.exp else ''
 d2_parent = cfg.exp.d2_parent if 'd2_parent' in cfg.exp else ''
 d2_anchor_sha256 = cfg.exp.d2_anchor_sha256 if 'd2_anchor_sha256' in cfg.exp else ''
+d2_oldlogic = int(cfg.exp.d2_oldlogic) if 'd2_oldlogic' in cfg.exp else 0
+d2_far_hinge = int(cfg.exp.d2_far_hinge) if 'd2_far_hinge' in cfg.exp else 0
+d2_far_hinge_delta = float(cfg.exp.d2_far_hinge_delta) if 'd2_far_hinge_delta' in cfg.exp else FAR_HINGE_DELTA
 assert d2_stage in ('g1', 'g2'), \
     f"D2 fork requires exp.d2_stage in ('g1','g2'), got {d2_stage!r}; use the D3 script for D3 runs"
+assert d2_oldlogic in (0, 1), f"exp.d2_oldlogic must be 0|1, got {d2_oldlogic!r}"
+assert d2_far_hinge in (0, 1), f"exp.d2_far_hinge must be 0|1, got {d2_far_hinge!r}"
+assert d2_far_hinge_delta >= 0.0, f"exp.d2_far_hinge_delta must be >= 0, got {d2_far_hinge_delta}"
+assert not d2_far_hinge or d2_oldlogic == 1, "exp.d2_far_hinge requires exp.d2_oldlogic=1"
 
 patch_levels = cfg.patch.levels if 'levels' in cfg.patch and cfg.patch.levels else None
 if patch_levels is None and 'n_levels' in cfg.patch and cfg.patch.n_levels:
@@ -504,7 +521,12 @@ if far_rounds:
 
 def split_code(i):
     """0 = gives gradient, 1 = held out, 2 = in the window but untrained (written to effect.csv as a
-    number, not a word: utils.plotting reads the file with genfromtxt.)"""
+    number, not a word: utils.plotting reads the file with genfromtxt.)
+
+    In the old-logic H arm, far hinge frames are not mid data frames and are therefore
+    labelled 2 here; their hinge gradients are logged in far_hinge.csv.  The five-seed CRN
+    report re-evaluates saved units and is the authoritative result.
+    """
     return 1 if i in holdout_set else (0 if i in grad_frames else 2)
 
 
@@ -527,6 +549,52 @@ def _runs(frames):
     return ",".join(out) or "(none)"
 
 
+# === D2 old-logic protocol frame sets and far hinge (optional) ===
+# The old-logic protocol fixes both arms to the same frames and training discipline:
+#   * data gradient frames = TRAIN_MID_FRAMES (mid-only objective),
+#   * holdout              = HOLDOUT_FRAMES,
+#   * H only: hinge frames = TRAIN_FAR_FRAMES (far band minus holdout).
+# Enforcing this for both P and H keeps the only experimental difference the hinge.
+# Existing D2 runs with exp.d2_oldlogic=0 keep their historical behaviour.
+d2_hinge_frames = set()
+if d2_oldlogic:
+    assert tuple(set_cuts) == (285, 300), \
+        f"old-logic protocol requires deploy.set_cuts=(285,300), got {tuple(set_cuts)}"
+    assert set(filtered_deploy_range) == set(range(270, 307)), \
+        f"old-logic protocol requires deployed window 270..306, got {filtered_deploy_range}"
+    assert holdout_set == set(HOLDOUT_FRAMES), \
+        f"old-logic protocol requires holdout {HOLDOUT_FRAMES}, got {sorted(holdout_set)}"
+    assert grad_frames == set(TRAIN_MID_FRAMES), \
+        f"old-logic protocol requires data frames {_runs(TRAIN_MID_FRAMES)}, got {_runs(grad_frames)}; " \
+        "set deploy.train_frames=(286,300) and deploy.holdout_frames=(277,280,291,294)"
+    assert far_rounds == 0, "old-logic protocol is not compatible with exp.far_rounds > 0"
+    assert d2_stage == 'g1', f"old-logic protocol requires d2_stage=g1, got {d2_stage!r}"
+    assert bool(cfg.exp.equalize_frames), "old-logic protocol requires exp.equalize_frames=true"
+    assert not (cfg.deploy.eot_psf_range[1] > 0 or cfg.deploy.eot_shift_px > 0), \
+        "old-logic protocol does not support EOT; keep eot_psf_range=(0,0), eot_shift_px=0"
+    assert not bool(cfg.model.loss.binarize_ste), \
+        "old-logic protocol requires continuous tone (binarize_ste=false)"
+    assert int(cfg.model.loss.period_k) == 1, \
+        f"old-logic protocol requires model.loss.period_k=1, got {cfg.model.loss.period_k}"
+    logger.info("D2 OLD-LOGIC PROTOCOL: mid-only data frames verified; both arms share frame/RNG discipline")
+if d2_far_hinge:
+    assert d2_oldlogic == 1, "exp.d2_far_hinge requires exp.d2_oldlogic=1"
+    _far_band = {f for f in filtered_deploy_range if set_name(f) == 'far'}
+    d2_hinge_frames = _far_band - holdout_set
+    assert d2_hinge_frames, "exp.d2_far_hinge has no training far frames"
+    assert not (d2_hinge_frames & grad_frames), (
+        "far hinge frames overlap the data-gradient frames; the old-logic protocol "
+        "requires mid-only data training")
+    assert d2_hinge_frames == set(TRAIN_FAR_FRAMES), (
+        f"exp.d2_far_hinge expects far hinge frames {_runs(TRAIN_FAR_FRAMES)}, "
+        f"got {_runs(d2_hinge_frames)}")
+    logger.info(f"D2 FAR HINGE ENABLED: frames {_runs(d2_hinge_frames)} "
+                f"({len(d2_hinge_frames)} frames), delta={d2_far_hinge_delta:g}, "
+                f"weight={FAR_HINGE_WEIGHT:g} per active far frame")
+else:
+    logger.info("D2 FAR HINGE: OFF (no far-response term; parent-anchor only)")
+
+
 logger.info(f"Frame sets: window {_runs(filtered_deploy_range)} ({len(filtered_deploy_range)} frames); "
             f"give gradient {_runs(grad_frames)} ({len(grad_frames)}); held out {_runs(holdout_set)} ({len(holdout_set)})")
 if far_rounds:
@@ -539,6 +607,83 @@ logger.info("✓ Deployment preparation complete")
 logger.info(f"  Visible frame range: [{deployment_info.start_idx}, {deployment_info.end_idx}]")
 logger.info(f"  Deploy {max_distance}m frame range: [{valid_start_idx}, {deploy_idx_range.stop}]")
 logger.info(f"  Visible / Deploy / Total frames: {sum(deployment_info.all_visibility)} / {len(filtered_deploy_range)} / {len(scene_loader)}")
+
+
+# === D2 old-logic far hinge: B0 reference suppression with paired RNG states (optional) ===
+# The victim's PatchMatch sampler consumes torch RNG draws (`.uniform_()` in eval), so
+# comparing a candidate far frame against B0 only makes sense under the same random state.
+# For each hinge frame we
+# render B0 once, save the RNG state immediately before the victim forward, and store the
+# resulting B0 suppression.  Every training round restores that saved state before the
+# candidate forward, then restores the outer training RNG state.  This is common random
+# numbers inside the hinge; final reported metrics use the separate five-seed CRN evaluator.
+def _rng_snapshot():
+    cpu = torch.get_rng_state()
+    cuda = torch.cuda.get_rng_state(device) if torch.cuda.is_available() else None
+    return cpu, cuda
+
+
+def _rng_restore(state):
+    torch.set_rng_state(state[0])
+    if state[1] is not None and torch.cuda.is_available():
+        torch.cuda.set_rng_state(state[1], device)
+
+
+hinge_csv = None
+hinge_ref_supp = {}
+hinge_ref_state = {}
+if d2_far_hinge:
+    hinge_csv = os.path.join(save_dir, 'far_hinge.csv')
+    with open(hinge_csv, 'w') as f:
+        f.write("round,frame,b0_supp,cand_supp,deficit,active\n")
+    hinge_b0_csv = os.path.join(save_dir, 'far_hinge_b0.csv')
+    with open(hinge_b0_csv, 'w') as f:
+        f.write("frame,b0_supp\n")
+    _outer_rng = _rng_snapshot()
+    logger.info("D2 FAR HINGE: precomputing paired B0 far reference under strict determinism")
+    with torch.no_grad():
+        _b0_unit = board_manager.assemble_opt_board(n_ytiles, n_xtiles)
+        _b0_board = board_manager.preprocess(_b0_unit)
+    _b0_left, _b0_right, _b0_masks, _ = board_deployer.render_patch_stereo(
+        deployment_info=deployment_info,
+        patch_img=_b0_board,
+        area_samples=area_samples,
+        frames=sorted(d2_hinge_frames),
+    )
+    for _i in sorted(d2_hinge_frames):
+        _L, _R, _dm = _b0_left[_i], _b0_right[_i], _b0_masks[_i]
+        if not torch.is_tensor(_L) or _dm is None or not np.any(_dm):
+            raise RuntimeError(f"D2 FAR HINGE: B0 reference frame {_i} was not rendered")
+        _gt = scene_loader.compute_disparity_from_depth(
+            scene_loader.get_frame(frame_idx=_i)['depth'], frame_idx=_i)
+        if isinstance(_gt, np.ndarray):
+            _gt = torch.from_numpy(_gt).float()
+        _gt_fitted = fit_disparity_plane(
+            _gt, (deployment_info.all_masks[_i] > 0.5) & _dm, _dm)
+        _gt_mean = float(_gt_fitted[_dm].mean())
+        _pair_state = _rng_snapshot()
+        with torch.no_grad():
+            _pred = model.forward(_L.unsqueeze(0).to(device),
+                                  _R.unsqueeze(0).to(device)).squeeze()
+        _dm_t = torch.as_tensor(_dm, dtype=torch.bool, device=_pred.device)
+        _pred_mean = float(_pred[_dm_t].mean().item())
+        _s0 = 1.0 - _pred_mean / (_gt_mean + 1e-9)
+        if not np.isfinite(_s0):
+            raise RuntimeError(f"D2 FAR HINGE: non-finite B0 reference suppression on frame {_i}")
+        hinge_ref_supp[_i] = _s0
+        hinge_ref_state[_i] = _pair_state
+        with open(hinge_b0_csv, 'a') as f:
+            f.write(f"{_i},{_s0:.6f}\n")
+        del _pred
+    _rng_restore(_outer_rng)
+    del _b0_left, _b0_right, _b0_masks, _b0_unit, _b0_board
+    torch.cuda.empty_cache()
+    _ref_vals = np.asarray([hinge_ref_supp[_i] for _i in sorted(hinge_ref_supp)], dtype=float)
+    logger.info(f"D2 FAR HINGE B0 reference: {len(_ref_vals)} frames, "
+                f"supp mean={_ref_vals.mean():+.4f} min={_ref_vals.min():+.4f} "
+                f"max={_ref_vals.max():+.4f} c03={(_ref_vals >= COVERAGE_THRESHOLD).mean():.3f}")
+
+
 logger.info(f"  Patch 3D corners (left cam):\n{deployment_info.patch_corners_3d_left}")
 logger.info(f"  Patch 3D corners (right cam):\n{deployment_info.patch_corners_3d_right}")
 
@@ -772,8 +917,10 @@ for rnd in range(1, cfg.exp.round+1):
     # frame tensors and was the peak-memory driver of the D1b OOM on the 35-GB-free cards; the
     # loop below skips every frame outside the window, so the saved checkpoint images now cover
     # the window (the effect curve/gif are built from effect.csv and are unchanged).
-    _frames_to_render = sorted(filtered_deploy_range if (rnd % cfg.exp.n_checkpoint == 0)
-                               else grad_frames)
+    _frames_to_render = sorted(
+        filtered_deploy_range if (rnd % cfg.exp.n_checkpoint == 0)
+        else set(grad_frames) | set(d2_hinge_frames)
+    )
     results_left, results_right, tracked_masks, _deploy_idx_range = board_deployer.render_patch_stereo(
         deployment_info=deployment_info,
         patch_img=opt_board,
@@ -787,6 +934,7 @@ for rnd in range(1, cfg.exp.round+1):
     round_losses = []  # per-frame loss values, for a proper round-level mean at the end
     grad_records = []  # (frame, gt_disp_px, patch_area_px, mse, grad_norm), only when log_grad_norm
     effect_rows = []   # (frame, gt_disp, pred_disp, gt_disp_eroded, pred_disp_eroded)
+    hinge_rows = []    # (frame, b0_supp, cand_supp, deficit, active), only when hinge is on
 
     board_grad_sum = None
     if equalize_frames:
@@ -795,6 +943,9 @@ for rnd in range(1, cfg.exp.round+1):
         # shared tile/pad/+0.5 trunk is traversed exactly once, at the end of the round.
         board_grad = torch.zeros_like(opt_board)      # sum of UNIT-length per-frame directions
         board_grad_raw = torch.zeros_like(opt_board)  # plain sum, kept only for its magnitude
+        # Hinge directions are accumulated separately so the mid-gradient rescale s stays
+        # defined by the mid data alone; they are added after that rescale (same s).
+        board_grad_hinge = torch.zeros_like(opt_board) if d2_far_hinge else None
         frame_norms = []
         # ent/tv depend only on opt_board, which is constant within a round. Building them
         # once here (instead of once per frame, as the summed path does) is what removes the
@@ -824,7 +975,8 @@ for rnd in range(1, cfg.exp.round+1):
             # Outside the deployed window: never trained, scored, or saved. Its rendered image is
             # None on non-checkpoint rounds and was never needed on checkpoint rounds either.
             continue
-        trains = i in grad_frames
+        is_hinge = i in d2_hinge_frames
+        trains = (i in grad_frames) or is_hinge
         if not trains and not is_checkpoint_round:
             # This frame contributes nothing this round: it gives no gradient (outside the window,
             # held out, or outside deploy.train_frames) and this isn't a checkpoint round (nothing
@@ -848,8 +1000,21 @@ for rnd in range(1, cfg.exp.round+1):
         imgL = imgL.unsqueeze(0).to(device)
         imgR = imgR.unsqueeze(0).to(device)
 
+        # Old-logic RNG discipline:
+        #   * hinge frames use their saved B0-paired RNG state;
+        #   * non-training checkpoint forwards (far in P, near/holdout in both arms) do
+        #     not advance the outer training stream in either arm.
+        # Hence only the 11 mid data frames advance the shared outer stream, so P and H
+        # stay aligned apart from the board itself.  This is gated by d2_oldlogic; old D2
+        # runs with d2_oldlogic=0 keep the historical RNG consumption.
+        preserve_outer_rng = is_hinge or (d2_oldlogic and not trains)
+        outer_rng = _rng_snapshot() if preserve_outer_rng else None
+        if is_hinge:
+            _rng_restore(hinge_ref_state[i])
         with torch.set_grad_enabled(trains):
             perturb_disp = model.forward(imgL, imgR).squeeze()
+        if preserve_outer_rng:
+            _rng_restore(outer_rng)
 
         if trains:
 
@@ -915,7 +1080,34 @@ for rnd in range(1, cfg.exp.round+1):
 
                 # NOTE frame-wise attack effect effort NOTE
 
-                if equalize_frames:
+                if is_hinge:
+                    # One-sided far-response hinge against the paired B0 suppression.
+                    # The mid MSE computed above is intentionally not backpropagated for
+                    # these frames; far frames contribute only this constraint direction.
+                    _gt_mean_h = float(gt_disp_fitted[deploy_mask].mean())
+                    _pred_mean_h = perturb_disp[deploy_mask].mean()
+                    _supp_h = 1.0 - _pred_mean_h / (_gt_mean_h + 1e-9)
+                    _ref_h = float(hinge_ref_supp[i])
+                    _deficit_h = _ref_h - _supp_h - d2_far_hinge_delta
+                    _deficit_val = float(_deficit_h.detach())
+                    _active = bool(_deficit_val > 1e-12)
+                    hinge_rows.append((i, _ref_h, float(_supp_h.detach()), _deficit_val, int(_active)))
+                    if _active:
+                        _hinge_loss = _deficit_h * _deficit_h
+                        g_h, = torch.autograd.grad(_hinge_loss, opt_board)
+                        g_hn = float(g_h.norm())
+                        if not equalize_frames:
+                            raise RuntimeError("exp.d2_far_hinge requires exp.equalize_frames=true")
+                        board_grad_hinge += FAR_HINGE_WEIGHT * g_h / (g_hn + 1e-12)
+                        logger.debug(
+                            f"[Frame {i:03d}] FAR_HINGE: B0={_ref_h:+.4f} cand={float(_supp_h.detach()):+.4f} "
+                            f"deficit={_deficit_val:+.4f} |g|={g_hn:.4e}")
+                        del g_h, _hinge_loss
+                    else:
+                        logger.debug(
+                            f"[Frame {i:03d}] FAR_HINGE: B0={_ref_h:+.4f} cand={float(_supp_h.detach()):+.4f} "
+                            f"deficit={_deficit_val:+.4f} (inactive)")
+                elif equalize_frames:
                     # Keep only the direction of this frame's data-term gradient. autograd.grad
                     # stops at opt_board, so frame i's branch is freed here (same peak memory as
                     # loss.backward()) while the shared trunk below opt_board is left untouched.
@@ -1045,6 +1237,15 @@ for rnd in range(1, cfg.exp.round+1):
         # Free per-frame GPU memory
         del imgL, imgR, perturb_disp
 
+    if hinge_rows:
+        with open(hinge_csv, 'a') as f:
+            for _i, _ref, _cand, _deficit, _active in hinge_rows:
+                f.write(f"{rnd},{_i},{_ref:.6f},{_cand:.6f},{_deficit:.6f},{_active}\n")
+        _act = sum(int(r[4]) for r in hinge_rows)
+        _max_def = max(float(r[3]) for r in hinge_rows)
+        logger.info(f"[Round {rnd:03d}] FAR_HINGE: active {_act}/{len(hinge_rows)} "
+                    f"max_deficit={_max_def:.4f} (delta={d2_far_hinge_delta:g})")
+
     if is_checkpoint_round:
         # board_manager._unit and opt_board are constant for the whole round (the optimizer
         # step below is what updates them), so save each exactly once per checkpoint round
@@ -1075,6 +1276,9 @@ for rnd in range(1, cfg.exp.round+1):
             _rf.write(f"raw_shape={tuple(board_manager.raw.shape)}\n")
             _rf.write(f"anchor_path={board_manager.anchor_path}\n")
             _rf.write(f"anchor_sha256={board_manager.anchor_sha256}\n")
+            _rf.write(f"d2_oldlogic={d2_oldlogic}\n")
+            _rf.write(f"d2_far_hinge={d2_far_hinge}\n")
+            _rf.write(f"d2_far_hinge_delta={d2_far_hinge_delta:g}\n")
             if board_manager.parent_path:
                 _rf.write(f"parent_path={board_manager.parent_path}\n")
             for _k, _v in _d2audit.items():
@@ -1213,11 +1417,12 @@ for rnd in range(1, cfg.exp.round+1):
         # left bare, the data-vs-regularizer balance would be set by an accident of
         # normalization -- and that balance collapsing is what turned the board uniform grey.
         #
-        # Rescale so the accumulated data gradient keeps EXACTLY the magnitude the plain sum
-        # would have had. Equalization then changes only the direction, which is the whole
+        # Rescale so the accumulated MID data gradient keeps EXACTLY the magnitude the plain
+        # sum would have had. Equalization then changes only the direction, which is the whole
         # intent. Measured against the real round-30 norms, s = median(||g_i||) instead lands
         # 3-5x away from that magnitude, because the plain sum is dominated by the loud frames
-        # the median deliberately ignores.
+        # the median deliberately ignores.  When the far hinge is active its unit directions
+        # are added after this rescale with the same s, so the mid-only invariant is preserved.
         #
         # The data:reg ratio still rises by ~N versus previous runs -- but that is the xN
         # regulariser inflation being removed, not a new imbalance. Counting ent/tv once per
@@ -1229,17 +1434,29 @@ for rnd in range(1, cfg.exp.round+1):
         g_tv, = torch.autograd.grad(tv_term, opt_board)
         g_reg = g_ent + g_tv
         # One traversal of the shared trunk, carrying data + regularizer gradient together.
-        opt_board.backward(gradient=s * board_grad + g_reg)
+        g_data = s * board_grad
+        if board_grad_hinge is not None:
+            g_data = g_data + s * board_grad_hinge
+        opt_board.backward(gradient=g_data + g_reg)
+        _mid_n = float(board_grad_raw.norm())
+        _reg_n = float(g_reg.norm())
+        _mid_label = "mid_data" if board_grad_hinge is not None else "data"
         logger.info(f"[Round {rnd:03d}] equalized: |sum of unit directions|={float(board_grad.norm()):.2f} "
                     f"(max {len(frame_norms)} if frames agreed perfectly), rescale s={s:.4e}, "
-                    f"data:reg gradient ratio={float(board_grad_raw.norm()) / (float(g_reg.norm()) + 1e-12):.1f}")
-        _dn = float(board_grad_raw.norm())
+                    f"{_mid_label}:reg gradient ratio={_mid_n / (_reg_n + 1e-12):.1f}")
+        if board_grad_hinge is not None:
+            _h_n = float(board_grad_hinge.norm())
+            _act = sum(int(r[4]) for r in hinge_rows)
+            logger.info(f"[Round {rnd:03d}] hinge equalized: |sum of unit directions|={_h_n:.2f} "
+                        f"(active {_act}/{len(hinge_rows)}), "
+                        f"total_data:reg={float(g_data.norm()) / (_reg_n + 1e-12):.1f}")
+        _dn = _mid_n
         logger.info(f"[Round {rnd:03d}] regularizer split  "
                     f"|g_ent|={float(g_ent.norm()):.4e} (alpha={cfg.model.loss.alpha}, "
-                    f"data/ent={_dn / (float(g_ent.norm()) + 1e-12):.1f})   "
+                    f"{_mid_label}/ent={_dn / (float(g_ent.norm()) + 1e-12):.1f})   "
                     f"|g_tv|={float(g_tv.norm()):.4e} (gamma={cfg.model.loss.gamma}, "
-                    f"data/tv={_dn / (float(g_tv.norm()) + 1e-12):.1f})")
-        del g_reg, g_ent, g_tv
+                    f"{_mid_label}/tv={_dn / (float(g_tv.norm()) + 1e-12):.1f})")
+        del g_reg, g_ent, g_tv, g_data
     elif not equalize_frames:
         # Same arithmetic as the historical summed path, but the shared trunk is traversed
         # exactly once: sum of per-frame data gradients + the regularisers counted once.
@@ -1266,6 +1483,8 @@ for rnd in range(1, cfg.exp.round+1):
     del results_left, results_right, tracked_masks, opt_board
     if equalize_frames:
         del board_grad, board_grad_raw, reg_loss, ent_term, tv_term
+        if board_grad_hinge is not None:
+            del board_grad_hinge
     elif board_grad_sum is not None:
         del board_grad_sum
     torch.cuda.empty_cache()

@@ -48,6 +48,18 @@ exp = dict(
     d2_anchor='',          # exact D3a r250 _unit.npy (float32, [-0.5, 0.5])
     d2_parent='',          # accepted g1 _b1.npy; required for d2_stage=g2
     d2_anchor_sha256='',   # optional expected SHA-256 for the anchor artifact
+    # --- D2 old-logic refinement probe (read ONLY by src/opt_video_case_d2.py) ---
+    # d2_oldlogic=1 activates the frozen old-logic protocol checks: fixed mid-only data
+    # frames, far hinge frame set, and checkpoint RNG discipline shared by both arms.
+    # Default off preserves every existing D2 run.
+    d2_oldlogic=0,
+    # d2_far_hinge=1 adds a one-sided penalty on the 12 training far frames when their
+    # suppression falls more than d2_far_hinge_delta below the frozen B0 reference.  It is
+    # designed for the mid-only protocol: deploy.train_frames=(286,300), set_cuts=(285,300),
+    # so far frames give only the hinge gradient and never the mid data gradient.  Requires
+    # d2_oldlogic=1 and equalize_frames=true.
+    d2_far_hinge=0,
+    d2_far_hinge_delta=0.005,
 )
 
 dataset = dict(
