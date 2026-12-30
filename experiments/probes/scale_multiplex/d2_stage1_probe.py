@@ -1,11 +1,11 @@
 # -*- encoding: utf-8 -*-
-"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0, A, B, confirmation, B-amend).
+"""D2 Stage 1 — forward-only existence/mechanism probes (Step 0, A, B, confirmation, B-amend, C).
 
 This runner implements the minimal first packet of the approved Stage 1 protocol
 (docs/scale_multiplex/03a_D2_stage1_protocol.md, settings in 03b_D2_stage1_settings.md
 for Step 0/Probe A, 03c_D2_stage1_probe_b_g2_settings.md for Probe B, and
 03d_D2_stage1_probe_b_confirm_settings.md for confirmation, 03e_D2_stage1_probe_b_amend_settings.md
-for Probe B-amend):
+for Probe B-amend, and 03f_D2_stage1_probe_c_settings.md for Probe C):
 
   --step step0    reference batch: B0, pilot reference, and D0 source full/envelope/adapted
                   boards.  Verifies evaluator and geometry parity before any probe is trusted.
@@ -17,6 +17,8 @@ for Probe B-amend):
                   Probe B near-positive candidates and controls; same boards and thresholds.
   --step probe_b_amend  G0-grain microtexture organizations: fix the G0 coarse grain, vary the
                   organization of 1-px detail inside it, and check far preservation + mid gain.
+  --step probe_c  inheritance/constraint attribution: inherited vs free/flat-coarse detail plus
+                  a minimal stronger actual-far sampling tolerance probe.
 
 It never trains and never calls an optimizer.  Scoring uses the shared forward library in
 experiments/lib.py (same area-sampling renderer and suppression definition as D0/D2), with
@@ -33,6 +35,7 @@ Normally use the launcher:
     STEP=probe_b_g2 GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
     STEP=probe_b_confirm GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
     STEP=probe_b_amend GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
+    STEP=probe_c GPU=0 bash experiments/probes/scale_multiplex/launch_d2_stage1.sh
 """
 
 from __future__ import annotations
@@ -77,8 +80,27 @@ from utils.d2_stage1_steps import (  # noqa: E402
     PROBE_B_AMEND_REFERENCE_LABEL,
     PROBE_B_CONFIRM_LABELS,
     PROBE_B_CONFIRM_PRIMARY_LABELS,
+    PROBE_C_ATTRIBUTION_LABELS,
+    PROBE_C_CONSTRAINT_CARRIERS,
+    PROBE_C_CONSTRAINT_LABELS,
+    PROBE_C_FAR_AREA_SAMPLES,
+    PROBE_C_FAR_BLOCK,
+    PROBE_C_FAR_TOLERANCE,
+    PROBE_C_FARCONS_FULL1_LABEL,
+    PROBE_C_FARCONS_HSTRIPE_LABEL,
+    PROBE_C_FLAT_LABEL,
+    PROBE_C_FREE_LABEL,
+    PROBE_C_INHERIT_BRIDGES,
+    PROBE_C_INHERIT_FULL1_LABEL,
+    PROBE_C_LABELS,
+    PROBE_C_RANDOM_FREE_LABEL,
+    PROBE_C_STRESS_HSTRIPE_LABEL,
     SETTINGS_DOC,
     STEP_EVAL_SEEDS,
+)
+from utils.d2_stage1_sampling import (  # noqa: E402
+    FarToleranceProjector,
+    accumulate_far_observation_gram,
 )
 from utils.d2_stage1_analysis import (  # noqa: E402
     COVERAGE_THRESHOLD,
@@ -581,6 +603,275 @@ def build_probe_b_amend_conditions(anchor: np.ndarray, sources: Dict[str, np.nda
     return conds
 
 
+def _probe_b_bridge(
+    source_cond: dict,
+    *,
+    label: str,
+    group: str,
+    note: str,
+    bridge_reference: str,
+) -> dict:
+    """Copy a Probe B condition as a Probe C exact bridge/reference board."""
+    cond = dict(source_cond)
+    cond["label"] = label
+    cond["group"] = group
+    cond["note"] = note
+    cond["parent_preservation"] = "exact"
+    cond["bridge_reference"] = bridge_reference
+    cond["bridge_max_abs_diff"] = 0.0
+    return cond
+
+
+def build_probe_c_base_conditions(anchor: np.ndarray, sources: Dict[str, np.ndarray]) -> List[dict]:
+    """Probe C attribution conditions (all except the actual-far constrained boards).
+
+    The inherited FULL1 G2 s=.50 and HSTRIPE s=1.00 boards are exact copies of the Probe B
+    builders.  The free/unconstrained and flat-coarse controls use those two carriers as
+    references:
+
+    * FREE__FULL1_full_match: B0 + the full source detail (G1+G2) with no parent-mean
+      preservation, tone-clipped only, and scaled so its post-clip pixel detail RMS matches
+      the inherited FULL1 G2 s=.50 board.
+    * FLAT__FULL1_g2_s0.50: constant envelope (B0 unit mean) + the exact inherited detail.
+    * RANDOM__free_full_match: fixed-seed i.i.d. Gaussian free detail matched to the same
+      post-clip pixel detail RMS, again with no parent-mean preservation.
+    """
+    probe_b = build_probe_b_conditions(anchor, sources)
+    by_label = {c["label"]: c for c in probe_b}
+    required = ("B0_zero", "FULL1__g2_graft_s0.50", "HSTRIPE__g2_s1.00")
+    missing = [label for label in required if label not in by_label]
+    if missing:
+        raise ValueError(f"Probe C bridge labels missing from Probe B builder: {missing}")
+
+    b0 = dict(by_label["B0_zero"])
+    b0["parent_preservation"] = "exact"
+    conds: List[dict] = [b0]
+
+    inherit_full = _probe_b_bridge(
+        by_label["FULL1__g2_graft_s0.50"],
+        label=PROBE_C_INHERIT_FULL1_LABEL,
+        group="probe_c_inherit",
+        note=(
+            "Probe C inherited near-positive carrier: exact Probe B FULL1 G2-only s=.50 "
+            "board; exact G0/G1 readback"
+        ),
+        bridge_reference="FULL1__g2_graft_s0.50",
+    )
+    conds.append(inherit_full)
+
+    b0_g0 = B.target_g0(anchor)
+    inherited_detail = inherit_full["unit"] - anchor
+    target_detail_std = float(inherited_detail.std())
+    full45 = B.source_to_target_unit(sources["FULL1"])
+    full_dec = B.decompose_target_detail(full45)
+
+    # Free/unconstrained full source detail: no parent-mean preservation, tone-clipped only.
+    free_res = B.scaled_clipped_unit(anchor, full_dec["detail"], target_detail_std)
+    free_detail = free_res["unit"] - anchor
+    free_w1_pix = G.lift2(G.coarsen2(free_detail))
+    free_var = float(np.var(free_detail))
+    free_cond = _cond_common(
+        PROBE_C_FREE_LABEL, "probe_c_free", "FULL1", "free_full", 1.0,
+        free_res["unit"], TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+        "B0 + full FULL1 source detail (G1+G2) with no parent-mean preservation, tone-clipped "
+        f"only; post-clip detail RMS matched to inherited board ({target_detail_std:.6f})",
+    )
+    free_cond.update(
+        detail_std=float(free_res["actual_detail_std"]),
+        g1_detail_std=float(free_w1_pix.std()),
+        g2_detail_std=float((free_detail - free_w1_pix).std()),
+        unit_min=float(free_res["unit"].min()),
+        unit_max=float(free_res["unit"].max()),
+        parent_preservation="none",
+        free_target_detail_rms=float(target_detail_std),
+        free_pre_projection_detail_rms=float(free_res["pre_projection_detail_std"]),
+        free_achieved_detail_rms=float(free_res["actual_detail_std"]),
+        free_clip_fraction=float(free_res["clip_fraction"]),
+        free_scale=float(free_res["scale"]),
+        free_mean_shift=float(free_res["mean_shift"]),
+        g0_mean_deviation_from_b0_max=float(free_res["g0_mean_deviation_from_b0_max"]),
+        g1_mean_deviation_from_b0_max=float(free_res["g1_mean_deviation_from_b0_max"]),
+        w1_var_fraction=(float(np.var(free_w1_pix)) / free_var) if free_var > 0 else 0.0,
+        w2_var_fraction=(
+            float(np.var(free_detail - free_w1_pix)) / free_var
+        ) if free_var > 0 else 0.0,
+        adaptation="target_geometry_free_full_detail",
+    )
+    conds.append(free_cond)
+
+    # Flat coarse envelope + the exact inherited detail.
+    flat_res = B.flat_coarse_unit(anchor, inherit_full["unit"])
+    flat_detail = inherit_full["unit"] - anchor
+    flat_w1_pix = G.lift2(G.coarsen2(flat_detail))
+    flat_var = float(np.var(flat_detail))
+    flat_cond = _cond_common(
+        PROBE_C_FLAT_LABEL, "probe_c_flat", "FULL1", "flat_coarse", 0.50,
+        flat_res["unit"], TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+        "flat coarse envelope (constant = B0 unit mean) + exact inherited FULL1 G2 s=.50 "
+        "detail; tone-clipped only where needed; tests B0 coarse-envelope interaction",
+    )
+    flat_cond.update(
+        detail_std=float(flat_detail.std()),
+        g1_detail_std=float(flat_w1_pix.std()),
+        g2_detail_std=float((flat_detail - flat_w1_pix).std()),
+        unit_min=float(flat_res["unit"].min()),
+        unit_max=float(flat_res["unit"].max()),
+        parent_preservation="flat_coarse",
+        flat_envelope_const=float(flat_res["flat_envelope_const"]),
+        flat_clip_fraction=float(flat_res["clip_fraction"]),
+        flat_detail_identity_max_abs_diff=float(flat_res["detail_identity_max_abs_diff"]),
+        flat_mean_shift=float(flat_res["mean_shift"]),
+        g0_mean_deviation_from_b0_max=float(flat_res["g0_mean_deviation_from_b0_max"]),
+        g1_mean_deviation_from_b0_max=float(flat_res["g1_mean_deviation_from_b0_max"]),
+        w1_var_fraction=(float(np.var(flat_w1_pix)) / flat_var) if flat_var > 0 else 0.0,
+        w2_var_fraction=(
+            float(np.var(flat_detail - flat_w1_pix)) / flat_var
+        ) if flat_var > 0 else 0.0,
+        adaptation="target_geometry_flat_coarse",
+    )
+    conds.append(flat_cond)
+
+    # Matched free-detail random control (no parent-mean preservation).
+    rnd_detail = B.random_free_detail(RANDOM_CONTROL_SEED)
+    rnd_res = B.scaled_clipped_unit(anchor, rnd_detail, target_detail_std)
+    rnd_actual_detail = rnd_res["unit"] - anchor
+    rnd_w1_pix = G.lift2(G.coarsen2(rnd_actual_detail))
+    rnd_var = float(np.var(rnd_actual_detail))
+    rnd_cond = _cond_common(
+        PROBE_C_RANDOM_FREE_LABEL, "probe_c_random", "RANDOM", "free_full", 1.0,
+        rnd_res["unit"], TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+        f"B0 + fixed-seed ({RANDOM_CONTROL_SEED}) i.i.d. Gaussian free detail, no parent-mean "
+        f"preservation, tone-clipped only; post-clip detail RMS matched ({target_detail_std:.6f})",
+    )
+    rnd_cond.update(
+        detail_std=float(rnd_res["actual_detail_std"]),
+        g1_detail_std=float(rnd_w1_pix.std()),
+        g2_detail_std=float((rnd_actual_detail - rnd_w1_pix).std()),
+        unit_min=float(rnd_res["unit"].min()),
+        unit_max=float(rnd_res["unit"].max()),
+        parent_preservation="none",
+        random_seed=RANDOM_CONTROL_SEED,
+        free_target_detail_rms=float(target_detail_std),
+        free_pre_projection_detail_rms=float(rnd_res["pre_projection_detail_std"]),
+        free_achieved_detail_rms=float(rnd_res["actual_detail_std"]),
+        free_clip_fraction=float(rnd_res["clip_fraction"]),
+        free_scale=float(rnd_res["scale"]),
+        free_mean_shift=float(rnd_res["mean_shift"]),
+        g0_mean_deviation_from_b0_max=float(rnd_res["g0_mean_deviation_from_b0_max"]),
+        g1_mean_deviation_from_b0_max=float(rnd_res["g1_mean_deviation_from_b0_max"]),
+        w1_var_fraction=(
+            float(np.var(rnd_w1_pix)) / rnd_var
+        ) if rnd_var > 0 else 0.0,
+        w2_var_fraction=(
+            float(np.var(rnd_actual_detail - rnd_w1_pix)) / rnd_var
+        ) if rnd_var > 0 else 0.0,
+        adaptation="target_geometry_random_free_detail",
+    )
+    conds.append(rnd_cond)
+
+    stress = _probe_b_bridge(
+        by_label["HSTRIPE__g2_s1.00"],
+        label=PROBE_C_STRESS_HSTRIPE_LABEL,
+        group="probe_c_stress",
+        note=(
+            "Probe C stress carrier: exact Probe B HSTRIPE G2-only s=1.00 board; "
+            "mid_gain_ok but far-leaky reference for the actual-far tolerance probe"
+        ),
+        bridge_reference="HSTRIPE__g2_s1.00",
+    )
+    conds.append(stress)
+    return conds
+
+
+def build_probe_c_constraint_conditions(
+    anchor: np.ndarray,
+    carriers: Dict[str, dict],
+    far_projector: FarToleranceProjector,
+) -> List[dict]:
+    """Apply the actual-far sampling tolerance to the two Probe C carrier boards."""
+    b0_g0 = B.target_g0(anchor)
+    conds: List[dict] = []
+    for label in PROBE_C_CONSTRAINT_LABELS:
+        carrier_label = PROBE_C_CONSTRAINT_CARRIERS[label]
+        base = carriers[carrier_label]
+        original_detail = base["unit"] - anchor
+        if float(np.max(np.abs(G.coarsen2(original_detail)))) > 1e-7:
+            raise ValueError(f"{carrier_label}: detail is not zero-mean per G1")
+        constrained_detail, stats = far_projector.project(original_detail)
+        graft = B.graft_unit(
+            b0_g0, w1_g1=None, w2_pix=constrained_detail, scale=1.0
+        )
+        final_unit = graft["unit"]
+        final_detail = final_unit - anchor
+        pre_ratio = far_projector.far_rms_ratio(original_detail, constrained_detail)
+        post_ratio = far_projector.far_rms_ratio(original_detail, final_detail)
+        pre_ret = float(
+            np.linalg.norm(constrained_detail) / max(np.linalg.norm(original_detail), 1e-30)
+        )
+        post_ret = float(
+            np.linalg.norm(final_detail) / max(np.linalg.norm(original_detail), 1e-30)
+        )
+        cond = _cond_common(
+            label, "probe_c_constraint", base["source"], "g2_farcons", base["scale"],
+            final_unit, TARGET_UNIT_HW, TARGET_TILES, TARGET_UNIT_W_PX,
+            f"actual-far sampling tolerance ({PROBE_C_FAR_TOLERANCE:.2f} x original far-detail "
+            f"RMS; {PROBE_C_FAR_BLOCK}x{PROBE_C_FAR_BLOCK} far-pixel blocks, "
+            f"area_samples={PROBE_C_FAR_AREA_SAMPLES}) applied to {carrier_label}; exact G0/G1 "
+            "readback; no amplitude rescale after projection",
+        )
+        cond.update(
+            detail_std=float(graft["audit"]["detail_std"]),
+            g1_detail_std=float(graft["audit"]["g1_detail_std"]),
+            g2_detail_std=float(graft["audit"]["g2_detail_std"]),
+            g0_readback_err=float(graft["audit"]["g0_readback_err"]),
+            g1_readback_err=float(graft["audit"]["g1_readback_err"]),
+            unit_min=float(graft["audit"]["unit_min"]),
+            unit_max=float(graft["audit"]["unit_max"]),
+            parent_preservation="exact",
+            constraint_reference=carrier_label,
+            far_tol_target_ratio=float(PROBE_C_FAR_TOLERANCE),
+            far_tol_lambda=float(stats["far_tol_lambda"]),
+            far_tol_achieved_ratio=float(stats["far_tol_achieved_ratio"]),
+            far_tol_pre_rms_ratio=float(pre_ratio),
+            far_tol_post_rms_ratio=float(post_ratio),
+            far_tol_detail_retention_pre=float(pre_ret),
+            far_tol_detail_retention_post=float(post_ret),
+            far_tol_cosine=float(stats["detail_cosine"]),
+            far_tol_energy_ratio=float(stats["far_tol_energy_ratio"]),
+            far_tol_post_energy_ratio=float(stats["far_tol_post_energy_ratio"]),
+            far_operator_rows=int(stats["far_operator_rows"]),
+            far_operator_effective_rank=int(stats["far_operator_effective_rank"]),
+            far_operator_block=int(stats.get("far_operator_block", PROBE_C_FAR_BLOCK)),
+            far_operator_area_samples=int(
+                stats.get("far_operator_area_samples", PROBE_C_FAR_AREA_SAMPLES)
+            ),
+            far_operator_n_frames=int(stats.get("far_operator_n_frames", 0)),
+            far_operator_n_views=int(stats.get("far_operator_n_views", 0)),
+            parent_nullspace_dim=int(stats["parent_nullspace_dim"]),
+            adaptation="target_geometry_actual_far_tolerance",
+        )
+        conds.append(cond)
+    return conds
+
+
+def build_probe_c_conditions(
+    anchor: np.ndarray,
+    sources: Dict[str, np.ndarray],
+    far_projector: FarToleranceProjector,
+) -> List[dict]:
+    """Probe C: inherited/free/flat-coarse attribution plus actual-far tolerance boards."""
+    base = build_probe_c_base_conditions(anchor, sources)
+    carriers = {c["label"]: c for c in base}
+    missing = [label for label in PROBE_C_CONSTRAINT_CARRIERS.values() if label not in carriers]
+    if missing:
+        raise ValueError(f"Probe C constraint carriers missing: {missing}")
+    constrained = build_probe_c_constraint_conditions(anchor, carriers, far_projector)
+    by_label = {c["label"]: c for c in base + constrained}
+    conds = [by_label[label] for label in PROBE_C_LABELS]
+    assert tuple(c["label"] for c in conds) == PROBE_C_LABELS, tuple(c["label"] for c in conds)
+    return conds
+
+
 def validate_conditions(conds: Sequence[dict]) -> None:
     seen = set()
     for c in conds:
@@ -595,11 +886,14 @@ def validate_conditions(conds: Sequence[dict]) -> None:
                 label, u.min(), u.max())
             err = float(G.anchor_block_constant_error(u))
             c["g0_block_constant_err"] = err
-            if "g0_readback_err" in c:
-                # Exact readback errors were recorded by the builder; check them here too.
-                assert c.get("g0_readback_err", 0.0) <= 1e-8, (label, c.get("g0_readback_err"))
-            if c.get("level") in ("g1g2", "g2"):
-                assert c.get("g1_readback_err", 0.0) <= 1e-8, (label, c.get("g1_readback_err"))
+            parent_preservation = c.get("parent_preservation", "exact")
+            if parent_preservation == "exact":
+                if "g0_readback_err" in c:
+                    # Exact readback errors were recorded by the builder; check them here too.
+                    assert c.get("g0_readback_err", 0.0) <= 1e-8, (label, c.get("g0_readback_err"))
+                if c.get("level") in ("g1g2", "g2", "g2_farcons"):
+                    assert c.get("g1_readback_err", 0.0) <= 1e-8, (
+                        label, c.get("g1_readback_err"))
         c["unit_sha256"] = sha256_array(u.astype(np.float32))
 
 
@@ -691,7 +985,17 @@ CONDITION_COLS = [
     "w1_var_fraction", "w2_var_fraction", "pre_g1_min", "pre_g1_max", "random_seed",
     "target_w1_std", "target_w2_std", "actual_w1_std", "actual_w2_std", "adaptation",
     "grain", "microtexture_pattern", "g1_deviation_from_b0_max", "microtexture_rms",
-    "bridge_reference", "bridge_max_abs_diff",
+    "bridge_reference", "bridge_max_abs_diff", "parent_preservation",
+    "free_target_detail_rms", "free_pre_projection_detail_rms", "free_achieved_detail_rms",
+    "free_clip_fraction", "free_scale", "free_mean_shift",
+    "flat_envelope_const", "flat_clip_fraction", "flat_detail_identity_max_abs_diff",
+    "flat_mean_shift", "g0_mean_deviation_from_b0_max", "g1_mean_deviation_from_b0_max",
+    "constraint_reference", "far_tol_target_ratio", "far_tol_lambda",
+    "far_tol_achieved_ratio", "far_tol_pre_rms_ratio", "far_tol_post_rms_ratio",
+    "far_tol_detail_retention_pre", "far_tol_detail_retention_post", "far_tol_cosine",
+    "far_tol_energy_ratio", "far_tol_post_energy_ratio", "far_operator_rows",
+    "far_operator_effective_rank", "far_operator_block", "far_operator_area_samples",
+    "far_operator_n_frames", "far_operator_n_views", "parent_nullspace_dim",
 ]
 CONDITION_SUMMARY_COLS = [
     "condition", "train_overall_c03", "train_overall_mean", "train_far_c03", "train_far_mean",
@@ -847,7 +1151,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--step", choices=("step0", "probe_a", "probe_b_g2", "probe_b_confirm",
-                                      "probe_b_amend"),
+                                      "probe_b_amend", "probe_c"),
                     required=True)
     ap.add_argument("--cfg", default=str(ROOT / "src/config/temporal/deeppruner.py"))
     ap.add_argument("--set", nargs="+", default=[], metavar="KEY=VALUE")
@@ -933,6 +1237,8 @@ def main() -> int:
     print(f"==> visible range=[{info.start_idx},{info.end_idx}] "
           f"visible={int(np.sum(info.all_visibility))}", flush=True)
 
+    probe_c_projector = None
+    probe_c_op_summary = None
     if args.step == "step0":
         conds = build_step0_conditions(anchor, pilot, sources)
     elif args.step == "probe_a":
@@ -941,29 +1247,141 @@ def main() -> int:
         conds = build_probe_b_conditions(anchor, sources)
     elif args.step == "probe_b_confirm":
         conds = build_probe_b_confirm_conditions(anchor, sources)
-    else:
+    elif args.step == "probe_b_amend":
         conds = build_probe_b_amend_conditions(anchor, sources)
+    elif args.step == "probe_c":
+        far_frames = [
+            int(f) for f in frames
+            if band_of_frame(int(f)) == "far" and split_of_frame(int(f)) == "train"
+        ]
+        if not far_frames:
+            raise RuntimeError("Probe C: no training-far frames found")
+        if len(far_frames) != 12:
+            raise RuntimeError(
+                f"Probe C: expected 12 training-far frames (270-276,281-285), got {far_frames}"
+            )
+        image_hw = None
+        for f in far_frames:
+            mask = info.all_masks[int(f)]
+            if mask is not None:
+                image_hw = (int(mask.shape[0]), int(mask.shape[1]))
+                break
+        if image_hw is None:
+            frame0 = scene.loader.get_frame(far_frames[0], camera=0)["rgb"]
+            image_hw = (int(frame0.shape[0]), int(frame0.shape[1]))
+        entries = []
+        for f in far_frames:
+            for view, all_h, base_h in (
+                ("left", info.all_homographies_left, info.H_patch_to_left),
+                ("right", info.all_homographies_right, info.H_patch_to_right),
+            ):
+                Hf = all_h[int(f)]
+                if Hf is None:
+                    continue
+                H = np.asarray(Hf, dtype=np.float64) @ np.asarray(base_h, dtype=np.float64)
+                entries.append(dict(frame=int(f), view=view, H=H))
+        expected_entries = 2 * len(far_frames)
+        if len(entries) != expected_entries:
+            raise RuntimeError(
+                f"Probe C: expected {expected_entries} far geometry entries "
+                f"(2 views x {len(far_frames)} frames), got {len(entries)}"
+            )
+        probe_c_op = accumulate_far_observation_gram(
+            entries, image_hw,
+            block=PROBE_C_FAR_BLOCK, area_samples=PROBE_C_FAR_AREA_SAMPLES,
+        )
+        if set(probe_c_op["frames"]) != set(far_frames):
+            raise RuntimeError(
+                f"Probe C: far operator missing frames; used={probe_c_op['frames']} "
+                f"expected={far_frames}"
+            )
+        if int(probe_c_op["n_views"]) != 2:
+            raise RuntimeError(
+                f"Probe C: expected both stereo views in far operator, got "
+                f"{probe_c_op['n_views']}"
+            )
+        op_meta = dict(
+            frames=list(probe_c_op["frames"]),
+            n_frames=int(probe_c_op["n_frames"]),
+            n_views=int(probe_c_op["n_views"]),
+            block=int(probe_c_op["block"]),
+            area_samples=int(probe_c_op["area_samples"]),
+            view_rows=dict(probe_c_op["view_rows"]),
+        )
+        probe_c_projector = FarToleranceProjector(
+            probe_c_op["gram"],
+            row_count=int(probe_c_op["n_rows"]),
+            target_far_rms_ratio=PROBE_C_FAR_TOLERANCE,
+            metadata=op_meta,
+        )
+        probe_c_op_summary = dict(
+            **op_meta,
+            rows=int(probe_c_op["n_rows"]),
+            image_hw=list(probe_c_op["image_hw"]),
+            effective_rank=int(probe_c_projector.effective_rank),
+            parent_nullspace_dim=int(probe_c_projector.q.shape[1]),
+            target_far_rms_ratio=float(PROBE_C_FAR_TOLERANCE),
+        )
+        print(
+            f"==> Probe C far operator: frames={op_meta['frames']} views={op_meta['n_views']} "
+            f"block={op_meta['block']} area_samples={op_meta['area_samples']} "
+            f"rows={probe_c_op['n_rows']} effective_rank={probe_c_projector.effective_rank} "
+            f"target_far_rms_ratio={PROBE_C_FAR_TOLERANCE:.2f}",
+            flush=True,
+        )
+        conds = build_probe_c_conditions(anchor, sources, far_projector=probe_c_projector)
+    else:
+        raise ValueError(f"unknown Stage 1 step: {args.step}")
     validate_conditions(conds)
 
     # Technical readback/bounds summary for the check file.
     tech_lines = []
+    if args.step == "probe_c" and probe_c_op_summary is not None:
+        tech_lines.append(
+            f"FAROP frames={probe_c_op_summary['frames']} n_frames={probe_c_op_summary['n_frames']} "
+            f"views={probe_c_op_summary['n_views']} block={probe_c_op_summary['block']} "
+            f"area_samples={probe_c_op_summary['area_samples']} "
+            f"rows={probe_c_op_summary['rows']} "
+            f"effective_rank={probe_c_op_summary['effective_rank']} "
+            f"parent_nullspace_dim={probe_c_op_summary['parent_nullspace_dim']} "
+            f"target_far_rms_ratio={probe_c_op_summary['target_far_rms_ratio']:.2f}"
+        )
     for c in conds:
         if c["unit_hw"] == TARGET_UNIT_HW:
+            if c.get("parent_preservation", "exact") == "exact":
+                readback = (
+                    f"g0_err={c.get('g0_readback_err', float('nan')):.2e} "
+                    f"g1_err={c.get('g1_readback_err', 0.0):.2e}"
+                )
+            else:
+                readback = (
+                    f"g0dev={c.get('g0_mean_deviation_from_b0_max', float('nan')):.4f} "
+                    f"g1dev={c.get('g1_mean_deviation_from_b0_max', float('nan')):.4f}"
+                )
             tech_lines.append(
                 f"BOARD {c['label']}: min={c['unit'].min():+.6f} max={c['unit'].max():+.6f} "
                 f"detail_std={c.get('detail_std', float('nan')):.4f} "
-                f"g0_err={c.get('g0_readback_err', float('nan')):.2e} "
-                f"g1_err={c.get('g1_readback_err', 0.0):.2e}"
+                f"{readback}"
                 + (f" g1dev={c.get('g1_deviation_from_b0_max', 0.0):.4f}"
                    if "g1_deviation_from_b0_max" in c else "")
                 + (f" bridge={c.get('bridge_reference', '')}"
                    f" diff={c.get('bridge_max_abs_diff', 0.0):.2e}"
                    if "bridge_reference" in c else "")
+                + (f" parent={c.get('parent_preservation', '')}"
+                   if "parent_preservation" in c else "")
+                + (f" free_std={c.get('free_achieved_detail_rms', float('nan')):.4f}"
+                   if "free_achieved_detail_rms" in c else "")
+                + (f" flat_clip={c.get('flat_clip_fraction', float('nan')):.4f}"
+                   if "flat_clip_fraction" in c else "")
+                + (f" farrms={c.get('far_tol_post_rms_ratio', float('nan')):.3f}"
+                   f" ret={c.get('far_tol_detail_retention_post', float('nan')):.3f}"
+                   if "far_tol_post_rms_ratio" in c else "")
             )
     for c in conds:
         if "g0_readback_err" in c:
             assert c["g0_readback_err"] <= 1e-8, (c["label"], c["g0_readback_err"])
-            if c["level"] in ("g1g2", "g2"):
+            if c.get("parent_preservation", "exact") == "exact" and c["level"] in (
+                    "g1g2", "g2", "g2_farcons"):
                 assert c["g1_readback_err"] <= 1e-8, (c["label"], c["g1_readback_err"])
             assert c["unit"].min() >= -0.5 - TONE_BOUND_TOL and c["unit"].max() <= 0.5 + TONE_BOUND_TOL, (
                 c["label"], c["unit"].min(), c["unit"].max())
@@ -1016,7 +1434,7 @@ def main() -> int:
             f"PARITY: not applicable to {args.step} (Step 0 parity gate is enforced by launcher)"
         ]
 
-    if args.step in ("probe_a", "probe_b_g2", "probe_b_confirm", "probe_b_amend"):
+    if args.step in ("probe_a", "probe_b_g2", "probe_b_confirm", "probe_b_amend", "probe_c"):
         pos = [r for r in condition_summaries if r["positive_raw"]]
         spec = [r for r in condition_summaries if r.get("specific_positive") == 1]
         analysis_lines = [
@@ -1052,6 +1470,53 @@ def main() -> int:
                     f"max_fail_gain={r['max_failing_mid_gain']:+.4f} "
                     f"mid_gain_ok={r['mid_gain_ok']} positive_raw={r['positive_raw']}"
                 )
+        if args.step == "probe_c":
+            by_label = {r["condition"]: r for r in condition_summaries}
+            for label in PROBE_C_LABELS:
+                r = by_label[label]
+                meta = cond_meta[label]
+                analysis_lines.append(
+                    f"PROBEC {label}: group={r.get('group', meta.get('group', ''))} "
+                    f"far_preserved={r['far_preserved']} "
+                    f"far_mean_delta={r['far_mean_delta']:+.4f} "
+                    f"far_min_delta={r['far_min_delta']:+.4f} "
+                    f"far_margin_floor={r['far_margin_floor']:.4f} "
+                    f"mid_mean_ok={r['mid_mean_ok']} overall_ok={r['overall_ok']} "
+                    f"window={r['far_preserved_window']} "
+                    f"mid_gain={r['mid_mean_gain']:+.4f} "
+                    f"max_fail_gain={r['max_failing_mid_gain']:+.4f} "
+                    f"mid_gain_ok={r['mid_gain_ok']} positive_raw={r['positive_raw']} "
+                    f"parent={meta.get('parent_preservation', '')} "
+                    f"bridge={meta.get('bridge_reference', '')}"
+                )
+            inh = by_label[PROBE_C_INHERIT_FULL1_LABEL]
+            for label in PROBE_C_ATTRIBUTION_LABELS[1:]:
+                r = by_label[label]
+                analysis_lines.append(
+                    f"CONTRAST {label} vs {PROBE_C_INHERIT_FULL1_LABEL}: "
+                    f"window={r['far_preserved_window']} (inherit={inh['far_preserved_window']}) "
+                    f"far_preserved={r['far_preserved']} (inherit={inh['far_preserved']}) "
+                    f"mid_gain={r['mid_mean_gain']:+.4f} (inherit={inh['mid_mean_gain']:+.4f}) "
+                    f"far_min_delta={r['far_min_delta']:+.4f} "
+                    f"overall_ok={r['overall_ok']} (inherit={inh['overall_ok']})"
+                )
+            for label in PROBE_C_CONSTRAINT_LABELS:
+                carrier = PROBE_C_CONSTRAINT_CARRIERS[label]
+                r = by_label[label]
+                c = by_label[carrier]
+                analysis_lines.append(
+                    f"CONSTRAINT {label} vs {carrier}: "
+                    f"window={r['far_preserved_window']} (carrier={c['far_preserved_window']}) "
+                    f"far_preserved={r['far_preserved']} (carrier={c['far_preserved']}) "
+                    f"mid_gain={r['mid_mean_gain']:+.4f} (carrier={c['mid_mean_gain']:+.4f}) "
+                    f"max_fail_gain={r['max_failing_mid_gain']:+.4f} "
+                    f"(carrier={c['max_failing_mid_gain']:+.4f}) "
+                    f"far_min_delta={r['far_min_delta']:+.4f} "
+                    f"retention_pre={cond_meta[label].get('far_tol_detail_retention_pre', float('nan')):.3f} "
+                    f"retention_post={cond_meta[label].get('far_tol_detail_retention_post', float('nan')):.3f} "
+                    f"farrms_pre={cond_meta[label].get('far_tol_pre_rms_ratio', float('nan')):.3f} "
+                    f"farrms_post={cond_meta[label].get('far_tol_post_rms_ratio', float('nan')):.3f}"
+                )
     else:
         analysis_lines = [
             "Step 0 is a reference/parity batch; positive_raw/screen flags in condition_summary "
@@ -1079,6 +1544,10 @@ def main() -> int:
             "label": c["label"], "group": c["group"], "source": c["source"], "level": c["level"],
             "scale": c["scale"], "unit_hw": list(c["unit_hw"]), "tiles": list(c["tiles"]),
             "unit_w_px": c["unit_w_px"], "unit_sha256": c.get("unit_sha256"),
+            "parent_preservation": c.get("parent_preservation", "exact"),
+            "bridge_reference": c.get("bridge_reference"),
+            "constraint_reference": c.get("constraint_reference"),
+            "far_tol_target_ratio": c.get("far_tol_target_ratio"),
             "note": c.get("note", ""),
         })
     amend_design = None
@@ -1093,10 +1562,40 @@ def main() -> int:
             primary_readout="far_preserved_window",
             far_criteria="far_guard_pass & far_c03>=B0 & far_mean_delta>=-.005 & far_min>=far_margin_floor",
         )
+    probe_c_design = None
+    if args.step == "probe_c":
+        probe_c_design = dict(
+            base="fixed r250 anchor; base selection deferred to Stage 1.5",
+            carriers=dict(PROBE_C_INHERIT_BRIDGES),
+            attribution_labels=list(PROBE_C_ATTRIBUTION_LABELS),
+            constraint_labels=list(PROBE_C_CONSTRAINT_LABELS),
+            constraint_carriers=dict(PROBE_C_CONSTRAINT_CARRIERS),
+            free_definition=(
+                "B0 + full FULL1 source detail (G1+G2), no parent-mean preservation, "
+                "tone-clipped only; post-clip pixel detail RMS matched to inherited FULL1 G2 s=.50"
+            ),
+            flat_definition=(
+                "flat coarse envelope = B0 unit mean, plus exact inherited FULL1 G2 s=.50 detail; "
+                "tone-clipped only where needed"
+            ),
+            random_definition=(
+                "fixed-seed i.i.d. Gaussian free detail, no parent-mean preservation, matched "
+                "post-clip pixel detail RMS"
+            ),
+            constraint_definition=(
+                "minimum-change ridge projection in exact zero-G1/G0-mean subspace; "
+                "actual-far observation RMS ratio <= target"
+            ),
+            far_operator=probe_c_op_summary,
+            far_tolerance=float(PROBE_C_FAR_TOLERANCE),
+            primary_readout="far_preserved_window",
+            far_criteria="far_guard_pass & far_c03>=B0 & far_mean_delta>=-.005 & far_min>=far_margin_floor",
+        )
     write_manifest(out, dict(
         stage1_step=args.step,
         settings_doc=SETTINGS_DOC[args.step],
         amend_design=amend_design,
+        probe_c_design=probe_c_design,
         config=str(args.cfg),
         overrides=list(args.set),
         anchor=dict(path=str(anchor_path), sha256=anchor_sha, g0_block_constant_err=anchor_err),

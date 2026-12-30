@@ -290,3 +290,31 @@ def add_specificity(condition_summaries: List[dict], cond_meta: Dict[str, dict])
             rec["specificity_note"] = (
                 "Probe B reference board (same seeds); near-positive calibration, not a new organization"
             )
+        elif meta["group"] == "probe_c_inherit":
+            rec["specificity_note"] = (
+                "inherited FULL1 G2 s=.50 carrier bridge; compare with FREE/FLAT/RANDOM controls "
+                "and the FARCONS counterpart"
+            )
+        elif meta["group"] == "probe_c_free":
+            rec["specificity_note"] = (
+                "free/unconstrained full-detail control at matched post-clip pixel detail RMS; "
+                "no parent-mean preservation"
+            )
+        elif meta["group"] == "probe_c_flat":
+            rec["specificity_note"] = (
+                "flat-coarse envelope control with the same inherited detail; tests whether "
+                "the B0 coarse envelope interacts with the detail"
+            )
+        elif meta["group"] == "probe_c_random":
+            rec["specificity_note"] = (
+                "matched-amplitude random free-detail control; compare with FREE and INHERIT"
+            )
+        elif meta["group"] == "probe_c_stress":
+            rec["specificity_note"] = (
+                "HSTRIPE s=1.00 stress bridge; compare with the FARCONS counterpart"
+            )
+        elif meta["group"] == "probe_c_constraint":
+            rec["specificity_note"] = (
+                "actual-far sampling tolerance probe; compare with its inherited carrier "
+                "and with the attribution controls"
+            )

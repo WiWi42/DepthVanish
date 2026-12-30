@@ -339,3 +339,19 @@ organization angle; no more G0 patterns, threshold change or seed reroll; next i
 (inherited/free/flat-coarse attribution + minimal stronger actual-far/sampling-aware
 constraint), with base selection still deferred to Stage 1.5 after the existence decision.
 Details: [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) §6.
+
+**Update (2026-12-30, Probe C frozen/implemented).** Probe C is now frozen in
+[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and implemented on the
+fixed r250 base. It has 8 conditions: B0; exact Probe B bridges `INHERIT__FULL1_g2_s0.50` and
+`INHERIT__HSTRIPE_g2_s1.00`; `FREE__FULL1_full_match` (full FULL1 G1+G2 detail, no parent-mean
+preservation, tone-clipped only, matched to the inherited board's post-clip pixel detail RMS);
+`FLAT__FULL1_g2_s0.50` (flat constant at the B0 unit mean + exact inherited detail);
+`RANDOM__free_full_match` (fixed-seed matched free random detail); and
+`FARCONS__FULL1_g2_s0.50` / `FARCONS__HSTRIPE_g2_s1.00`. The FARCONS operator uses actual
+deployment homographies on training far frames 270–276 and 281–285, both stereo views,
+`area_samples=4` footprints, and aligned 2x2 far-pixel blocks; the pre-registered constraint is
+far-detail RMS <= 0.50 of the carrier inside the exact zero-G1/G0-mean subspace, applied by
+closed-form ridge projection with no amplitude rescale. Runner/launcher support `probe_c`;
+local board, operator, projection, bridge and config self-tests pass; the run is pending.
+Primary readout remains `far_preserved_window`; no tolerance/base sweep, threshold change or
+seed reroll. Base selection stays deferred to Stage 1.5 after the existence decision.

@@ -203,8 +203,11 @@ Decision (following §5): treat this as the reproducible-partial row. Do not low
 threshold or reroll seeds. Under the revised D2 v0.3 sequence, the next existence step is
 **Probe B-amend** (G0-grain microtexture organization under actual far preservation; settings
 03e), then **Probe C** (inherited vs free/flat-coarse attribution plus a minimal stronger
-actual-far constraint). A minimal Probe C should use FULL1 G2 s=.50 as the near-positive
-carrier and HSTRIPE s=1.00 as the “mid_gain_ok but far-failing” stress case. Base selection
+actual-far constraint). Probe C is now frozen in
+[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and implemented; it
+uses FULL1 G2 s=.50 as the near-positive carrier and HSTRIPE s=1.00 as the “mid_gain_ok but
+far-failing” stress case, plus free/flat-coarse/random controls and a pre-registered 0.50
+far-detail RMS tolerance. Base selection
 (including the r250 late-round overfitting concern and former Probe D) is deferred to a
 post-existence Stage 1.5 gate before design. No sustained training is implied.
 

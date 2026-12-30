@@ -5,7 +5,9 @@
 `far_preserved_window`**; the exact bridges reproduce Probe B, the reference FULL1 G2 s=1.00
 passes the window as calibration, and the four new G1-varying organizations fail both far and
 mid. This is negative for the tested G0-grain microtexture organization angle; details in §6.
-No threshold was changed; next is Probe C, with base selection still deferred to Stage 1.5.
+No threshold was changed; next is Probe C (frozen in
+[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md); run pending), with
+base selection still deferred to Stage 1.5.
 
 This is the new existence angle approved after Probe B and its confirmation: **within a fixed
 coarse grain, the 1-px texture can be organized in different ways; the question is whether any
@@ -204,7 +206,9 @@ Decision (following §5): report **negative for the tested G0-grain microtexture
 angle**. Do not add more G0 patterns, reroll seeds, or lower thresholds. The next step is the
 pre-registered **Probe C** (attribution/constraint): use the G1-preserving FULL1 G2 s=.50
 near-positive and HSTRIPE s=1.00 stress case to test inherited vs free/flat-coarse detail and a
-minimal stronger actual-far/sampling-aware constraint. Base selection and Probe D remain
+minimal stronger actual-far/sampling-aware constraint. Probe C is now frozen in
+[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and implemented; its
+run is pending. Base selection and Probe D remain
 deferred to Stage 1.5 after the existence decision. No sustained training. The negative does
 not rule out all microtexture organizations: it says that relaxing G1 readback inside a G0 grain
 in this pre-registered set does not produce a window, whereas the G1-preserving organizations

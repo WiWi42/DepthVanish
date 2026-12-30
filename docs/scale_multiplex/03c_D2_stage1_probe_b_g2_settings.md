@@ -252,8 +252,11 @@ OVERWRITE=1 STEP=probe_b_g2 GPU=4 bash experiments/probes/scale_multiplex/launch
 `units/`); log at `.../logs/probe_b_g2.log`. Expected runtime is about the same as Probe A
 (19 conditions × 5 seeds; ~14–16 min on a free GPU).
 
-Deferred: Probe C (inheritance/constraint attribution and stronger actual-far constraint),
-Probe D (anchor sensitivity), Stage 2 design comparison, Stage 3 training/generalization.
+Follow-up: Probe C (inheritance/constraint attribution and actual-far sampling tolerance) is
+frozen in [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and
+implemented; Probe D (anchor sensitivity) is merged into the post-existence Stage 1.5
+base-selection gate; Stage 2 design comparison and Stage 3 training/generalization remain
+deferred.
 
 ---
 

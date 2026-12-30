@@ -10,14 +10,15 @@ Probe A's scientific construction, scales, controls and
 screening thresholds are unchanged. This table fills the settings that
 [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §7 left open for the **minimal first
 packet**: Step 0 (reference/parity batch) and Probe A (known-effective detail graft). Probe B
-is evaluated in the separate focused G2-only settings document `03c`; Probe C
-(inheritance/constraint attribution) remains deferred, and Probe B-amend (microtexture
-organization) is frozen in `03e`; base selection and Probe D are deferred to the post-existence
-Stage 1.5 gate. No probe or
+is evaluated in the separate focused G2-only settings document `03c`; Probe B-amend
+(microtexture organization) is frozen in `03e`; Probe C (inheritance/constraint attribution and
+actual-far tolerance) is frozen in
+[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md). Base selection and
+Probe D are deferred to the post-existence Stage 1.5 gate. No probe or
 Probe A threshold in this document is changed after seeing results.
 
 **Parent protocol.** [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md).
-**Execution order.** Step 0 must print `PARITY: PASS` before Probe A or Probe B is launched; the
+**Execution order.** Step 0 must print `PARITY: PASS` before any non-Step-0 probe is launched; the
 launcher enforces this gate. The focused G2-only Probe B settings are in
 [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md).
 
@@ -358,11 +359,14 @@ technical readback/bounds lines and per-condition screen lines. `step0/check.txt
   [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) §5.1; broader
   G1/G2/G0/intermediate scale and pattern exploration remains deferred.
 - **Probe C**: free/unconstrained detail, flat-coarse envelope control, stronger actual-far
-  constraint probe.
-- **Probe D**: pre-registered second dev anchor (`const/seed4` r290) trigger and subset.
+  constraint probe — frozen in [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md)
+  and implemented; not part of the Step 0/Probe A/Probe B runs.
+- **Probe D**: pre-registered second dev anchor (`const/seed4` r290) trigger and subset; moved
+  to the post-existence Stage 1.5 base-selection gate.
 - **Later Stage 2/3**: arm/objective/coupling choices and stable training/generalization.
 
-These are not part of the Step 0/Probe A/Probe B runs; freeze them before their runs.
+These are not part of the Step 0/Probe A/Probe B runs; Probe C is frozen in 03f; remaining
+deferred items are fixed before their runs.
 
 ---
 

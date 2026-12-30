@@ -6,6 +6,8 @@ Centralised so the runner and local self-tests share one source of truth for:
 * which victim-seed list each step uses (base seeds 0..4 vs. confirmation seeds 5..9);
 * the pre-registered Probe B confirmation condition subset;
 * the Probe B-amend G0-grain microtexture organizations and reference labels;
+* the Probe C inheritance/flat-coarse/free-detail attribution conditions and the actual-far
+  sampling tolerance;
 * the settings document that governs each step.
 
 The original Step 0 / Probe A / Probe B steps keep EVAL_SEEDS=(0,1,2,3,4).  The confirmation
@@ -26,6 +28,7 @@ STEP_EVAL_SEEDS = {
     "probe_b_g2": BASE_EVAL_SEEDS,
     "probe_b_confirm": CONFIRM_EVAL_SEEDS,
     "probe_b_amend": BASE_EVAL_SEEDS,
+    "probe_c": BASE_EVAL_SEEDS,
 }
 
 # Pre-registered confirmation subset.  The boards are produced by the same Probe B builder, so
@@ -67,10 +70,53 @@ PROBE_B_AMEND_LABELS = (
     PROBE_B_AMEND_REFERENCE_LABEL,
 )
 
+# Probe C: inheritance/constraint attribution on the fixed r250 base.  FULL1 G2 s=.50 is the
+# near-positive carrier and HSTRIPE s=1.00 the mid-effective / far-leaky stress case.
+PROBE_C_INHERIT_FULL1_LABEL = "INHERIT__FULL1_g2_s0.50"
+PROBE_C_FREE_LABEL = "FREE__FULL1_full_match"
+PROBE_C_FLAT_LABEL = "FLAT__FULL1_g2_s0.50"
+PROBE_C_RANDOM_FREE_LABEL = "RANDOM__free_full_match"
+PROBE_C_STRESS_HSTRIPE_LABEL = "INHERIT__HSTRIPE_g2_s1.00"
+PROBE_C_FARCONS_FULL1_LABEL = "FARCONS__FULL1_g2_s0.50"
+PROBE_C_FARCONS_HSTRIPE_LABEL = "FARCONS__HSTRIPE_g2_s1.00"
+PROBE_C_LABELS = (
+    "B0_zero",
+    PROBE_C_INHERIT_FULL1_LABEL,
+    PROBE_C_FREE_LABEL,
+    PROBE_C_FLAT_LABEL,
+    PROBE_C_RANDOM_FREE_LABEL,
+    PROBE_C_STRESS_HSTRIPE_LABEL,
+    PROBE_C_FARCONS_FULL1_LABEL,
+    PROBE_C_FARCONS_HSTRIPE_LABEL,
+)
+PROBE_C_INHERIT_BRIDGES = {
+    PROBE_C_INHERIT_FULL1_LABEL: "FULL1__g2_graft_s0.50",
+    PROBE_C_STRESS_HSTRIPE_LABEL: "HSTRIPE__g2_s1.00",
+}
+PROBE_C_CONSTRAINT_CARRIERS = {
+    PROBE_C_FARCONS_FULL1_LABEL: PROBE_C_INHERIT_FULL1_LABEL,
+    PROBE_C_FARCONS_HSTRIPE_LABEL: PROBE_C_STRESS_HSTRIPE_LABEL,
+}
+PROBE_C_ATTRIBUTION_LABELS = (
+    PROBE_C_INHERIT_FULL1_LABEL,
+    PROBE_C_FREE_LABEL,
+    PROBE_C_FLAT_LABEL,
+    PROBE_C_RANDOM_FREE_LABEL,
+)
+PROBE_C_CONSTRAINT_LABELS = (
+    PROBE_C_FARCONS_FULL1_LABEL,
+    PROBE_C_FARCONS_HSTRIPE_LABEL,
+)
+# Actual-far sampling operator and tolerance (pre-registered; no sweep).
+PROBE_C_FAR_BLOCK = 2
+PROBE_C_FAR_AREA_SAMPLES = 4
+PROBE_C_FAR_TOLERANCE = 0.50
+
 SETTINGS_DOC = {
     "step0": "docs/scale_multiplex/03b_D2_stage1_settings.md",
     "probe_a": "docs/scale_multiplex/03b_D2_stage1_settings.md",
     "probe_b_g2": "docs/scale_multiplex/03c_D2_stage1_probe_b_g2_settings.md",
     "probe_b_confirm": "docs/scale_multiplex/03d_D2_stage1_probe_b_confirm_settings.md",
     "probe_b_amend": "docs/scale_multiplex/03e_D2_stage1_probe_b_amend_settings.md",
+    "probe_c": "docs/scale_multiplex/03f_D2_stage1_probe_c_settings.md",
 }

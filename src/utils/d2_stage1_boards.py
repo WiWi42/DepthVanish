@@ -415,3 +415,130 @@ def unit_array_stats(unit: np.ndarray) -> Dict[str, float]:
         "g0_block_constant_err": float(G.anchor_block_constant_error(u)),
         "detail_std": float(detail.std()),
     }
+
+
+# --------------------------------------------------------------------------- Probe C controls
+def parent_mean_deviations(unit: np.ndarray, anchor: np.ndarray) -> Dict[str, float]:
+    """Max absolute G0/G1 parent-mean deviation of ``unit`` from the B0 anchor state."""
+    u = _as_unit(unit, TARGET_UNIT_HW, "unit")
+    a = _as_unit(anchor, TARGET_UNIT_HW, "anchor")
+    b0_g0 = target_g0(a)
+    return {
+        "g0_mean_deviation_from_b0_max": float(np.max(np.abs(target_g0(u) - b0_g0))),
+        "g1_mean_deviation_from_b0_max": float(
+            np.max(np.abs(G.coarsen2(u) - G.lift1(b0_g0)))
+        ),
+    }
+
+
+def random_free_detail(seed: int = RANDOM_CONTROL_SEED) -> np.ndarray:
+    """Full-grid i.i.d. Gaussian detail with zero global mean and unit RMS.
+
+    Unlike :func:`random_matched_detail`, this control is not projected to zero mean on any
+    G0/G1 parent, so it has the same free parent-mean degrees of freedom as the unconstrained
+    source-detail control in Probe C.  It is deterministic for the fixed Stage 1 seed.
+    """
+    rng = np.random.default_rng(int(seed))
+    r = rng.normal(size=TARGET_UNIT_HW).astype(np.float64)
+    r = r - float(r.mean())
+    std = float(r.std())
+    if std <= 0:
+        raise ValueError("degenerate random free detail")
+    return r / std
+
+
+def scaled_clipped_unit(
+    anchor: np.ndarray,
+    detail: np.ndarray,
+    target_detail_std: float,
+    *,
+    max_scale: float = 8.0,
+) -> Dict[str, object]:
+    """Add ``scale*detail`` to B0 with tone clipping only (no parent-mean projection).
+
+    The scale is solved so that the **post-clipping** pixel detail RMS
+    ``std(clip(B0 + scale*detail) - B0)`` equals ``target_detail_std``.  This is the
+    free/unconstrained construction used by Probe C: parent means are deliberately not
+    preserved and clipping is the only tone constraint.
+    """
+    a = _as_unit(anchor, TARGET_UNIT_HW, "anchor")
+    d = _as_unit(detail, TARGET_UNIT_HW, "detail")
+    target = float(target_detail_std)
+    if not np.isfinite(target) or target < 0:
+        raise ValueError(f"invalid target_detail_std: {target_detail_std}")
+
+    def build(scale: float) -> Tuple[np.ndarray, np.ndarray]:
+        raw = a + float(scale) * d
+        board = np.clip(raw, -0.5, 0.5)
+        return raw, board
+
+    if target == 0.0:
+        scale = 0.0
+        raw, board = build(scale)
+    else:
+        hi = 1.0
+        while True:
+            _, hist = build(hi)
+            if float((hist - a).std()) >= target:
+                break
+            if hi >= max_scale:
+                raise ValueError(
+                    f"could not reach target detail std {target:.6f} within scale {max_scale}"
+                )
+            hi *= 2.0
+        lo = 0.0
+        for _ in range(80):
+            mid = 0.5 * (lo + hi)
+            _, mid_board = build(mid)
+            if float((mid_board - a).std()) < target:
+                lo = mid
+            else:
+                hi = mid
+        scale = 0.5 * (lo + hi)
+        raw, board = build(scale)
+
+    clipped = (raw < -0.5) | (raw > 0.5)
+    return {
+        "unit": board,
+        "scale": float(scale),
+        "target_detail_std": target,
+        "pre_projection_detail_std": float(scale * d.std()),
+        "actual_detail_std": float((board - a).std()),
+        "clip_fraction": float(clipped.mean()),
+        "raw_min": float(raw.min()),
+        "raw_max": float(raw.max()),
+        "mean_shift": float(board.mean() - a.mean()),
+        **parent_mean_deviations(board, a),
+    }
+
+
+def flat_coarse_unit(
+    anchor: np.ndarray,
+    inherited_unit: np.ndarray,
+    *,
+    const: Optional[float] = None,
+) -> Dict[str, object]:
+    """Flat-coarse-envelope control: constant envelope + the inherited board's detail.
+
+    The constant defaults to the B0 unit mean, so the flat control keeps B0's global tone while
+    removing all G0 coarse structure.  The detail is the exact inherited detail
+    (``inherited_unit - B0``); tone clipping is applied only where needed (a handful of pixels
+    sit just outside the tone range at the B0 mean).
+    """
+    a = _as_unit(anchor, TARGET_UNIT_HW, "anchor")
+    inh = _as_unit(inherited_unit, TARGET_UNIT_HW, "inherited_unit")
+    detail = inh - a
+    c = float(a.mean()) if const is None else float(const)
+    raw = c + detail
+    board = np.clip(raw, -0.5, 0.5)
+    clipped = (raw < -0.5) | (raw > 0.5)
+    return {
+        "unit": board,
+        "flat_envelope_const": c,
+        "clip_fraction": float(clipped.mean()),
+        "raw_min": float(raw.min()),
+        "raw_max": float(raw.max()),
+        "detail_identity_max_abs_diff": float(np.max(np.abs((board - c) - detail))),
+        "mean_shift": float(board.mean() - a.mean()),
+        **parent_mean_deviations(board, a),
+    }
