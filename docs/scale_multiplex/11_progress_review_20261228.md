@@ -324,3 +324,18 @@ far mean drop ≤ .005 + far min keeps at least half of B0's guard margin; windo
 ≥ .02 and overall_ok). Settings: [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md).
 Runner/launcher support `probe_b_amend`; board/config/analysis self-tests pass; the run has
 not started yet. No amplitude/base sweep, no training.
+
+**Update (2026-12-30, Probe B-amend result).** Probe B-amend completed all 8 conditions in
+349.9 s (`TECHNICAL: PASS`). B0 and the checker/hstripe/FULL1 bridge/reference conditions
+reproduce Probe B exactly (unit max diff 0.0; all summary metrics equal), so the construction
+and evaluation path are sound. **No G0MICRO organization reaches `far_preserved_window`**:
+checker is far-preserved but mid mean +.0183; hstripe has `mid_gain_ok` (+.0392, max failing
++.1263) but fails far guard/overall; vstripe, diag, mosaic2 and random all fail far preservation
+and have negative mid mean gains (−.160/−.014/−.066/−.098), with mid c03 dropping to
+.364/.636/.636/.545 and holdout c03 to .50/.75/.625/.625. The FULL1 reference is the only
+condition with window=1 (calibration; old `positive_raw=0` because failing max +.0926 < .10).
+This is the all-fail/negative row of 03e §5: negative for the tested G0-grain microtexture
+organization angle; no more G0 patterns, threshold change or seed reroll; next is Probe C
+(inherited/free/flat-coarse attribution + minimal stronger actual-far/sampling-aware
+constraint), with base selection still deferred to Stage 1.5 after the existence decision.
+Details: [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) §6.

@@ -26,11 +26,14 @@ far-clean/overall-ok and mid mean +.0286/+.0341, but failing max +.0744/+.0800 r
 CHECKER is far-safe/weak; HSTRIPE s=1.00 meets `mid_gain_ok` but fails the far guard. See
 [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6. D2
 has not been launched as a formal stage. Under the revised v0.3 sequence, existence continues
-with **Probe B-amend** (G0-grain microtexture organization under actual far preservation), then
-Probe C; base selection and Probe D are deferred to a post-existence Stage 1.5 gate before
-design. Probe B-amend is frozen in
-[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) and
-implemented, ready to run; current results remain conditional on r250.**
+with **Probe B-amend** (G0-grain microtexture organization under actual far preservation), which
+has now run and is **negative for the tested G0-grain organization set**: no organization
+reaches `far_preserved_window`; the bridges reproduce Probe B exactly; the FULL1 reference is
+the only window=1 calibration; new G1-varying organizations fail far and mid. Next is Probe C.
+Base selection and Probe D are deferred to a post-existence Stage 1.5 gate before design.
+Details in
+[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) §6; current
+results remain conditional on r250.**
 [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md)
 remains the background/evidence brief. See
 [`11_progress_review_20261228.md`](11_progress_review_20261228.md) for the current state, archive
@@ -73,7 +76,8 @@ recorded in [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_se
 fresh-seed confirmation is recorded in
 [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md), and
 Probe B-amend (G0-grain microtexture organization) is frozen in
-[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md). The
+[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) and its
+negative result is recorded there (§6). The
 forward-only `d2_stage1_probe.py` / `launch_d2_stage1.sh` are implemented. Probe C settings and
 Stage 2/3 remain to be frozen; base selection and former Probe D are deferred to Stage 1.5
 after the existence discussion and before design. The first Step 0 run completed
@@ -84,7 +88,9 @@ pilot/D0 coverage are report-only. The five-seed Step 0 run now passed all gates
 done and was negative for the tested graft/random conditions; a focused G2-only Probe B is
 now done and is mixed/near-positive (no frozen positive; see 03c §5.1), and the seeds 5–9
 confirmation is complete and is a reproducible partial signal (see 03d §6). Probe B-amend is
-implemented and ready to run; current existence results are conditional on the fixed r250
+done and is negative for the tested G0-grain organization set (no `far_preserved_window`; see
+03e §6), with bridges reproducing Probe B exactly and the FULL1 reference as window=1
+calibration. Next is Probe C; current existence results are conditional on the fixed r250
 base. The earlier multiscale A/B/C plan is archived in git history and summarised in the
 background brief. D2 has not been launched as a formal stage yet.
 [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) remains the background and
@@ -131,7 +137,7 @@ planned afterwards because the user wants the far-optimised pattern refined for 
 | D0 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | **completed 2026-12-11** (two reproducible runs; canonical `results/temporal/scale_frontier/20261211-151846`) | H1-envelope **not** supported as written; far effect is low-frequency and lives at the legal leaf scale; D1 candidates fixed (cell 4 board px); C1 high risk if P0 finds `c* >= 5.1 board px` |
 | D1 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | **run complete** (D1 4 arms + D1b 2 arms); **C1 partial pass recorded**: D1 far cov@0.3 0.75-0.81; D1b all-frame N4 k1 far 0.88 / mid 0.60 (new best legal candidate, §10.1); order decision: D3 next | C1: far cov@0.3 >= 0.5 + uniformity floor; @0.5 report-only; worst-frame report-only |
 | D3 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | **D3 closed 2026-12-28.** D3a strict partial/no clean objective winner (`deficit` only mid-first candidate, far tradeoff; `disttarget` negative; `noeq` fails; equalisation ON). D3b delayed cosine mechanically valid (4/4 prefix PASS) but mixed/negative (0/4 full-success, no whole-window gain); only `deficit/seed4` clean positive; delayed schedule not adopted. Mid-first D3 loop closed. **Overall-first reorientation 2026-12-28; next stage D2 entry to be set** | No D3 recipe adopted; D2 remains planned; whole-pipeline overall readout first, distance profiles second; validation seeds 9-12 pending |
-| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.3); protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) (v0.2.1 + s4); settings [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) (v0.2.1-s1), [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) (v0.2.1-s2), [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) (v0.2.1-s3), [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) (v0.2.1-s4); background [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) | **v0.3 revised sequence; Stage 1 Step 0 PASS (5-seed CRN); Probe A DONE negative; Probe B DONE mixed/near-positive; confirmation (seeds 5–9) DONE reproducible partial (`positive_raw=0`: FULL1 G2 s=.50/1.00 far-clean/overall-ok, mid mean +.0286/+.0341 all seeds ≥ .02, failing max +.0744/+.0800 below .10; random controls fail far guard; CHECKER far-safe/weak; HSTRIPE s=1.00 mid_gain_ok but far guard fail; frame-270 far margin threshold-fragile; candidate mid coverage unchanged, s=1 random controls drop to .636). Stage 1 unresolved; Probe B-amend (G0-grain microtexture organization, 8 conditions) frozen and implemented, ready to run; Probe C next; base selection/former Probe D deferred to Stage 1.5 after existence; D2 not formally launched.** Step 0 preflight/smoke and LR pilot completed; pilot r20 under 5-seed CRN retains mid mean/failing gains but archived coverage/holdout gain does not replicate. v0.1 single-instance D2-A/D2-B protocol superseded | Run `STEP=probe_b_amend` on fixed r250 (G0 grain; far_preserved_window); then Probe C; then existence decision → Stage 1.5 base selection → Stage 2; no base sweep/threshold lowering/seed reroll now |
+| D2 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) (v0.3); protocol [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) (v0.2.1 + s4); settings [`03b_D2_stage1_settings.md`](03b_D2_stage1_settings.md) (v0.2.1-s1), [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md) (v0.2.1-s2), [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) (v0.2.1-s3), [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) (v0.2.1-s4); background [`12_D2_design_brief_20261228.md`](12_D2_design_brief_20261228.md) | **v0.3 revised sequence; Stage 1 Step 0 PASS (5-seed CRN); Probe A DONE negative; Probe B DONE mixed/near-positive; confirmation (seeds 5–9) DONE reproducible partial; Probe B-amend DONE negative for tested G0-grain organization set (`far_preserved_window=0` for all new orgs; bridges exact; checker far-preserved but mid +.0183; hstripe mid_gain_ok but far fails; vstripe/diag/mosaic2/random fail far and mid, mid mean −.160/−.014/−.066/−.098; FULL1 reference window=1 calibration). Stage 1 unresolved; next Probe C (attribution/constraint); base selection/former Probe D deferred to Stage 1.5 after existence; D2 not formally launched.** Step 0 preflight/smoke and LR pilot completed; pilot r20 under 5-seed CRN retains mid mean/failing gains but archived coverage/holdout gain does not replicate. v0.1 single-instance D2-A/D2-B protocol superseded | Run Probe C (inherited/free/flat-coarse + minimal stronger actual-far/sampling-aware constraint; FULL1 G2 s=.5 near-positive + HSTRIPE s=1 stress); then existence decision → Stage 1.5 base selection → Stage 2; no more G0 patterns, base sweep, threshold lowering or seed reroll |
 | D4 | [`05_D4_digital_freeze.md`](05_D4_digital_freeze.md) | planned (after D2, which follows D3) | n >= 3 seeds; print-ready artefact; legality audit |
 | P0 | [`06_P0_print_capture_calibration.md`](06_P0_print_capture_calibration.md) | planned (first physical step, after D4) | measured `r_min`/`K`/`c*`; deployable point on the D1 frontier |
 | P1 | [`07_P1_physical_verification.md`](07_P1_physical_verification.md) | planned (after P0) | digital->physical retention per band |

@@ -17,7 +17,10 @@ frozen positive. Under the revised D2 v0.3 sequence, existence continues with **
 post-existence **Stage 1.5 base-selection gate**, before Stage 2 design. Probe B-amend is now
 frozen in
 [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) and
-implemented, ready to run. The user approved this Stage 1 design
+has now run: **no new G0MICRO organization reaches `far_preserved_window`**; the bridges
+reproduce Probe B exactly, the reference FULL1 G2 s=1.00 passes the window as calibration, and
+the new G1-varying organizations fail both far and mid. This is negative for the tested
+G0-grain organization angle; next is Probe C. The user approved this Stage 1 design
 on 2026-12-29 under the D2 three-stage framework (v0.2 at approval; sequence revised to v0.3).
 It records the
 questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
@@ -367,8 +370,22 @@ reference. Eight conditions, fixed pre-projection RMS `g2_ref_std`, seeds 0–4,
 base sweep. The probe reports both old screen flags and the pre-registered continuous
 `far_preserved` / `far_preserved_window` readout (03e §4–§5). Settings:
 [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md). The
-runner/launcher support `probe_b_amend`; local board/config/analysis self-tests pass. It has not
-run yet.
+runner/launcher support `probe_b_amend`; local board/config/analysis self-tests pass. It has
+since run; see the execution note below.
+
+**Probe B-amend execution note (2026-12-30).** The run completed all 8 conditions
+(`TECHNICAL: PASS`, 349.9 s). B0 and the three bridge/reference conditions reproduce Probe B
+exactly (unit max diff 0.0; all summary metrics equal). **No G0MICRO organization reaches
+`far_preserved_window`**: checker bridge is far-preserved but mid mean +.0183; hstripe bridge
+has mid_gain_ok (+.0392, max failing +.1263) but fails far guard/overall; vstripe, diag,
+mosaic2 and random all fail far preservation and have negative mid mean gains
+(−.160/−.014/−.066/−.098), with mid c03 dropping to .364/.636/.636/.545 and holdout c03 to
+.50/.75/.625/.625. The FULL1 reference is the only condition with window=1 (calibration, not a
+new organization). This is the all-fail/negative row of 03e §5: report negative for the tested
+G0-grain microtexture organization angle, do not add G0 patterns or reroll seeds, and proceed
+to **Probe C** (attribution/constraint). Base selection stays deferred to Stage 1.5 after the
+existence decision. Full result:
+[`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md) §6.
 
 Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
 readback audit, anchor note, and a written existence decision: positive/partial → Stage 1.5
@@ -474,6 +491,7 @@ forward library `experiments/lib.py`. New forward-only pieces are
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-30 | v0.2.1-s4 B-amend result | 8 conditions complete (`TECHNICAL: PASS`, 349.9 s); bridges/reference/B0 reproduce Probe B exactly; no G0MICRO organization reaches `far_preserved_window`; checker far-preserved but mid +.0183; hstripe mid_gain_ok but far fails; vstripe/diag/mosaic2/random fail far and have negative mid mean; FULL1 reference window=1 calibration | negative for tested G0-grain microtexture organization angle; no threshold change/seed reroll; next Probe C; base selection still deferred to Stage 1.5 |
 | 2026-12-29 | v0.2.1-s4 | Probe B-amend frozen/implemented in [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md): fixed r250 + G0 4x5 grain; six G0 microtexture organizations + random + FULL1 reference; seeds 0–4; fixed `g2_ref_std`; `far_preserved_window` primary; base selection/Probe D deferred to Stage 1.5 after existence; runner/launcher support `probe_b_amend`; local tests pass, run pending | user direction: add microtexture organization under actual far preservation to existence validation; defer base selection until after existence discussion; keep r250 fixed for now |
 | 2026-12-29 | v0.2.1-s3 confirmation result | 10 conditions complete (`TECHNICAL: PASS`, 1071.0 s); boards identical to Probe B; no frozen positive (`positive_raw=0`, `specific_positive=0`); FULL1 G2 s=.50/1.00 reproducible partial signal (far-clean/overall-ok, mid mean +.0286/+.0341 all five seeds ≥ .02, failing max +.0744/+.0800 < .10); random controls fail far guard; CHECKER far-safe/weak; HSTRIPE s=1.00 mid_gain_ok but far guard fail; frame-270 margin threshold-fragile; candidate mid coverage unchanged, s=1 random controls drop to .636 | reproducible partial signal, not confirmed positive; no threshold lowering/seed reroll; move to Probe C/constraint or Stage 2 design; no training |
 | 2026-12-29 | v0.2.1-s3 | Probe B fresh-seed confirmation frozen in [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md): 10 Probe B conditions, victim seeds 5–9, same boards/thresholds, primary FULL1 G2 s=.50/1.00; runner/launcher support `probe_b_confirm`; implemented, run pending | Probe B near-positive on seeds 0–4; check victim-RNG robustness before Stage 2; no threshold change or seed shopping |

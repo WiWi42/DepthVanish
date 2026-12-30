@@ -1,9 +1,15 @@
 # D2 Stage 1 — Probe B-amend: G0-grain microtexture organization: settings (v0.2.1-s4)
 
-**Status (2026-12-29).** Frozen before the Probe B-amend run. This is the new existence angle
-approved after Probe B and its confirmation: **within a fixed coarse grain, the 1-px texture can
-be organized in different ways; the question is whether any organization preserves the actual
-far response while improving the mid response.**
+**Status (2026-12-29; result 2026-12-30).** Frozen before the run; **completed on 2026-12-30**
+(`TECHNICAL: PASS`, 8 conditions, 349.9 s). Result: **no G0MICRO organization reaches
+`far_preserved_window`**; the exact bridges reproduce Probe B, the reference FULL1 G2 s=1.00
+passes the window as calibration, and the four new G1-varying organizations fail both far and
+mid. This is negative for the tested G0-grain microtexture organization angle; details in §6.
+No threshold was changed; next is Probe C, with base selection still deferred to Stage 1.5.
+
+This is the new existence angle approved after Probe B and its confirmation: **within a fixed
+coarse grain, the 1-px texture can be organized in different ways; the question is whether any
+organization preserves the actual far response while improving the mid response.**
 
 **Parent protocol.** [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md).
 **Predecessors.** Probe B: [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md);
@@ -137,9 +143,76 @@ No seed rerolls, amplitude sweeps, base-round sweeps, or post-hoc threshold chan
 the result. Base selection remains in Stage 1.5, after the existence conclusion; Probe C comes
 after B-amend and before the existence decision.
 
+**Observed outcome.** The result falls in the fourth row: all four new organizations fail
+far preservation and/or have no positive mid response; none reaches `far_preserved_window`.
+The reference FULL1 G2 s=1.00 is the only condition with `far_preserved_window=1`, showing that
+the window is not vacuously strict; it is a calibration reference, not a new organization.
+
 ---
 
-## 6. Commands and outputs
+## 6. Probe B-amend result (2026-12-30)
+
+The run completed all 8 conditions in 349.9 s (`TECHNICAL: PASS`, git `af5dd09`; local synced
+copy `results/temporal/scale_multiplex/D2/probe_b_amend/`; server output path
+`.../D2/stage1/probe_b_amend/`). Seeds are 0–4. All three bridges are exact: the
+`G0MICRO__checker`, `G0MICRO__hstripe` and `REF__FULL1__g2_graft_s1.00` units have max absolute
+difference 0.0 from the corresponding Probe B units, and all their summary metrics equal Probe
+B's to floating-point precision; B0 also reproduces Probe B's B0 exactly.
+
+Key numbers (five-seed CRN averages, training frames; B0: overall c03 .8966, overall mean
+.4377, far c03 1.000, far mean .4359, far min .3121, mid mean .3405, mid c03 .7273):
+
+| condition | G1 dev from B0 | far c03 / mean / min | mid mean gain | max failing gain | overall c03 / mean | far_preserved / window |
+|---|---:|---|---:|---:|---|---|
+| `B0_zero` | 0 | 1.000 / .4359 / .3121 | — | — | .8966 / .4377 | 1 / 0 |
+| `G0MICRO__checker` (bridge) | 0 | 1.000 / .4361 / .3128 | +.0183 | +.0499 | .8966 / .4497 | 1 / 0 |
+| `G0MICRO__hstripe` (bridge) | 0 | .9167 / .4280 / .2429 | +.0392 | +.1263 | .8621 / .4552 | 0 / 0 |
+| `G0MICRO__vstripe` | .0279 | .8333 / .3812 / .2457 | −.1604 | +.0094 | .6897 / .3494 | 0 / 0 |
+| `G0MICRO__diag` | .0682 | .9167 / .4287 / .2923 | −.0142 | +.0789 | .8276 / .4284 | 0 / 0 |
+| `G0MICRO__mosaic2` | .1365 | .9167 / .3998 / .2739 | −.0656 | +.0622 | .8276 / .3942 | 0 / 0 |
+| `G0MICRO__random` | .1608 | .7500 / .3606 / .2453 | −.0982 | +.0260 | .7241 / .3649 | 0 / 0 |
+| `REF__FULL1__g2_graft_s1.00` | 0 | 1.000 / .4329 / .3005 | +.0325 | +.0926 | .8966 / .4504 | 1 / 1 |
+
+Reading:
+
+- **Bridge parity is exact.** The two pure G2 organizations and the FULL1 reference reproduce
+  Probe B CHECKER/HSTRIPE/FULL1 s=1.00 exactly, and B0 reproduces B0. The construction and
+  evaluation path are therefore sound.
+- **No G0MICRO organization reaches the window.** The only non-B0 conditions with
+  `far_preserved=1` are the checker bridge (mid mean gain +.0183 < .02) and the FULL1 reference
+  (window=1, calibration). The hstripe bridge has `mid_gain_ok=1` and max failing +.1263, but
+  fails far guard and overall_ok (`far_preserved=0`, window=0). All four new organizations fail
+  far preservation and have negative mid mean gain.
+- **G1-level variation inside G0 is not a free degree of freedom.** All four new organizations
+  have nonzero G1 deviation (vstripe .028, diag .068, mosaic2 .136, random .161). They do not
+  merely leak far; they can destroy the existing mid attack: mid mean gains are `−.160` (vstripe),
+  `−.014` (diag), `−.066` (mosaic2), `−.098` (random); training mid c03 falls from .7273 to
+  .3636/.6364/.6364/.5455; holdout c03 falls to .50/.75/.625/.625. The degradation is not
+  monotonic in G1 deviation (vstripe is worst at mid despite the smallest G1 deviation), so the
+  organization/geometry also matters, not just the amount of G1 content.
+- **Far behavior also degrades.** Far mean deltas are `−.055` (vstripe), `−.007` (diag),
+  `−.036` (mosaic2), `−.075` (random); far c03 drops to .833/.917/.917/.750. The worst-frame
+  losses are concentrated at frames 270/271 (and 281 for random).
+- **Only the known trade-off remains.** The G1-preserving checker is far-safe but weak mid;
+  hstripe is mid-effective but far-leaky; the FULL1 reference is the old near-positive. No new
+  organization improves on that trade-off, and no new far-safe mid-effective window appears.
+  Old `positive_raw` remains 0 for every condition; hstripe has `mid_gain_ok=1` but
+  `far_guard_pass=0`/`overall_ok=0`, so it is not a positive. No condition has
+  `specific_positive=1` (`specific_positive_conditions=0`).
+
+Decision (following §5): report **negative for the tested G0-grain microtexture organization
+angle**. Do not add more G0 patterns, reroll seeds, or lower thresholds. The next step is the
+pre-registered **Probe C** (attribution/constraint): use the G1-preserving FULL1 G2 s=.50
+near-positive and HSTRIPE s=1.00 stress case to test inherited vs free/flat-coarse detail and a
+minimal stronger actual-far/sampling-aware constraint. Base selection and Probe D remain
+deferred to Stage 1.5 after the existence decision. No sustained training. The negative does
+not rule out all microtexture organizations: it says that relaxing G1 readback inside a G0 grain
+in this pre-registered set does not produce a window, whereas the G1-preserving organizations
+retain the previously observed trade-off.
+
+---
+
+## 7. Commands and outputs
 
 ```bash
 cd /data3/luqi/yxing/stereo_PhysicalAttack
@@ -168,8 +241,9 @@ took 1210.4 s and the 10-condition confirmation took 1071.0 s). Log:
 
 ---
 
-## 7. Amendment log
+## 8. Amendment log
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-30 | v0.2.1-s4 result | 8 conditions complete (`TECHNICAL: PASS`, 349.9 s); bridges exact vs Probe B; no G0MICRO organization reaches `far_preserved_window`; checker far_preserved but mid +.0183; hstripe mid_gain_ok but far guard fails; vstripe/diag/mosaic2/random all fail far and have negative mid gain; reference FULL1 window=1 calibration | negative for tested G0-grain microtexture organization angle; no threshold change/seed reroll; next Probe C; base selection still deferred to Stage 1.5 |
 | 2026-12-29 | v0.2.1-s4 | froze Probe B-amend: fixed r250 base + G0 4x5 grain; 6 G0 microtexture organizations (checker, hstripe, vstripe, diag, mosaic2, random) at fixed pre-projection RMS `g2_ref_std`; 8 conditions incl. B0 and FULL1 G2 s=1.00 reference; seeds 0–4; new far-margin `far_preserved_window` readout; base selection and Probe D deferred to post-existence Stage 1.5 | user direction: add microtexture organization under actual far-sampling preservation to existence validation; defer base selection until after existence discussion; keep r250 fixed for now |

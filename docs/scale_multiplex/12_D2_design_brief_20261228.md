@@ -20,8 +20,10 @@ fresh-victim-seed confirmation (seeds 5–9) has now run and is a reproducible p
 frozen positive, FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and mid mean +.0286/+.0341,
 but failing max +.0744/+.0800 remains below +.10; frame-270 far margin is threshold-fragile,
 random controls fail the far guard, CHECKER is far-safe/weak, HSTRIPE s=1.00 meets mid_gain_ok
-but fails the far guard. Under the v0.3 sequence, existence continues with Probe B-amend
-(G0-grain microtexture organization; frozen/implemented, ready to run), then Probe C; base
+but fails the far guard. Under the v0.3 sequence, Probe B-amend (G0-grain microtexture
+organization) has now run and is negative for the tested G0-grain organization set: no
+`far_preserved_window`; the bridges reproduce Probe B exactly; the FULL1 reference is the only
+window=1 calibration; new G1-varying organizations fail far and mid. Next is Probe C; base
 selection/Probe D are deferred to Stage 1.5 after existence and before design. Details in
 [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6 and
 [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md).**
@@ -418,6 +420,11 @@ D3a conclusions:
   hstripe, vstripe, diag, mosaic2, random) + FULL1 reference; fixed `g2_ref_std`; seeds 0–4;
   `far_preserved_window` primary readout; base selection and former Probe D deferred to
   Stage 1.5 after existence. Current existence results remain conditional on r250.
+- Probe B-amend then completed (`TECHNICAL: PASS`, 349.9 s): bridges/B0 reproduce Probe B
+  exactly; no new G0MICRO organization reaches `far_preserved_window`; checker far-preserved
+  but mid +.0183; hstripe mid_gain_ok but far fails; vstripe/diag/mosaic2/random fail far and
+  mid (mid mean −.160/−.014/−.066/−.098); FULL1 reference window=1 calibration. Negative for
+  the tested G0-grain organization angle; next Probe C; base selection remains deferred.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently
