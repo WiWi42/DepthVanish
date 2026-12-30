@@ -1,9 +1,10 @@
 # D2 old-logic refinement probe: coarse-anchored G1 optimization for mid
 
-**Status (2026-12-30).** **Implemented; server run pending.** This is a bounded attempt at the
-old "build/optimize a refinement under a far coarse anchor" logic, to be run **before** the new
-scale-channel existence logic. It is not a result and does not reopen Stage 1.5. The new
-existence review remains the main gate; see
+**Status (2026-12-30).** **Completed; formal five-seed report: H positive, P negative.**
+This is a bounded attempt at the old "build/optimize a refinement under a far coarse anchor"
+logic, run before the new scale-channel existence logic. It is a single-base feasibility
+signal, **not an adoption result**, and does not reopen Stage 1.5. The new existence review
+remains the main gate; see
 [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md).
 
 **Question.** With a far-effective coarse texture frozen as the parent, can optimizing one
@@ -190,5 +191,94 @@ in [`experiments/probes/scale_multiplex/d2_scale_multiplex/`](../../../experimen
 This is deliberately **not** a scale-band decomposition, crossover, double dissociation or
 single-scale sufficiency test. It only asks whether the old optimize-under-coarse-anchor route
 has a far-safe mid-effective point on the fixed r250 base. It does not unhold Stage 1.5 and does
-not replace Tier 0–4 in the existence review. Its outcome is evidence for the old logic; either
-way, the next main-line step remains freezing and running the Tier 1–3 core protocol.
+not replace Tier 0–4 in the existence review. Its outcome is evidence for the old logic
+(reported in §7), not an answer to the new scale-channel question.
+
+---
+
+## 7. Result (2026-12-30)
+
+Formal report: `results/temporal/scale_multiplex/D2/oldlogic/report/` (`report.txt`,
+`verdicts.json`, `condition_summary.csv`, `per_frame.csv`). Smoke also passed. B0 parity against
+Stage 1 passed all 9 checks; each checkpoint's `_readback.txt` reports parent-readback errors
+≤ 6e-8 and the expected `d2_oldlogic`/`d2_far_hinge` flags; neither arm log has a Traceback
+(only the pre-existing mask-size warning).
+
+### 7.1 Pre-registered verdict
+
+| arm | selected checkpoint | far c03 / mean / min | overall c03 / mean | mid c03 / mean | mid mean gain | failing max gain | verdict |
+|---|---|---|---|---|---:|---:|---|
+| B0 | — | 1.000 / .4359 / .3121 | .8966 / .4377 | .7273 / .3405 | — | — | reference |
+| P parent-only | none | .9167 / .4338 / .2770 | .9310 / .4993 | .9091 / .4915 | +.1510 | +.4099 | **negative**: no far-preserved checkpoint |
+| H far-hinge | r060 | **1.000 / .4471 / .3247** | **.9655 / .4992** | **.9091 / .4829** | **+.1424** | **+.3745** | **positive old-logic signal** |
+
+All values are training frames under the five-seed CRN report (H r060 selected by the
+pre-registered rule: highest mid mean among feasible checkpoints). B0's mid c03 is 8/11; both
+P and H reach 10/11. H improves every band and the whole window: mid mean +.1424, overall
+c03 +2 training frames (.8966 → .9655), all-37 c03 .8649 → .9730, and holdout c03 .750 → 1.000
+(holdout mean .3515 → .4576). Near remains 1.000 c03 for both arms. P improves mid similarly
+but loses the hard far frame 271 (far c03 .917, far min .277 < floor .2926) and therefore has
+no feasible checkpoint.
+
+Across the trajectory, H is already feasible and positive from r020 onward (mid mean
++.1116, mid c03 +1, far c03 1.000), not only at r060; P is never feasible. H r010 has a
+transient far miss on frame 270 (far c03 .917, min .2859) and overall c03 .862; it recovers by
+r020. P's far loss is persistent (far c03 .833 at r010–r040, .917 at r050–r060).
+
+### 7.2 Far-hinge mechanism check
+
+`oldlogic_H_hinge/far_hinge.csv` shows the one-sided hinge is active on **121/720
+frame-rounds** (16.8%), mean 2.0 of 12 frames per round, in **58/60 rounds**; the maximum
+deficit is +.0217. Activity concentrates on the same hard far frames where P degrades most:
+frame 270 (10 active rounds), 271 (51), 272 (27), 273 (26), 275 (4), 281 (3).
+
+At r060, P's largest far losses versus B0 are frames 271 (−.0378), 273 (−.0500), 272
+(−.0198) and 270 (−.0092); H's far frames 270/271 instead improve (+.0232/+.0099), and its
+far mean/min improve versus B0. The hinge is one-sided, so it does not reward far improvement;
+what the P/H contrast establishes is that the structural G0 anchor alone is insufficient and
+the far-response hinge is doing the protective work. The observed far improvement in H is
+beneficial but should not be read as a separate far-enhancement objective.
+
+### 7.3 Robustness caveat: seed-averaged far criterion and checkpoint choice
+
+The pre-registered `far_preserved` uses the Stage 1 convention: average suppression across the
+five evaluation seeds per frame, then compute coverage. Under that criterion H r060 has far
+c03 1.000. Per-seed absolute coverage is slightly weaker at the hardest frame:
+
+- B0 itself has seed-2 far c03 .917 (frame 270 = .2712; far min .2712).
+- H r060 has seed-2 far c03 .917 (frame 270 = .2969); it improves far mean/min versus B0 on
+  **every** seed and matches or beats B0's far c03 on every seed. The other four seeds have
+  far c03 1.000.
+- H r040 is the only checkpoint with far c03 1.000 on **all five seeds** (far min ≥ .3011), but
+  its mid c03 is .818 on seed 4 (mean .9091). H r040 has mid mean +.1286, overall c03 .9655
+  and far mean/min .4490/.3269.
+- P r060 has far c03 .833–.917 across seeds and far min .2411–.2829; it is below B0 on far in
+  every seed.
+
+So H r060 is the pre-registered primary result (highest mid mean among feasible checkpoints),
+while H r040 is the more conservative far-robust candidate for replication. Do not silently
+swap the primary checkpoint; if a per-seed far-safety rule is wanted for the next stage, it must
+be pre-registered separately. The seed-2 threshold dip at frame 270 also means "far-safe" at
+r060 is not absolute on every victim RNG realization; it is a mean-metric result with improved
+same-seed margins over B0.
+
+### 7.4 Interpretation
+
+- **Positive old-logic signal, not adoption.** On this base, a G1 refinement optimized for mid
+  under the frozen G0 parent is far-safe and mid-effective only when the far-response hinge is
+  active. This is stronger than the Stage 1 static graft (which gave mid mean +.027 with no
+  mid-coverage gain) and, on these training bands, is above the previously reported B1/CAP81
+  profiles (different base and recipe; not a controlled cross-study comparison).
+- **The coarse anchor alone is not enough.** P has the same mid objective and even slightly
+  higher mid mean (+.1510) but leaks far (one far frame below .3, far min .277, 0/5 seeds with
+  far c03 1.0). The P/H contrast attributes the far safety to the hinge, not to the G0 anchor.
+- **Scope limits.** One base (r250), one deterministic optimization run per arm, and five
+  *evaluation* seeds (not independent training seeds/anchors). This is not a scale-band
+  separability/crossover test and does not answer the new existence review's core question.
+- **Recommended next step.** Record this as a strong old-logic feasibility signal and run one
+  minimal replication before any adoption decision: same H/P protocol on a second far-effective
+  base (e.g. r260 from the same trajectory, or an independent far-working anchor), reporting
+  both the five-seed mean and per-seed far margins; carry H r040 as the conservative checkpoint
+  and H r060 as the pre-registered mean-selected checkpoint. The Tier 0–4 scale-channel test
+  remains a separate question; this result is now relevant Tier 0 evidence that coarse-anchored
+  G1 refinement plus an explicit far hinge can produce a far-safe mid-effective point on r250.

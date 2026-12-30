@@ -8,7 +8,9 @@ reliable existence verdict for scale multiplex. The current gate is the existenc
 experiment has been implemented from that review**, and no base selection, Stage 2 design or
 training should start until it is resolved. Separately, a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
-implemented and pending a server run; it does not replace the existence gate.
+complete: its far-hinge arm H is a **positive old-logic signal** (r060 selected; mid mean +.142,
+far preserved), while parent-only P is negative (far leak). This is a single-base
+feasibility signal, not adoption; it does not replace the existence gate.
 
 ---
 
@@ -28,7 +30,7 @@ implemented and pending a server run; it does not replace the existence gate.
    [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md),
    [`d2/D2_design_brief_20261228.md`](d2/D2_design_brief_20261228.md),
    [`d2/stage1/`](d2/stage1/).
-6. Old-logic coarse-anchored G1 probe (implemented; run pending):
+6. Old-logic coarse-anchored G1 probe (completed; H positive, P negative):
    [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md).
 7. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
    [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md).
@@ -58,7 +60,7 @@ D0  envelope / frontier pre-analysis        (render-only; complete)
      └─ D3  coverage objective / stability  (closed without a winner)
          └─ D2  scale-multiplexed refinement
              ├─ Stage 1  static compatibility screen (DONE; existence under review)
-             ├─ old-logic coarse-anchored G1 probe (implemented; run pending)
+             ├─ old-logic coarse-anchored G1 probe (completed: H positive, P negative)
              ├─ existence review / core scale-channel test  <-- CURRENT GATE
              ├─ Stage 1.5  base selection (ON HOLD)
              ├─ Stage 2  mid-level design comparison (not started)
@@ -82,7 +84,7 @@ needed to be settled first.
 | D3 | closed; no objective/schedule winner; constant lr retained; whole-window plateau ~.865; validation seeds pending | [`history/D3_trajectory_objective.md`](history/D3_trajectory_objective.md) |
 | D2 plan | v0.3 three-stage mid-level plan recorded; no sustained training launched | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) |
 | D2 Stage 1 | static-screen probes complete (`TECHNICAL: PASS`); no old `positive_raw`; inherited/FARCONS FULL1 G2 s=.50 reach `far_preserved_window=1` on r250; free/flat/random fail; FARCONS HSTRIPE far guard recovered but window=0 | [`d2/stage1/`](d2/stage1/), especially [`03f_probe_c_settings.md`](d2/stage1/03f_probe_c_settings.md) §6 |
-| D2 old-logic probe | **implemented; run pending**; P (parent-only) vs H (parent + far hinge), r250 B0 + G1 mid-only, 60 rounds, five-seed CRN report | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
+| D2 old-logic probe | **completed**; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); not adoption; one-base replication pending | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
 | **scale-multiplex existence** | **reopened / underdetermined**: static compatibility on one base is not a core scale-channel existence test | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
 | Stage 1.5 base selection | **on hold** pending the renewed existence gate | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |
@@ -130,5 +132,6 @@ into pre-registered experiments.
 - `git show <rev>:<old-path>` references intentionally retain historical paths after the
   2026-12-30 directory reorganisation.
 - D2/Stage 1-3 remain forward/feasibility work until the existence gate is settled; the
-  old-logic probe is a short (60-round) bounded branch, not a sustained training launch or a
-  substitute for the renewed existence gate.
+  old-logic probe was a short (60-round) bounded branch. Its H-positive/P-negative result is a
+  single-base feasibility signal, not adoption and not a substitute for the renewed existence
+  gate.
