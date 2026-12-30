@@ -1,7 +1,7 @@
 # -*- encoding: utf-8 -*-
 """D2 scale-inherited refinement board: anchored G0 -> G1 -> G2 hierarchy.
 
-D2 v0.1 (docs/scale_multiplex/03_D2_multiscale_decoupling.md) starts from a frozen,
+D2 v0.1 (docs/scale_multiplex/d2/D2_multiscale_decoupling.md) starts from a frozen,
 far-effective anchor ``B0`` (D3a strict const/seed2024 r250) and adds zero-mean detail
 inside nested integer partitions:
 

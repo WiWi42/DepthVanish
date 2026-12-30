@@ -12,7 +12,7 @@ exp = dict(
     # --- read ONLY by src/opt_video_case_video.py (the D1 fork; all default OFF) ---
     # far_rounds: curriculum. 0 = off (train on deploy.train_frames only, historical). > 0:
     #   rounds 1..far_rounds train on deploy.train_frames; the remaining rounds train on the
-    #   whole deployed window minus the holdout set (docs/scale_multiplex/02_D1_legal_envelope.md).
+    #   whole deployed window minus the holdout set (docs/scale_multiplex/history/D1_legal_envelope.md).
     far_rounds=0,
     # min_cell_board_px: physical-legality floor. > 0 asserts that the leaf cell is at least
     #   this many board pixels in BOTH dimensions (D1 uses 4.0: 3.1 cm at the reference frame).
@@ -122,7 +122,7 @@ patch = dict(
     # --- read ONLY by src/opt_video_case_eot.py ---
     # leaf_size: optimize a grid COARSER than the unit, each value covering several board pixels,
     #   so the board cannot express detail the camera cannot resolve at the far end of the window
-    #   (docs/bandwidth_cap_design.md). (0, 0) = off. Must divide unit_size, e.g. (16,18) or
+    #   (docs/background/bandwidth_cap_design.md). (0, 0) = off. Must divide unit_size, e.g. (16,18) or
     #   (8,9) for a (32,36) unit. Implemented as a single-level pyramid; mixture is off.
     leaf_size=(0, 0),
 )
@@ -139,7 +139,7 @@ deploy = dict(
     eot_shift_px=0.0,
     eot_seed=0,
     # Which frames give gradient, which are held out, and how the window is split for reporting
-    # (docs/far_range_experiments/05_batch2_transfer_matrix.md). Frame NUMBERS of the clip, all
+    # (docs/background/far_range_experiments/05_batch2_transfer_matrix.md). Frame NUMBERS of the clip, all
     # ranges inclusive, so a set is exactly what the design note says and not a re-derivation from
     # u_px. (0, 0...) = off = the historical behaviour: every frame of the window gives gradient.
     #   train_frames   (first, last): only window frames in this range give gradient

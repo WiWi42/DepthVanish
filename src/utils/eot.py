@@ -9,7 +9,7 @@ a real camera, with its own blur and an unknown pose, would not reproduce. Drawi
 blur and sub-pixel shift for every frame, every round, makes that tuning useless: the only
 content that keeps paying off is content that works across the whole range.
 
-See docs/bandwidth_cap_design.md §5 for how this relates to capping the texel pitch.
+See docs/background/bandwidth_cap_design.md §5 for how this relates to capping the texel pitch.
 """
 
 from collections import namedtuple

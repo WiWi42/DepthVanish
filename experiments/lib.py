@@ -17,7 +17,7 @@ WHY THIS FILE EXISTS
 
 WHAT IS VENDORED FROM structural_probe.py
     The per-frame render loop and the scoring/plane-fit code are copied from
-    experiments/probes/structural_probe.py (itself copied verbatim from
+    experiments/probes/pre_scale_multiplex/structural_probe.py (itself copied verbatim from
     StereoPatchDeployer.render_patch_stereo).  It is duplicated rather than imported because a
     probe that renders only the frames it needs must not pay render_patch_stereo's full-clip
     loop, and structural_probe's own comment says the same.  Its C-group sanity check against a
@@ -61,7 +61,7 @@ TILES = (4, 5)
 USABLE_BOARD_W = 180          # 5 x 36; the 181st column is DPABoard's zero pad
 USABLE_BOARD_H = 128          # 4 x 32
 
-# Reporting bands, docs/far_range_experiments/01_evaluation_protocol.md (Dec 4 decision).
+# Reporting bands, docs/background/far_range_experiments/01_evaluation_protocol.md (Dec 4 decision).
 FAR_MAX_U_PX = 24.0
 MID_MAX_U_PX = 46.0
 
@@ -522,7 +522,7 @@ def clarity_metrics(unit: np.ndarray, z_ref: float, z_far: float = 14.5) -> dict
     Computed on the UNIT (32x36) in [-0.5, 0.5].  The width proxy is the median run length of
     bright pixels (>0) along rows and columns, in board px; `struct_px_far` converts it to frame
     pixels at z_far using "1 board px = 1 image px at z_ref" (the deployment convention).  The
-    physical gate discussed in docs/faithful_forward.md is struct_px_far >= 2; the carrier
+    physical gate discussed in docs/background/faithful_forward.md is struct_px_far >= 2; the carrier
     ablation is why the width, not the contrast, is the quantity of interest.
     """
     u = np.asarray(unit, dtype=np.float64)

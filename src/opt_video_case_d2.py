@@ -5,7 +5,7 @@
 @Author  :   yxing + D2 fork
 
 D2 v0.1 scale-inherited refinement fork
-(docs/scale_multiplex/03_D2_multiscale_decoupling.md).
+(docs/scale_multiplex/d2/D2_multiscale_decoupling.md).
 
 This fork is the D3 strict trainer with only the board parameterisation replaced:
 ``D2HierarchyBoard`` loads a frozen anchor ``B0`` (D3a strict const/seed2024 r250) and learns
@@ -50,7 +50,7 @@ from utils.eot import EOTSampler
 from utils.proxies import board_proxies
 
 # ---------------------------------------------------------------------------------------
-# Physical-robustness variant of opt_video_case_multiscale.py. See docs/bandwidth_cap_design.md
+# Physical-robustness variant of opt_video_case_multiscale.py. See docs/background/bandwidth_cap_design.md
 # for the reasoning behind every addition below.
 #
 # Forked rather than flagged for the same reason the multiscale script was: nothing in
@@ -79,7 +79,7 @@ from utils.proxies import board_proxies
 # (the .jpg is 8-bit and lossy, which matters for boards whose effect lives in fine detail).
 # NOTE with EOT on, effect.csv and metrics.csv measure the PERTURBED renders the round trained
 # on, not clean ones; evaluate clean and perturbed numbers from _unit.npy with
-# experiments/probes/robustness_probe.py.
+# experiments/probes/pre_scale_multiplex/robustness_probe.py.
 # ---------------------------------------------------------------------------------------
 from utils.tool import save_img, save_depth, save_perturb, load_image, lp_projection, round_numbers, fit_disparity_plane, apply_cli_overrides, dump_config
 from utils.plotting import plot_effect_curve, build_effect_gif
@@ -368,7 +368,7 @@ deployment_info = board_deployer.prepare_deployment(
 # simple, but specific to one board on one camera. `deploy.min_u_px` is the apparent width
 # of one tiled unit in image pixels, which is the quantity that actually governs whether
 # the victim can resolve the texture (it collapses distance, unit physical size and camera
-# resolution into one number -- see docs/patch_scale_design.md). min_u_px transfers across
+# resolution into one number -- see docs/background/patch_scale_design.md). min_u_px transfers across
 # scenes, cameras and patch designs; max_distance does not. If both are given, min_u_px
 # wins and the equivalent distance is derived from the deployment geometry.
 max_distance = cfg.deploy.max_distance if 'max_distance' in cfg.deploy else 15.0
@@ -381,10 +381,10 @@ if 'min_u_px' in cfg.deploy and cfg.deploy.min_u_px:
 
 # How fine is the optimized grid in the real world, and how far away can a camera still see it?
 # The board is sized so that ONE BOARD PIXEL IS ONE IMAGE PIXEL AT Z_ref (see
-# docs/patch_scale_design.md s1), so a board pixel is z_ref/f metres wide. One optimized value
+# docs/background/patch_scale_design.md s1), so a board pixel is z_ref/f metres wide. One optimized value
 # covers (unit / leaf) board pixels, and it stops being resolvable (covers < 1 image pixel)
 # beyond Z = pitch * f. Logged for every run, capped or not: the uncapped number is Z_ref, which
-# is the whole point of docs/bandwidth_cap_design.md s1.
+# is the whole point of docs/background/bandwidth_cap_design.md s1.
 focal_px = float(scene_loader.camera_params["Camera_0"]["intrinsic"][0, 0])
 if d2_stage == 'g1':
     _cells_per_value = 2  # G1 cells are 2x2 or 2x3 board px (min dimension 2)
@@ -457,7 +457,7 @@ elif phase2_lr:
     logger.warning(f"exp.phase2_lr={phase2_lr} is ignored because exp.far_rounds=0")
 
 # === Which window frames give gradient, which are held out, how the window is split for reporting ===
-# docs/far_range_experiments/05_batch2_transfer_matrix.md. All three keys default to "off", which
+# docs/background/far_range_experiments/05_batch2_transfer_matrix.md. All three keys default to "off", which
 # is the historical behaviour: every window frame gives gradient and nothing is held out. A frame
 # that gives no gradient is still rendered and scored at every checkpoint round (forward only), so
 # a board can be trained on one distance range and measured on all of them.
@@ -609,7 +609,7 @@ with open(proxies_csv, 'w') as f:
 
 # Period-locked target. 0 keeps the historical target (predicted disparity -> 0). k > 0 targets
 # max(true disparity - k * u_px, 0): the prediction slides by k tile widths. See
-# docs/bandwidth_cap_design.md s9 -- a hypothesis about what the successful boards already do.
+# docs/background/bandwidth_cap_design.md s9 -- a hypothesis about what the successful boards already do.
 period_k = int(cfg.model.loss.period_k) if 'period_k' in cfg.model.loss else 0
 assert period_k >= 0, f"model.loss.period_k must be >= 0, got {period_k}"
 if period_k > 0:
@@ -1131,7 +1131,7 @@ for rnd in range(1, cfg.exp.round+1):
         ef_supp = 1.0 - ef_pred_disp / (ef_gt_disp + 1e-9)
         ef_u_px = unit_width * z_ref / ef_gt_depth
         # How many tile widths the prediction moved, on average, inside the patch. ~1 means the
-        # network is matching to the neighbouring period (docs/bandwidth_cap_design.md s9).
+        # network is matching to the neighbouring period (docs/background/bandwidth_cap_design.md s9).
         ef_shift_over_u = (ef_gt_disp - ef_pred_disp) / ef_u_px
 
         with open(effect_csv, 'a') as f:

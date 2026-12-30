@@ -927,7 +927,7 @@ class StereoPatchDeployer:
                 inside each output pixel, i.e. the pixel integral a real sensor performs rather
                 than one point sample of the board. This is the forward-model fix for the
                 sub-resolution (aliasing) content the optimizer was previously allowed to use at
-                10-15 m (docs/faithful_forward.md). Partial coverage at patch borders is kept as
+                10-15 m (docs/background/faithful_forward.md). Partial coverage at patch borders is kept as
                 a fractional alpha instead of a binary mask, so the deploy mask erodes smoothly.
                 Cost is k*k grid_sample calls on the CROP canvas only (a few hundred px wide),
                 so k=4 is cheap relative to the victim forward pass.
@@ -1098,7 +1098,7 @@ class StereoPatchDeployer:
         # The destination pixel is not a point: a real sensor integrates the scene radiance over
         # its footprint. A single bilinear sample instead keeps whatever aliased high-frequency
         # content happens to land on that point, which at 10-15 m is content that cannot be
-        # printed (docs/faithful_forward.md, and the carrier/mechanism probes). Midpoint
+        # printed (docs/background/faithful_forward.md, and the carrier/mechanism probes). Midpoint
         # quadrature over k*k sub-positions replaces it by the pixel average. The block is
         # skipped entirely at k=1, so the historical render is bit-identical (E3 test S1).
         if area_samples is not None and int(area_samples) > 1:

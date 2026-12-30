@@ -1,0 +1,92 @@
+# Project documentation map
+
+This page is the entry point to `docs/`. The repository is now organised around one active
+research line and one background/history block.
+
+## Current priority (2026-12-30)
+
+**Read [`scale_multiplex/00_scale_channel_existence_review.md`](scale_multiplex/00_scale_channel_existence_review.md) first.**
+
+The completed D2 Stage 1 is a **static compatibility screen on fixed r250**, not a reliable
+existence test for scale multiplex. The existence question has been reopened around
+scale-channel separability, cross-talk, crossover and reconstruction. **Stage 1.5 base selection
+is on hold**; no new experiment has been implemented from this review.
+
+## Directory layout
+
+```
+docs/
+  README.md                       # this page
+  background/                     # pre-Dec-11 / historical evidence lines, concepts, old routes
+    README.md
+    baseline_regression/          # early reproducibility/baseline investigation
+    far_range_experiments/        # Dec-4/5 far-range experimental line
+    faithful_forward.md
+    far_range_design.md
+    bandwidth_cap_design.md
+    bandwidth_cap_experiments.md
+    patch_scale_design.md
+    frame_equalization.md
+    multiscale_mixture.md
+    reproducibility_calibration.md
+  scale_multiplex/                # active line (D0 -> D1 -> D3 -> D2 -> D4/P0/P1)
+    README.md                     # active programme map and current status
+    00_scale_channel_existence_review.md
+    foundations/                  # physical/design foundations for the active line
+      resolution_edge_and_fragility.md
+      video_attack_design.md
+    history/                      # completed earlier stages
+      D0_scale_frontier.md
+      D1_legal_envelope.md
+      D3_trajectory_objective.md
+    d2/                           # D2 plan, background brief, Stage 1 protocol/settings/results
+      D2_multiscale_decoupling.md
+      D2_design_brief_20261228.md
+      stage1/
+        03a_protocol.md
+        03b_step0_probe_a_settings.md
+        03c_probe_b_g2_settings.md
+        03d_probe_b_confirm_settings.md
+        03e_probe_b_amend_settings.md
+        03f_probe_c_settings.md
+    next_stages/                  # planned D4/P0/P1
+      D4_digital_freeze.md
+      P0_print_capture_calibration.md
+      P1_physical_verification.md
+    decisions/
+      P2_decision_tree.md         # decision tree + append-only decision log
+    reviews/
+      progress_review_20261228.md
+      session_handoff_20261224.md
+      optimization_fragility_backlog.md
+    env/README.md
+```
+
+## Recommended reading order
+
+1. [`scale_multiplex/00_scale_channel_existence_review.md`](scale_multiplex/00_scale_channel_existence_review.md)
+   — current existence logic and why Stage 1.5 is paused.
+2. [`scale_multiplex/README.md`](scale_multiplex/README.md) — active programme map and status.
+3. [`scale_multiplex/foundations/video_attack_design.md`](scale_multiplex/foundations/video_attack_design.md)
+   and [`resolution_edge_and_fragility.md`](scale_multiplex/foundations/resolution_edge_and_fragility.md)
+   — design problem and physical constraints.
+4. [`scale_multiplex/history/D0_scale_frontier.md`](scale_multiplex/history/D0_scale_frontier.md),
+   [`D1_legal_envelope.md`](scale_multiplex/history/D1_legal_envelope.md),
+   [`D3_trajectory_objective.md`](scale_multiplex/history/D3_trajectory_objective.md)
+   — completed evidence that the existence review builds on.
+5. [`scale_multiplex/d2/D2_multiscale_decoupling.md`](scale_multiplex/d2/D2_multiscale_decoupling.md)
+   and [`d2/stage1/`](scale_multiplex/d2/stage1/) — D2 plan and the completed Stage 1 static
+   screen (protocol, settings, results).
+6. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
+   and [`scale_multiplex/decisions/P2_decision_tree.md`](scale_multiplex/decisions/P2_decision_tree.md)
+   — earlier whole-project review and decision history.
+7. [`background/README.md`](background/README.md) — pre-Dec-11 context, failed routes and
+   supporting evidence.
+
+## Reading conventions
+
+- Stage documents keep their pre-registered decision rules and results in one place; later
+  status notes point to the authoritative review/decision document rather than rewriting history.
+- Historical paths in `git show <rev>:<old-path>` references are intentionally left unchanged.
+- Experiment scripts live in `experiments/probes/`, not under `docs/`; see
+  [`../experiments/README.md`](../experiments/README.md).

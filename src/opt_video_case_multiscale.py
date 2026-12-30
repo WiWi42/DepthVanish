@@ -276,7 +276,7 @@ deployment_info = board_deployer.prepare_deployment(
 # simple, but specific to one board on one camera. `deploy.min_u_px` is the apparent width
 # of one tiled unit in image pixels, which is the quantity that actually governs whether
 # the victim can resolve the texture (it collapses distance, unit physical size and camera
-# resolution into one number -- see docs/patch_scale_design.md). min_u_px transfers across
+# resolution into one number -- see docs/background/patch_scale_design.md). min_u_px transfers across
 # scenes, cameras and patch designs; max_distance does not. If both are given, min_u_px
 # wins and the equivalent distance is derived from the deployment geometry.
 max_distance = cfg.deploy.max_distance if 'max_distance' in cfg.deploy else 15.0

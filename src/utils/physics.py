@@ -23,7 +23,7 @@ CONVENTIONS
     Every function here is a no-op at its default arguments, so an unset caller reproduces the
     historical render exactly (E3 acceptance test S1).
 
-    Scope decision for E1-E3 (docs/faithful_forward.md): the probes use quantize/expose and
+    Scope decision for E1-E3 (docs/background/faithful_forward.md): the probes use quantize/expose and
     the renderer's sensor_psf; pose jitter and motion blur are defined here but are only wired
     in E4's training fork.  The E3 self-check therefore does not claim they are evaluated.
 """

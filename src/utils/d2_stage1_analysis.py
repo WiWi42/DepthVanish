@@ -22,7 +22,7 @@ FAILING_MID_TRAIN = (297, 298, 300)
 COVERAGE_THRESHOLD = 0.3
 FAR_GUARD = dict(c03=0.90, mean=0.410, min=0.273)
 
-# Minimum effect sizes frozen in docs/scale_multiplex/03b_D2_stage1_settings.md.
+# Minimum effect sizes frozen in docs/scale_multiplex/d2/stage1/03b_step0_probe_a_settings.md.
 MIN_MID_MEAN_GAIN = 0.02
 MIN_FAILING_FRAME_GAIN = 0.10
 MAX_OVERALL_MEAN_DROP = 0.005
@@ -122,7 +122,7 @@ def build_condition_summaries(per_frame: Sequence[dict],
                               summary_rows: Sequence[dict]) -> List[dict]:
     """One screening record per condition, relative to the same-run B0_zero baseline.
 
-    Screening definitions (frozen in 03b_D2_stage1_settings.md):
+    Screening definitions (frozen in 03b_step0_probe_a_settings.md):
       far_clean     = training far guard passes AND no training far coverage loss vs B0;
       mid_gain_ok   = training mid mean gain >= .02 AND at least one failing training
                       mid frame (297/298/300) improves by >= .10;

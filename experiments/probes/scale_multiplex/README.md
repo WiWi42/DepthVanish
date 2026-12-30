@@ -1,0 +1,29 @@
+# Scale-multiplex experiment scripts
+
+Scripts are grouped by the stage they belong to. Results stay under
+`results/temporal/scale_multiplex/`; documentation is under `docs/scale_multiplex/`.
+
+> **Current status (2026-12-30):** the completed D2 Stage 1 is a **static compatibility
+> screen**; scale-multiplex existence has been reopened and **Stage 1.5 is on hold**. The core
+> scale-channel test has **not** been implemented. See
+> [`../../../docs/scale_multiplex/00_scale_channel_existence_review.md`](../../../docs/scale_multiplex/00_scale_channel_existence_review.md).
+
+| stage folder | scripts / launchers | corresponding docs |
+|---|---|---|
+| `d0_scale_frontier/` | `scale_frontier.py`, `scale_frontier.SETUP.md` | `docs/scale_multiplex/history/D0_scale_frontier.md` |
+| `d1_legal_envelope/` | `d1_robustness.py`, `d1_robustness.SETUP.md`, `launch_d1_2gpu.sh`, `launch_d1b_2gpu.sh` | `docs/scale_multiplex/history/D1_legal_envelope.md` |
+| `d2_scale_multiplex/` | D2 v0.1 preflight/pilot: `d2_grid_selftest.py`, `d2_preflight.py`, `launch_d2_preflight.sh`, `launch_d2_lr_pilot.sh`; Stage 1 runner/self-tests/launcher: `d2_stage1_probe.py`, `d2_stage1_*_selftest.py`, `d2_stage1_probe_c_selftest.py`, `launch_d2_stage1.sh` | `docs/scale_multiplex/d2/D2_multiscale_decoupling.md`, `docs/scale_multiplex/d2/stage1/` |
+| `d3_trajectory_objective/` | `d3_analyze.py`, `d3a_control_gate.py`, `d3b_analyze.py`; D3/D3a/D3b/reproducibility/strictness launchers | `docs/scale_multiplex/history/D3_trajectory_objective.md` |
+
+## Notes
+
+- All stage Python scripts compute the repository root as
+  `Path(__file__).resolve().parents[4]`; `d3b_analyze.py` uses `SCRIPT_DIR.parents[3]`.
+- Launchers use the default server repo `/data3/luqi/yxing/stereo_PhysicalAttack` (override
+  with `REPO=...`) and relative `experiments/probes/scale_multiplex/...` paths from that root.
+- Stage 1 results live at `results/temporal/scale_multiplex/D2/stage1/<step>/`; the current
+  completed run is `probe_c/` (with `probe_b_g2/`, `probe_b_confirm/`, `probe_b_amend/`,
+  `probe_a/`, `step0/`).
+- The historical flat-folder paths before 2026-12-30 are retained in `git show <rev>:...`
+  references in docs; use the table above for current paths.
+- **Do not add new implementations from the existence review until its protocol is frozen.**

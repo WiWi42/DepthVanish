@@ -1,7 +1,7 @@
 # -*- encoding: utf-8 -*-
 """Pure-NumPy board construction for D2 Stage 1 forward probes.
 
-Stage 1 (``docs/scale_multiplex/03a_D2_stage1_protocol.md``) uses forward-only probes on
+Stage 1 (``docs/scale_multiplex/d2/stage1/03a_protocol.md``) uses forward-only probes on
 fixed boards.  This module builds those boards without touching the training code:
 
 * the target anchor ``B0`` is a 32x45 G0 piecewise-constant unit (D3a r250);

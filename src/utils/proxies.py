@@ -1,4 +1,4 @@
-"""Printability proxies for an optimized unit (docs/far_range_experiments/05_batch2_transfer_matrix.md s0).
+"""Printability proxies for an optimized unit (docs/background/far_range_experiments/05_batch2_transfer_matrix.md s0).
 
 The project's working belief is that a clear, low-frequency-dominated texture survives a real
 camera better than a fine one. No physical criterion exists yet, so these are PROXIES, reported

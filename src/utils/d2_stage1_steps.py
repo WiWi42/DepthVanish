@@ -113,10 +113,10 @@ PROBE_C_FAR_AREA_SAMPLES = 4
 PROBE_C_FAR_TOLERANCE = 0.50
 
 SETTINGS_DOC = {
-    "step0": "docs/scale_multiplex/03b_D2_stage1_settings.md",
-    "probe_a": "docs/scale_multiplex/03b_D2_stage1_settings.md",
-    "probe_b_g2": "docs/scale_multiplex/03c_D2_stage1_probe_b_g2_settings.md",
-    "probe_b_confirm": "docs/scale_multiplex/03d_D2_stage1_probe_b_confirm_settings.md",
-    "probe_b_amend": "docs/scale_multiplex/03e_D2_stage1_probe_b_amend_settings.md",
-    "probe_c": "docs/scale_multiplex/03f_D2_stage1_probe_c_settings.md",
+    "step0": "docs/scale_multiplex/d2/stage1/03b_step0_probe_a_settings.md",
+    "probe_a": "docs/scale_multiplex/d2/stage1/03b_step0_probe_a_settings.md",
+    "probe_b_g2": "docs/scale_multiplex/d2/stage1/03c_probe_b_g2_settings.md",
+    "probe_b_confirm": "docs/scale_multiplex/d2/stage1/03d_probe_b_confirm_settings.md",
+    "probe_b_amend": "docs/scale_multiplex/d2/stage1/03e_probe_b_amend_settings.md",
+    "probe_c": "docs/scale_multiplex/d2/stage1/03f_probe_c_settings.md",
 }
