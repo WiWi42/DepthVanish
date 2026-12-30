@@ -204,7 +204,7 @@ verify_arm() {
   if grep -q "Traceback" "$logf"; then die "$name log has Traceback"; fi
   grep -q "D2 OLD-LOGIC PROTOCOL" "$logf" \
     || die "$name is missing the D2 old-logic protocol log"
-  grep -q "give gradient 286-290,295-300 (11 frames)" "$logf" \
+  grep -Fq "give gradient 286-290,295-300 (11)" "$logf" \
     || die "$name did not run the mid-only 11-frame data protocol"
   if [ "$hinge" = "1" ]; then
     grep -q "D2 FAR HINGE ENABLED" "$logf" || die "$name missing FAR HINGE enabled log"
