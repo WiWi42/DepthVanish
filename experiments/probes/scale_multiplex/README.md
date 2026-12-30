@@ -4,8 +4,9 @@ Scripts are grouped by the stage they belong to. Results stay under
 `results/temporal/scale_multiplex/`; documentation is under `docs/scale_multiplex/`.
 
 > **Current status (2026-12-30):** the completed D2 Stage 1 is a **static compatibility
-> screen**; scale-multiplex existence has been reopened and **Stage 1.5 is on hold**. The core
-> scale-channel test has **not** been implemented. A bounded **old-logic** probe has completed
+> screen**; scale-multiplex existence has been re-expressed as two gates (Gate A mechanism,
+> Gate B distance-robust realization) and **Stage 1.5 is on hold**. The two-gate protocol has
+> **not** been frozen and no new implementation exists. A bounded **old-logic** probe has completed
 > (`launch_d2_oldlogic.sh`, see
 > [`docs/scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](../../../docs/scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)).
 > Formal report: H positive, P negative; archived at user direction, no immediate follow-up;

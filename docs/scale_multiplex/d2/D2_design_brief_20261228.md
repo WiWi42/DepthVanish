@@ -4,7 +4,8 @@
 > static compatibility screen on fixed r250, not as an existence verdict for scale multiplex.
 > The current existence logic is in
 > [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md);
-> Stage 1.5 is on hold pending the core scale-channel test.
+> Stage 1.5 is on hold pending the two-gate review (Gate A mechanism, Gate B distance-robust
+> realization).
 
 **Date:** 2026-12-28
 **Status (updated 2026-12-30):** background/evidence document. The active D2 **v0.3 three-stage

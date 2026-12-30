@@ -5,8 +5,8 @@
 > pre-review decision ("constrained existence/carrier signal ... next Stage 1.5") is reopened
 > by [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md):
 > fixed-r250 static G2 compatibility does not test the core scale-channel structure. No base
-> selection, Stage 2 design or training should start until that review's core test is completed
-> and interpreted.
+> selection, Stage 2 design or training should start until that review's two gates (A mechanism,
+> B distance-robust realization) are settled and interpreted.
 
 **Status (2026-12-29).** **v0.3 framework (revised v0.2 sequence); the previous v0.1
 single-implementation training plan is superseded.** The big question of D2 is whether **scale multiplex** — a single static patch

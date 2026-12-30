@@ -8,14 +8,18 @@ research line and one background/history block.
 **Read [`scale_multiplex/00_scale_channel_existence_review.md`](scale_multiplex/00_scale_channel_existence_review.md) first.**
 
 The completed D2 Stage 1 is a **static compatibility screen on fixed r250**, not a reliable
-existence test for scale multiplex. The existence question has been reopened around
-scale-channel separability, cross-talk, crossover and reconstruction. **Stage 1.5 base selection
-is on hold**; no new experiment has been implemented from this review. Separately, a bounded
-old-logic probe ([coarse-anchored G1 refinement](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md))
-is complete and archived at user direction: H (far hinge) is a positive old-logic digital
-signal, P (parent-only) is negative; it side-provides a multiplex success possibility, but is
-not adoption, not physical/distance-robustness evidence, and does not replace the existence
-gate. The clarified physical-deployment definition and DepthVanish priors are in
+existence test for scale multiplex. The existence question is now expressed as **two sequential
+gates**: **Gate A** asks whether the old-logic H-like success is genuinely scale-compositional
+(forward-only on existing H/P/B0/B1 assets: decomposition, crossover, single-scale sufficiency);
+**Gate B** asks whether it can be realized as a **distance-robust**, DepthVanish-prior-compatible
+texture. **Stage 1.5 base selection is on hold**; no new experiment has been implemented from
+this review. Separately, a bounded old-logic probe
+([coarse-anchored G1 refinement](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)) is
+complete and archived at user direction: H (far hinge) is a positive old-logic **digital
+witness**, P (parent-only) is negative; it side-provides a multiplex success possibility, but is
+not adoption, not physical/distance-robustness evidence, and does not replace Gates A/B. Its
+assets are reused only as forward-only Gate A stimuli. The clarified physical-deployment
+definition and DepthVanish priors are in
 [`scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md`](scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md).
 
 ## Directory layout
@@ -73,7 +77,8 @@ docs/
 ## Recommended reading order
 
 1. [`scale_multiplex/00_scale_channel_existence_review.md`](scale_multiplex/00_scale_channel_existence_review.md)
-   — current existence logic and why Stage 1.5 is paused.
+   — current two-gate existence logic (Gate A mechanism, Gate B distance-robust realization)
+   and why Stage 1.5 is paused.
 2. [`scale_multiplex/README.md`](scale_multiplex/README.md) — active programme map and status.
 3. [`scale_multiplex/foundations/video_attack_design.md`](scale_multiplex/foundations/video_attack_design.md)
    and [`resolution_edge_and_fragility.md`](scale_multiplex/foundations/resolution_edge_and_fragility.md)
@@ -89,7 +94,8 @@ docs/
    screen (protocol, settings, results).
 7. [`scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)
    — completed/archived old-logic probe: coarse-anchored G1 mid refinement with/without far
-   hinge (H positive, P negative; side evidence for multiplex possibility; not physical).
+   hinge (H positive, P negative; side evidence for multiplex possibility; not physical; assets
+   reused only as forward-only Gate A stimuli).
 8. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
    and [`scale_multiplex/decisions/P2_decision_tree.md`](scale_multiplex/decisions/P2_decision_tree.md)
    — earlier whole-project review and decision history.

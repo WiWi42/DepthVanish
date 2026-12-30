@@ -6,7 +6,7 @@ under a far coarse anchor" logic, run before the new scale-channel existence log
 single-base **digital** feasibility signal (side-providing a possibility of multiplex success),
 **not an adoption result**, **not physical/distance-robustness evidence**, and does not reopen
 Stage 1.5. No immediate follow-up is planned; revisit if needed later. The new existence review
-remains the main gate; see
+remains the main gate, and H/P/B0 are reused there only as forward-only stimuli; see
 [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md).
 
 **Question.** With a far-effective coarse texture frozen as the parent, can optimizing one
@@ -193,8 +193,9 @@ in [`experiments/probes/scale_multiplex/d2_scale_multiplex/`](../../../experimen
 This is deliberately **not** a scale-band decomposition, crossover, double dissociation or
 single-scale sufficiency test. It only asks whether the old optimize-under-coarse-anchor route
 has a far-safe mid-effective point on the fixed r250 base. It does not unhold Stage 1.5 and does
-not replace Tier 0–4 in the existence review. Its outcome is evidence for the old logic
-(reported in §7), not an answer to the new scale-channel question.
+not replace Gates A or B in the existence review. Its outcome is evidence for the old logic
+(reported in §7) and a **witness input** to Gate A; its saved assets are used only as
+forward-only stimuli, not retrained, and the result is not itself a scale-composition proof.
 
 ---
 
@@ -276,7 +277,8 @@ same-seed margins over B0.
   far c03 1.0). The P/H contrast attributes the far safety to the hinge, not to the G0 anchor.
 - **Scope limits.** One base (r250), one deterministic optimization run per arm, and five
   *evaluation* seeds (not independent training seeds/anchors). This is not a scale-band
-  separability/crossover test and does not answer the new existence review's core question.
+  separability/crossover test and does not by itself answer the new two-gate existence review;
+  it supplies a digital witness and forward-only stimuli for Gate A, not the mechanism verdict.
 - **Not physical-deployment evidence.** H r060 is a continuous-tone G1 board trained and
   evaluated with the clean area4 digital forward. It does not establish distance robustness or
   physical deployment. In this project "physical deployment" primarily means the texture's

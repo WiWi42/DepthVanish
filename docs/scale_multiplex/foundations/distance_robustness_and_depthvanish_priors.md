@@ -124,7 +124,7 @@ in the corresponding stage/protocol before running.
 - The result does **not** establish distance robustness or physical deployment; H r060 is
   continuous-tone and was trained/evaluated under area4 clean forward. Its value is the
   multiplex feasibility signal.
-- The main existence question remains separate (Tier 0–4 in
+- The main existence question remains separate (Gates A and B in
   [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md)).
   The physical-deployment clarification is recorded now so that future candidate design, D4,
   P0 and P1 do not silently treat print-capture fidelity or clean digital scores as the whole

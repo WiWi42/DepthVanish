@@ -1,26 +1,29 @@
 # Scale-multiplexed patch for stereo video — active programme map
 
-**Status (2026-12-30).** **Existence reopened; Stage 1.5 on hold.** D0, D1/D1b and D3 are
-complete. D2 Stage 1 ran its pre-registered static-screen probes (Step 0, A, B, confirmation,
-B-amend, C) and produced a constrained static signal on fixed r250, but that is **not** a
-reliable existence verdict for scale multiplex. The current gate is the existence review in
-[`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md); **no new
-experiment has been implemented from that review**, and no base selection, Stage 2 design or
-training should start until it is resolved. Separately, a bounded **old-logic** probe
+**Status (2026-12-30).** **Existence re-expressed as two gates; Stage 1.5 on hold.** D0, D1/D1b
+and D3 are complete. D2 Stage 1 ran its pre-registered static-screen probes (Step 0, A, B,
+confirmation, B-amend, C) and produced a constrained static signal on fixed r250, but that is
+**not** a reliable existence verdict for scale multiplex. The current gate is the revised
+existence review in [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md):
+**Gate A** asks whether the H-like success is genuinely scale-compositional (forward-only on
+existing H/P/B0/B1 assets), and **Gate B** asks whether it can be realized as a distance-robust,
+DepthVanish-prior-compatible texture. **No new experiment has been implemented from that
+review**, and no base selection, Stage 2 design or training should start until it is resolved.
+Separately, a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
 complete: its far-hinge arm H is a **positive old-logic signal** (r060 selected; mid mean +.142,
 far preserved), while parent-only P is negative (far leak). This is a single-base
 digital feasibility signal, not adoption and not physical/distance-robustness evidence. The
 old-logic branch is **completed and archived** at user direction; no immediate follow-up is
-planned, and it does not replace the existence gate.
+planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
 
 ---
 
 ## Read this first
 
-1. [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) — why the
-   current Stage 1 is underdetermined, the scale-channel hypotheses, and the core-first
-   verification logic.
+1. [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) — the two-gate
+   verification logic (Gate A mechanism, Gate B distance-robust realization), built from H/P,
+   D0/D1 and the clarified physical-deployment definition.
 2. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
 3. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
@@ -46,7 +49,7 @@ planned, and it does not replace the existence gate.
 
 | path | role |
 |---|---|
-| [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) | current existence-gate logic; supersedes using Stage 1 static screen as an existence verdict |
+| [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) | current two-gate existence logic (Gate A mechanism, Gate B distance-robust realization); supersedes using Stage 1 static screen as an existence verdict |
 | [`foundations/`](foundations/) | physical/design foundations for this line (`video_attack_design.md`, `resolution_edge_and_fragility.md`, `distance_robustness_and_depthvanish_priors.md`) |
 | [`history/`](history/) | completed earlier stages: `D0_scale_frontier.md`, `D1_legal_envelope.md`, `D3_trajectory_objective.md` |
 | [`d2/`](d2/) | D2 plan (`D2_multiscale_decoupling.md`), background brief, and `stage1/` protocol/settings/results |
@@ -64,9 +67,9 @@ D0  envelope / frontier pre-analysis        (render-only; complete)
  └─ D1/D1b  legal-envelope retraining       (complete; B1 all-frame reference)
      └─ D3  coverage objective / stability  (closed without a winner)
          └─ D2  scale-multiplexed refinement
-             ├─ Stage 1  static compatibility screen (DONE; existence under review)
+             ├─ Stage 1  static compatibility screen (DONE; static screen only)
              ├─ old-logic coarse-anchored G1 probe (completed/archived: H positive, P negative)
-             ├─ existence review / core scale-channel test  <-- CURRENT GATE
+             ├─ existence review v2: Gate A mechanism -> Gate B distance-robust realization  <-- CURRENT GATE
              ├─ Stage 1.5  base selection (ON HOLD)
              ├─ Stage 2  mid-level design comparison (not started)
              └─ Stage 3  stable training/generalization (not started)
@@ -89,9 +92,9 @@ needed to be settled first.
 | D3 | closed; no objective/schedule winner; constant lr retained; whole-window plateau ~.865; validation seeds pending | [`history/D3_trajectory_objective.md`](history/D3_trajectory_objective.md) |
 | D2 plan | v0.3 three-stage mid-level plan recorded; no sustained training launched | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) |
 | D2 Stage 1 | static-screen probes complete (`TECHNICAL: PASS`); no old `positive_raw`; inherited/FARCONS FULL1 G2 s=.50 reach `far_preserved_window=1` on r250; free/flat/random fail; FARCONS HSTRIPE far guard recovered but window=0 | [`d2/stage1/`](d2/stage1/), especially [`03f_probe_c_settings.md`](d2/stage1/03f_probe_c_settings.md) §6 |
-| D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
-| **scale-multiplex existence** | **reopened / underdetermined**: static compatibility on one base is not a core scale-channel existence test | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
-| Stage 1.5 base selection | **on hold** pending the renewed existence gate | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
+| D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up; H/P/B0 reused only as forward-only Gate A stimuli | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
+| **scale-multiplex existence** | **two-gate review (v2)**: (A) is H-like success genuinely scale-compositional (forward-only H/P/B0/B1 decomposition, crossover, sufficiency)? (B) can it be realized as a distance-robust, DepthVanish-prior-compatible texture? Static compatibility is not an existence verdict | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
+| Stage 1.5 base selection | **on hold** pending Gates A and B | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |
 | D4 / P0 / P1 / P2 | planned / calibration / physical verification / decision tree | [`next_stages/`](next_stages/), [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md) |
 
@@ -113,8 +116,8 @@ needed to be settled first.
 - **D2 Stage 1 (static screen only):** fixed r250 + G0/G1/G2; inherited/FARCONS FULL1 G2 s=.50
   give far c03 1.000, far min .3052/.3079, mid mean gain +.0267/+.0242, overall c03 .8966 = B0;
   old `positive_raw=0`; G1/G1+G2/G0 organizations and free/flat/random controls fail. See
-  [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) §1 for why
-  this is underdetermined for scale multiplex.
+  [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) §3 for why
+  this is not an existence verdict for scale multiplex.
 
 ---
 
@@ -140,4 +143,5 @@ into pre-registered experiments.
   old-logic probe was a short (60-round) bounded branch. Its H-positive/P-negative result is a
   single-base digital feasibility signal and side evidence for multiplex success possibility;
   it is not adoption, not physical/distance-robustness evidence, and not a substitute for the
-  renewed existence gate. The old-logic branch is closed for now.
+  two-gate review. Its saved assets are reused only as forward-only Gate A stimuli; the
+  old-logic training branch is closed for now.
