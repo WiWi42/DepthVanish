@@ -253,8 +253,9 @@ OVERWRITE=1 STEP=probe_b_g2 GPU=4 bash experiments/probes/scale_multiplex/launch
 (19 conditions × 5 seeds; ~14–16 min on a free GPU).
 
 Follow-up: Probe C (inheritance/constraint attribution and actual-far sampling tolerance) is
-frozen in [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and
-implemented; Probe D (anchor sensitivity) is merged into the post-existence Stage 1.5
+frozen in [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and has
+completed (result in 03f §6: constrained existence/carrier signal on fixed r250; next is Stage
+1.5 base selection); Probe D (anchor sensitivity) is merged into the post-existence Stage 1.5
 base-selection gate; Stage 2 design comparison and Stage 3 training/generalization remain
 deferred.
 

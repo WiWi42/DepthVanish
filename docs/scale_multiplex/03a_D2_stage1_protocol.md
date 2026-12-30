@@ -21,9 +21,13 @@ has now run: **no new G0MICRO organization reaches `far_preserved_window`**; the
 reproduce Probe B exactly, the reference FULL1 G2 s=1.00 passes the window as calibration, and
 the new G1-varying organizations fail both far and mid. This is negative for the tested
 G0-grain organization angle. **Probe C** (inheritance/constraint attribution plus a minimal
-actual-far sampling tolerance) is now frozen in
-[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and implemented; its
-run is pending, after which the Stage 1 existence decision is written. The user approved this Stage 1 design
+actual-far sampling tolerance) is recorded in
+[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and has now run
+(`TECHNICAL: PASS`, 345.9 s): the inherited and actual-far-constrained FULL1 G2 s=.50 carriers
+reach `far_preserved_window=1`; FREE/FLAT/RANDOM controls fail; FARCONS HSTRIPE recovers the
+far guard but misses the full window; old `positive_raw` remains 0. **Stage 1 existence
+decision (2026-12-30): constrained existence/carrier signal on fixed r250; next is the Stage
+1.5 base-selection gate.** The user approved this Stage 1 design
 on 2026-12-29 under the D2 three-stage framework (v0.2 at approval; sequence revised to v0.3).
 It records the
 questions, probes, controls, readouts and decision logic before any Stage 1 result exists. The
@@ -316,7 +320,8 @@ existence probes.
 6. **Step 1e — Probe C (attribution/constraint).** Use B/B-amend candidates to compare
    inherited vs free/flat-coarse detail and test a minimal stronger actual-far/sampling-aware
    constraint before the existence decision. Settings:
-   [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md); run pending.
+   [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md); run complete;
+   result in 03f §6.
 7. **Step 2 — existence decision.** Summarize whether a far-preserved, mid-responsive fine
    structure exists under the current r250 base and constraints. Only a positive or
    sufficiently strong partial signal proceeds to base selection; otherwise report negative
@@ -414,9 +419,27 @@ carrier, built from the actual deployment homographies for the 12 training far f
 views, `area_samples=4`, aligned 2x2 far-pixel blocks) and applied by closed-form ridge
 projection in the exact zero-G1/G0-mean subspace. No victim gradients, no training, no
 amplitude or tolerance sweep. The runner/launcher support `probe_c`; local board, operator,
-projection, bridge and config self-tests pass; the run is pending. Full settings and decision
-logic:
+projection, bridge and config self-tests pass. Full settings and decision logic:
 [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md).
+
+**Probe C execution note (2026-12-30).** The run completed all 8 conditions (`TECHNICAL: PASS`,
+345.9 s, seeds 0–4). B0 and both inherited bridges reproduce Probe B exactly (unit max diff
+0.0; all comparable metrics equal). The FAROP operator used 12 training far frames, both views
+and 2x2 far-pixel blocks: 34,788 rows, effective rank 1152 equal to the parent-nullspace
+dimension (exact far consistency would force zero detail). `INHERIT__FULL1_g2_s0.50` and
+`FARCONS__FULL1_g2_s0.50` both reach `far_preserved_window=1`; the constraining projection
+(far RMS ratio target .50, post-graft .513; detail retention .79) keeps far c03 1.000, far min
+.3079, mid gain +.0242 and overall c03 .8966. `FARCONS__HSTRIPE_g2_s1.00` recovers the far
+guard (far min .2429 → .2824, far mean Δ −.0079 → −.0024) and keeps mid gain +.0289, but far
+c03 .917 < B0 1.000, far min < floor .2926 and overall c03 .862 < B0 .897 keep window=0.
+`FREE__FULL1_full_match` loses far and has mid gain +.0043; `FLAT__FULL1_g2_s0.50` collapses
+all bands; `RANDOM__free_full_match` has mid gain −.0766; old `positive_raw=0` everywhere.
+**Stage 1 existence decision:** constrained existence/carrier signal on fixed r250 (not an
+adoption result and not old positive_raw); attribution supports parent-mean inheritance and
+the B0 coarse envelope; 0.50 tolerance preserves the near-positive window but is not
+sufficient for the full HSTRIPE window. No threshold/tolerance/seed change. Next is **Stage
+1.5 base selection**; no Stage 2 design or training yet. Full result:
+[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) §6.
 
 Stage 1 has no training step. Outputs are a response map, graft table, attribution controls,
 readback audit, anchor note, and a written existence decision: positive/partial → Stage 1.5
@@ -463,6 +486,14 @@ Additional interpretation rules:
   the pre-registered 0.50 far-detail RMS tolerance on FULL1 s=.50 and HSTRIPE s=1.00. A bridge
   failure aborts interpretation. No threshold/tolerance lowering, seed reroll or base selection
   is allowed; the result feeds the existence decision (03f §5).
+- **Stage 1 existence decision (2026-12-30):** Probe C yields a **constrained existence/carrier
+  signal**. The inherited and actual-far-constrained FULL1 G2 s=.50 carriers reach
+  `far_preserved_window=1`; FREE/FLAT/RANDOM fail and support the value of parent-mean
+  inheritance and the B0 coarse envelope. FARCONS recovers the HSTRIPE far guard but not its
+  full window, so 0.50 tolerance is adequate for the near-positive, not universally sufficient.
+  Old `positive_raw=0`, far margins remain seed-sensitive, and fixed-r250 results are
+  conditional. This is a sufficiently strong partial for Stage 1; proceed to **Stage 1.5 base
+  selection**, not Stage 2 design or training. No threshold/tolerance/seed/base change here.
 
 A Stage 1 positive signal is not an adoption result; it first passes Stage 1.5 base selection
 before Stage 2 design. If Stage 1 is negative, D2 should report that negative result and stop
@@ -530,6 +561,7 @@ forward library `experiments/lib.py`. New forward-only pieces are
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-30 | v0.2.1-s5 Probe C result + Stage 1 existence decision | 8 conditions complete (`TECHNICAL: PASS`, 345.9 s, seeds 0–4); bridges/B0 exact; operator 34,788 rows / effective rank 1152 = parent-nullspace dim; no old positive (`positive_raw=0`); `INHERIT__FULL1_g2_s0.50` and `FARCONS__FULL1_g2_s0.50` reach `far_preserved_window=1`; FREE/FLAT/RANDOM fail; FARCONS HSTRIPE recovers far guard (far min .2429→.2824) but window=0 (far c03 .917, far min < floor .2926, overall c03 .862 < B0 .897) | constrained existence/carrier signal on fixed r250 (sufficiently strong partial); attribution supports parent-mean inheritance and B0 coarse envelope; 0.50 tolerance adequate for near-positive but not full HSTRIPE window; no threshold/tolerance/seed change; next Stage 1.5 base-selection gate; no Stage 2/training yet |
 | 2026-12-30 | v0.2.1-s5 | Probe C frozen/implemented in [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md): fixed r250; 8 conditions (B0, FULL1 s=.50 and HSTRIPE s=1 bridges, free full-detail, flat-coarse, free random, two FARCONS boards); actual-far operator on training far frames 270–276/281–285, both views, 2x2 far-pixel blocks, area4; far-detail RMS tolerance 0.50; `far_preserved_window` primary; runner/launcher support `probe_c`; local tests pass, run pending | B-amend negative for G0-grain organization; protocol §3C requires inheritance/free/flat-coarse attribution plus a minimal stronger actual-far constraint before the existence decision; base selection still deferred to Stage 1.5 |
 | 2026-12-30 | v0.2.1-s4 B-amend result | 8 conditions complete (`TECHNICAL: PASS`, 349.9 s); bridges/reference/B0 reproduce Probe B exactly; no G0MICRO organization reaches `far_preserved_window`; checker far-preserved but mid +.0183; hstripe mid_gain_ok but far fails; vstripe/diag/mosaic2/random fail far and have negative mid mean; FULL1 reference window=1 calibration | negative for tested G0-grain microtexture organization angle; no threshold change/seed reroll; next Probe C; base selection still deferred to Stage 1.5 |
 | 2026-12-29 | v0.2.1-s4 | Probe B-amend frozen/implemented in [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md): fixed r250 + G0 4x5 grain; six G0 microtexture organizations + random + FULL1 reference; seeds 0–4; fixed `g2_ref_std`; `far_preserved_window` primary; base selection/Probe D deferred to Stage 1.5 after existence; runner/launcher support `probe_b_amend`; local tests pass, run pending | user direction: add microtexture organization under actual far preservation to existence validation; defer base selection until after existence discussion; keep r250 fixed for now |

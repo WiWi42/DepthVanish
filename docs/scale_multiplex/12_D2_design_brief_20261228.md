@@ -15,7 +15,7 @@ rerun passed all gates on 2026-12-29. Probe A then ran and was negative for the 
 graft/random design space: far leakage in every graft, no positive screen. Probe B (G2-only)
 then ran and is mixed/near-positive: no frozen positive, but FULL1 G2-only s=.50/1.00 is
 far-clean with mid mean +.0267/+.0325 and misses only the failing-frame +.10 component; random
-G2 and HSTRIPE leak far, CHECKER is far-safe but weaker mid. Stage 1 remains unresolved; a
+G2 and HSTRIPE leak far, CHECKER is far-safe but weaker mid. Stage 1 was unresolved at that point; a
 fresh-victim-seed confirmation (seeds 5–9) has now run and is a reproducible partial signal: no
 frozen positive, FULL1 G2 s=.50/1.00 reproduce far-clean/overall-ok and mid mean +.0286/+.0341,
 but failing max +.0744/+.0800 remains below +.10; frame-270 far margin is threshold-fragile,
@@ -27,9 +27,11 @@ window=1 calibration; new G1-varying organizations fail far and mid. Next is Pro
 selection/Probe D are deferred to Stage 1.5 after existence and before design. Details in
 [`03d_D2_stage1_probe_b_confirm_settings.md`](03d_D2_stage1_probe_b_confirm_settings.md) §6 and
 [`03e_D2_stage1_probe_b_amend_settings.md`](03e_D2_stage1_probe_b_amend_settings.md);
-Probe C is frozen in
-[`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and implemented, run
-pending.**
+Probe C is complete: no old positive, but inherited and actual-far-constrained FULL1 G2 s=.50
+both reach `far_preserved_window=1`; attribution supports parent-mean inheritance and the B0
+coarse envelope, while FARCONS HSTRIPE recovers the far guard but misses the full window.
+Stage 1 existence decision: constrained existence/carrier signal on fixed r250 (sufficiently
+strong partial); next is Stage 1.5 base selection.**
 D2 has not been launched as a formal stage.
 This brief remains the evidence,
 failure-history and user-direction background; sections that speak of a pending design or a
@@ -75,7 +77,7 @@ tree when a gate fails.
 | D3a | complete 2026-12-27 | strict objective screen; no clean objective winner; `deficit` is only mid-first candidate, with far trade-off; `disttarget` negative; `noeq` fails; equalisation stays ON |
 | D3b | complete 2026-12-28 | onset-aware delayed cosine mechanically valid (4/4 prefix PASS) but negative/mixed; 0/4 full-success; not adopted |
 | **D3** | **closed 2026-12-28** | mid-first objective/schedule loop stopped; constant lr retained; no D3 winner |
-| **D2** | **v0.3 revised sequence recorded; Stage 1 Step 0 PASS, A negative, B near-positive, confirmation partial; B-amend DONE negative; Probe C frozen/implemented; not formally launched** | D2 doc: Stage 1 existence/mechanism probes (protocol in `03a_D2_stage1_protocol.md`; settings in `03b`/`03c`/`03d`/`03e`/`03f`) → post-existence Stage 1.5 base selection → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
+| **D2** | **v0.3 revised sequence recorded; Stage 1 Step 0 PASS, A negative, B near-positive, confirmation partial; B-amend DONE negative; Probe C DONE: constrained existence/carrier signal; next Stage 1.5 base selection; not formally launched** | D2 doc: Stage 1 existence/mechanism probes (protocol in `03a_D2_stage1_protocol.md`; settings in `03b`/`03c`/`03d`/`03e`/`03f`) → post-existence Stage 1.5 base selection → Stage 2 mid-level design comparison → Stage 3 stable training/generalization; v0.1 protocol superseded; preflight/smoke and LR pilot run; old A/B/C plan archived |
 | D4 | planned | digital candidate freeze (n ≥ 3 seeds, print-ready artefact, legality audit, cross-model inference) |
 | P0 / P1 / P2 | not started | print-capture calibration; physical verification; conditional decision tree |
 
@@ -428,12 +430,14 @@ D3a conclusions:
   but mid +.0183; hstripe mid_gain_ok but far fails; vstripe/diag/mosaic2/random fail far and
   mid (mid mean −.160/−.014/−.066/−.098); FULL1 reference window=1 calibration. Negative for
   the tested G0-grain organization angle.
-- Probe C is frozen in
-  [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) and implemented:
+- Probe C is recorded in
+  [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md):
   inherited vs free/flat-coarse/free-random attribution on FULL1 G2 s=.50, exact HSTRIPE s=1.00
   stress bridge, and FARCONS (actual-far operator on training far frames, both views, 2x2
-  far-pixel blocks, area4; far-detail RMS tolerance 0.50). Run pending; existence decision
-  follows; base selection remains deferred to Stage 1.5.
+  far-pixel blocks, area4; far-detail RMS tolerance 0.50). No old positive; inherited and
+  FARCONS FULL1 G2 s=.50 both reach `far_preserved_window=1`; FREE/FLAT/RANDOM fail; FARCONS
+  HSTRIPE recovers far guard but misses full window. Stage 1 existence decision: constrained
+  existence/carrier signal on fixed r250; next is Stage 1.5 base selection.
 - Step 0 preflight/smoke passed; a 20-round LR pilot was run on anchor `const/seed2024` r250
   (lr 0.01/0.02/0.05). lr=0.01 gave an existence/effectiveness signal at r20 (all-37 coverage
   .892, mean .461, holdout c03 .875, far guard passing at r20) but far guard failed transiently
@@ -813,7 +817,7 @@ and the failure history above.
 | [`video_attack_design.md`](video_attack_design.md) | original design hypotheses, fixed settings, stage plan, guardrails; some D2 assumptions are historical |
 | [`03_D2_multiscale_decoupling.md`](03_D2_multiscale_decoupling.md) | active D2 v0.3 three-stage mid-level plan with post-existence Stage 1.5 base-selection gate; LR pilot results; old v0.1 training protocol and A/B/C plan archived in git history |
 | [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) | approved D2 Stage 1 protocol (v0.2.1): graft, scale/visibility scan, inheritance attribution, anchor control; readouts, decision logic and settings-to-freeze list |
-| [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) | Probe C settings/implementation: inherited vs free/flat-coarse/free-random attribution; actual-far 2x2-block observation operator; far-detail RMS tolerance 0.50; decision logic; run pending |
+| [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) | Probe C settings/result: inherited vs free/flat-coarse/free-random attribution; actual-far 2x2-block observation operator; far-detail RMS tolerance 0.50; constrained existence/carrier signal; Stage 1 existence decision; next Stage 1.5 base selection |
 | [`04_D3_trajectory_objective.md`](04_D3_trajectory_objective.md) | D3a/D3b protocols, results, closure; baseline numbers and objective/schedule conclusions |
 | [`01_D0_scale_frontier.md`](01_D0_scale_frontier.md) | D0 envelope/frontier evidence and C1 flags |
 | [`02_D1_legal_envelope.md`](02_D1_legal_envelope.md) | D1/D1b base, B1 vs B2, far/mid/near findings |

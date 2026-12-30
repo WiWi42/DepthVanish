@@ -352,6 +352,28 @@ deployment homographies on training far frames 270–276 and 281–285, both ste
 `area_samples=4` footprints, and aligned 2x2 far-pixel blocks; the pre-registered constraint is
 far-detail RMS <= 0.50 of the carrier inside the exact zero-G1/G0-mean subspace, applied by
 closed-form ridge projection with no amplitude rescale. Runner/launcher support `probe_c`;
-local board, operator, projection, bridge and config self-tests pass; the run is pending.
+local board, operator, projection, bridge and config self-tests pass; the run has since
+completed (next update).
 Primary readout remains `far_preserved_window`; no tolerance/base sweep, threshold change or
 seed reroll. Base selection stays deferred to Stage 1.5 after the existence decision.
+
+**Update (2026-12-30, Probe C result + Stage 1 existence decision).** Probe C completed all 8
+conditions in 345.9 s (`TECHNICAL: PASS`, seeds 0–4). B0 and both inherited carriers reproduce
+Probe B exactly (unit max diff 0.0; all comparable metrics equal). The actual-far operator
+covered 12 training far frames and both views with 34,788 rows; its effective rank 1152 equals
+the 1152-dimensional parent-mean-free subspace, so exact far consistency would force zero
+detail. Results: `INHERIT__FULL1_g2_s0.50` and `FARCONS__FULL1_g2_s0.50` both reach
+`far_preserved_window=1` (far c03 1.000, far min .3052/.3079, mid mean gain +.0267/+.0242,
+overall c03 .8966); FARCONS FULL1 retains .787 of detail RMS with far RMS ratio .500→.513.
+`FREE__FULL1_full_match` fails far and has mid gain +.0043; `FLAT__FULL1_g2_s0.50` collapses
+all bands (far c03 0, mid gain −.2582); `RANDOM__free_full_match` has mid gain −.0766.
+`INHERIT__HSTRIPE_g2_s1.00` remains far-leaky (far min .2429, window=0); `FARCONS__HSTRIPE_g2_s1.00`
+recovers the far guard (far min .2824, far mean Δ −.0024) and keeps mid gain +.0289 but misses
+the full window (far c03 .917, far min < floor .2926, overall c03 .862 < B0 .897). Old
+`positive_raw=0` everywhere; failing-frame max +.093 < .10. **Stage 1 existence decision:**
+constrained existence/carrier signal on fixed r250 (sufficiently strong partial, not adoption
+and not old `positive_raw`); attribution supports parent-mean inheritance and the B0 coarse
+envelope; 0.50 tolerance is adequate for the near-positive, not sufficient for the full
+HSTRIPE window. No threshold/tolerance/seed change. **Next: Stage 1.5 base-selection gate**
+(candidate rounds, overfit/stability, carry-over of FULL1 s=.50 witness); no Stage 2 design or
+training yet. Details: [`03f_D2_stage1_probe_c_settings.md`](03f_D2_stage1_probe_c_settings.md) §6.

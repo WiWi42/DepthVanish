@@ -1,12 +1,19 @@
 # D2 Stage 1 — Probe C: inheritance/constraint attribution and actual-far tolerance: settings (v0.2.1-s5)
 
-**Status (2026-12-30).** Frozen before the Probe C run; implemented in the forward-only runner
-and local self-tests (board, sampling-operator, projection, bridge and config tests pass; the
-run is pending). Probe C is the final Stage 1 existence probe on the fixed r250 base:
-it separates **inheritance/coarse-envelope attribution** from **actual-far constraint
-adequacy**, before the existence decision. Base selection and the former Probe D remain
-deferred to the post-existence **Stage 1.5 base-selection gate**. No training and no optimizer
-step.
+**Status (2026-12-30; result 2026-12-30).** Frozen before the run; **completed**
+(`TECHNICAL: PASS`, 8 conditions, 345.9 s, git `031e2e0`). Result: no old positive
+(`positive_raw=0`), but `far_preserved_window=1` for `INHERIT__FULL1_g2_s0.50` and
+`FARCONS__FULL1_g2_s0.50`; free full-detail, flat-coarse and free-random controls all fail;
+flat coarse envelope collapses; `FARCONS__HSTRIPE_g2_s1.00` recovers the far guard but misses
+the full window. Stage 1 existence decision: **constrained existence/carrier signal on the
+fixed r250 base** (sufficiently strong partial for the Stage 1 gate; not an adoption result,
+not old `positive_raw`). Next is the **Stage 1.5 base-selection gate**; no Stage 2 design or
+training yet. Details in §6.
+
+Probe C is the final Stage 1 existence probe on the fixed r250 base: it separates
+**inheritance/coarse-envelope attribution** from **actual-far constraint adequacy**, before the
+existence decision. Base selection and the former Probe D remain deferred to the post-existence
+**Stage 1.5 base-selection gate**. No training and no optimizer step.
 
 **Parent protocol.** [`03a_D2_stage1_protocol.md`](03a_D2_stage1_protocol.md) §3C/§4.
 **Predecessors.** Probe B: [`03c_D2_stage1_probe_b_g2_settings.md`](03c_D2_stage1_probe_b_g2_settings.md);
@@ -233,7 +240,102 @@ inside this run and no base sweep or threshold/tolerance change is allowed.
 
 ---
 
-## 6. Commands and outputs
+## 6. Probe C result (2026-12-30)
+
+The run completed all 8 conditions in 345.9 s (`TECHNICAL: PASS`, git `031e2e0`; seeds
+`(0,1,2,3,4)`). `B0_zero` and both inherited carriers reproduce Probe B exactly: rebuilt
+units have max absolute difference 0.0 and all comparable summary metrics are identical.
+The actual-far operator used all 12 training far frames `270–276, 281–285`, both views,
+2x2 far-pixel blocks and `area_samples=4`: 34,788 rows (left 17,395; right 17,393), with
+effective rank 1152 on the 1152-dimensional zero-G1-mean subspace. Thus `A` is full rank on
+the parent-mean-free detail subspace; an exact far-observation nullspace would force the
+detail to zero, confirming that the pre-registered relative tolerance is necessary.
+
+Key numbers (five-seed CRN averages, training frames; B0: overall c03 .8966 / mean .4377,
+far c03 1.000 / mean .4359 / min .3121, mid c03 .7273 / mean .3405):
+
+| condition | far c03 / mean / min | far mean Δ | mid mean | mid gain | max failing gain | overall c03 / mean | window |
+|---|---|---:|---:|---:|---:|---|---|
+| `B0_zero` | 1.000 / .4359 / .3121 | — | .3405 | — | — | .8966 / .4377 | 0 |
+| `INHERIT__FULL1_g2_s0.50` | 1.000 / .4367 / .3052 | +.0008 | .3672 | +.0267 | +.0730 | .8966 / .4501 | **1** |
+| `FREE__FULL1_full_match` | .833 / .4072 / .2368 | −.0287 | .3448 | +.0043 | +.0927 | .8276 / .4318 | 0 |
+| `FLAT__FULL1_g2_s0.50` | .000 / −.0188 / −.0399 | −.4547 | .0823 | −.2582 | +.0479 | .2414 / .1329 | 0 |
+| `RANDOM__free_full_match` | .833 / .4077 / .2812 | −.0281 | .2639 | −.0766 | +.0247 | .7931 / .3985 | 0 |
+| `INHERIT__HSTRIPE_g2_s1.00` | .917 / .4280 / .2429 | −.0079 | .3797 | +.0392 | +.1263 | .8621 / .4552 | 0 |
+| `FARCONS__FULL1_g2_s0.50` | 1.000 / .4359 / .3079 | +.0000 | .3647 | +.0242 | +.0628 | .8966 / .4487 | **1** |
+| `FARCONS__HSTRIPE_g2_s1.00` | .917 / .4334 / .2824 | −.0024 | .3694 | +.0289 | +.0824 | .8621 / .4534 | 0 |
+
+No condition has `positive_raw=1` or `specific_positive=1`: candidate mid coverage remains
+.7273, no failing mid frame crosses .3, and the largest failing-frame gain is +.0927 (FREE),
+below +.10. Holdout c03 is .75 for all conditions except FLAT (0), and all-37 c03 is .8649 for
+B0/INHERIT FULL1/FARCONS FULL1 and .8378 for the HSTRIPE pair.
+
+### 6.1 Attribution
+
+- **Parent-mean-preserving inherited detail works where free detail does not.**
+  `INHERIT__FULL1_g2_s0.50` has window=1, while `FREE__FULL1_full_match` at the same target
+  post-clip pixel detail RMS loses far preservation (far c03 .833, mean −.0287, min −.0754)
+  and its mid mean gain is only +.0043 (window=0). FREE's failing-frame gains are positive
+  (frame 300 +.093) but other mid frames lose on average; the mean effect does not survive.
+  This supports the value of parent-mean inheritance for this carrier, with the caveat that
+  FREE uses full G1+G2 source detail (spectral composition differs from G2-only) and clips
+  8.75% of pixels; it is not a pure constraint-only ablation.
+- **The B0 coarse envelope is essential, not a passive additive layer.** `FLAT__FULL1_g2_s0.50`
+  (global-tone-matched flat constant + the exact inherited detail) collapses across all bands:
+  far c03 0, far mean −.0188, mid mean .0823 (gain −.2582), overall c03 .2414. The spatial
+  coarse structure and fine detail interact strongly.
+- **Free random detail does not reproduce the effect.** `RANDOM__free_full_match` fails both
+  far and mid (mid gain −.0766, mid c03 .6364). The source content and the inherited G2-only
+  structure matter; generic extra degrees of freedom at this amplitude do not give a window.
+
+### 6.2 Actual-far constraint adequacy
+
+- **FULL1 G2 s=.50 survives the constraint.** `FARCONS__FULL1_g2_s0.50` has `lambda=.8395`,
+  pre/post-graft far-detail RMS ratios .500/.513, detail retention .790/.787, detail cosine
+  .955 and exact G0/G1 readback. It remains window=1 with far c03 1.000, far mean Δ +.00002,
+  far min .3079, mid gain +.0242 and overall c03 .8966. The constraint costs a little mid gain
+  (+.0267 → +.0242) and detail amplitude (.0567 → .0446), while slightly improving the far
+  minimum and seed-4 coverage relative to the inherited carrier (seed-4 far c03 .917 → 1.000,
+  overall c03 .862 → .897). This is a constrained near-positive signal, not a larger effect.
+- **HSTRIPE is only partially repaired.** `FARCONS__HSTRIPE_g2_s1.00` has `lambda=3.081`,
+  pre/post far RMS ratios .500/.513, retention .576/.572 and cosine .980. It moves the far
+  guard from fail to pass (far min .2429 → .2824, above the .273 guard floor; far mean Δ
+  −.0079 → −.0024), keeps mid gain +.0289 (> .02), and improves seed-4 far coverage
+  (.833 → .917). But it still misses the full window: far c03 .917 < B0 1.000, far min .2824
+  < far-margin floor .2926, and overall c03 .8621 < B0 .8966. The 0.50 tolerance is adequate
+  to preserve the near-positive window and repair the stress-case far guard, but is **not
+  sufficient to bring HSTRIPE into `far_preserved_window`**. No tolerance or seed tuning is
+  performed; the stress case remains a diagnostic limit.
+- **Seed structure.** `INHERIT__FULL1_g2_s0.50` and `FARCONS__FULL1_g2_s0.50` have mid gains
+  ≥ .0217 in every seed; FARCONS HSTRIPE has mid gains ≥ .0268 in every seed. Far margins are
+  still seed-sensitive at the farthest frames (B0 itself has seed-2 far min .2712 below .273),
+  so the window is a seed-averaged pre-registered verdict, not a claim of per-seed far safety.
+
+### 6.3 Existence decision
+
+Following §5 and `03_D2_multiscale_decoupling.md` §4.5: the existence result is a
+**constrained existence/carrier signal on the fixed r250 base** (a sufficiently strong partial
+for the Stage 1 gate):
+
+- the pre-registered continuous `far_preserved_window` is reached by both the inherited and
+  actual-far-constrained FULL1 G2 s=.50 carrier;
+- attribution controls support the value of parent-mean-preserving inheritance and the B0
+  coarse envelope;
+- the 0.50 actual-far tolerance preserves the near-positive window and improves the far
+  margin/guard, but does not fully repair the HSTRIPE stress case;
+- the old strict `positive_raw` screen remains 0 (failing-frame gains .073/.063 < .10, mid
+  coverage unchanged), and fixed-r250/base sensitivity is unresolved.
+
+This is not an adoption result and not a licence for sustained training. The next stage is
+the **Stage 1.5 base-selection gate**: evaluate converged/non-overfit candidate bases
+(e.g. r140/r150–170, r200, r250) with multi-seed far/mid profiles, stability and carry-over of
+the FULL1 s=.50 witness; base selection and the former Probe D are merged there. Only after a
+base is selected does Stage 2 mid-level design comparison begin. No base is chosen in this
+run.
+
+---
+
+## 7. Commands and outputs
 
 ```bash
 cd /data3/luqi/yxing/stereo_PhysicalAttack
@@ -262,8 +364,9 @@ Log: `.../logs/probe_c.log`.
 
 ---
 
-## 7. Amendment log
+## 8. Amendment log
 
 | date | version | change | reason |
 |---|---|---|---|
+| 2026-12-30 | v0.2.1-s5 result + Stage 1 existence decision | 8 conditions complete (`TECHNICAL: PASS`, 345.9 s, git `031e2e0`); bridges/B0 exact vs Probe B; operator 34,788 rows / effective rank 1152 = parent-nullspace dim; no old positive (`positive_raw=0`); `INHERIT__FULL1_g2_s0.50` and `FARCONS__FULL1_g2_s0.50` reach `far_preserved_window=1`; FREE/FLAT/RANDOM fail; FARCONS HSTRIPE recovers far guard (far min .2429→.2824) but window=0 (far c03 .917, far min < floor, overall c03 .862 < B0) | constrained existence/carrier signal on fixed r250 (sufficiently strong partial); attribution supports parent-mean inheritance and B0 coarse envelope; 0.50 tolerance adequate for near-positive, not sufficient for full HSTRIPE window; no threshold/tolerance/seed change; next Stage 1.5 base-selection gate; no Stage 2/training yet |
 | 2026-12-30 | v0.2.1-s5 | Probe C frozen/implemented in this document: fixed r250; 8 conditions (B0, two inherited bridges, free full-detail, flat-coarse, free random, two actual-far tolerance boards); operator uses training far frames 270–276/281–285, both views, 2x2 far-pixel blocks, area_samples=4; tolerance 0.50 far-detail RMS; primary `far_preserved_window`; base selection still deferred to Stage 1.5; runner/launcher/self-tests updated | B-amend negative for G0-grain organization; Probe B/confirm partial near-positive FULL1 G2 s=.50 and far-leaky mid-effective HSTRIPE s=1; protocol §3C requires inheritance/free/flat-coarse attribution plus a minimal stronger actual-far/sampling-aware constraint before the existence decision |
