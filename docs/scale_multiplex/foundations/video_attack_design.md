@@ -1,13 +1,27 @@
 # Video Attack Design: Scale-Multiplexed Patches for Stereo Video
 
-**Status.** Design note + stage plan, Dec 11 2026. This is the reference document for the
-video-attack line. It lives in `docs/scale_multiplex/`, which also holds the per-stage documents
-(`README.md`, `01_D0...`-`08_P2...`). Stage D0 is implemented and not yet run; no training
-experiment has been run yet. It supersedes the earlier "E4 physical-forward
+**Status.** Design note + stage plan, Dec 11 2026, retained as the design reference for the
+video-attack line; current stage status is in [`../README.md`](../README.md). The 2026-12-30
+physical-deployment clarification is recorded below and in
+[`distance_robustness_and_depthvanish_priors.md`](distance_robustness_and_depthvanish_priors.md);
+later stages (D0/D1/D3, D2 Stage 1, old-logic probe) have since run. This document supersedes the
+earlier "E4 physical-forward
 training" framing: that plan modelled printing/imaging degradations (PSF / tone quantization /
 illumination EOT); the user's physical premise is different — a coarse, legible texture that a
 camera captures after printing — so the design below replaces full imaging simulation with a
 per-scale legality condition and a scale-multiplexed patch representation.
+
+> **Update (2026-12-30) — physical deployment means distance robustness.** In this project,
+> "physical deployment effect" primarily means whether the texture has **distance robustness**
+> across the trajectory, not only whether it survives one fixed print-capture or PSF setting.
+> Print, PSF, quantization, illumination and capture are measurement channels; they are not the
+> definition. The DepthVanish naive design priors — **black/white (binary), sparse texture, high
+> distinguishability** — were the user's original heuristic for physical deployment and should
+> be carried into temporal-patch candidates. They are design priors, not established laws
+> (earlier binary attempts on 32×36 geometry lost the mid effect). See
+> [`distance_robustness_and_depthvanish_priors.md`](distance_robustness_and_depthvanish_priors.md).
+> The old-logic H probe is archived: its positive r060 is a digital multiplex-feasibility
+> signal, not distance-robustness evidence.
 
 **Audience.** The author and any agent continuing this work. Read
 `../far_range_experiments/08_project_roadmap.md` first for the pre-Dec-11 context, then
@@ -33,6 +47,7 @@ Fixed scope for now:
 | victims (physical) | Intel RealSense D435i depth engine (only camera available); see §8 for the algorithm mismatch |
 | patch | one fixed flat printed board, 128x181 board px (~1.40 x 0.99 m at the historical reference convention), no distance-indexed appearance |
 | physical premise | the texture structure must be legible to the camera after printing; we do not model the whole printing/imaging chain (§5) |
+| physical deployment criterion | **distance robustness** of the printed texture across the trajectory; DepthVanish priors (binary, sparse, high distinguishability) are design heuristics (2026-12-30 clarification) |
 
 **Workflow: digital first, physical after.** The digital phase produces a design frontier
 (far coverage vs legal cell size); the first physical step is a print-capture calibration (P0) that
@@ -62,6 +77,10 @@ Three new dimensions, none of which the static-pair method has to handle:
 3. **Physical dimension.** The same printed board must be legible across the whole distance range —
    but at different distances the camera can only resolve different feature scales. This is the
    opportunity exploited by the design (§5): the physical channel is a distance-selective low-pass.
+   Operationally, "physical deployment" here means this **distance robustness**; print/PSF/
+   quantization are channels that determine whether it survives, not the definition. The
+   DepthVanish naive priors (binary, sparse, high distinguishability) are carried as design
+   heuristics to test on temporal candidates.
 
 ## 3. Relation to the conference version and to our previous work
 
@@ -374,13 +393,15 @@ selection). Cross-model transfer (PSMNet/AANet/RAFT-Stereo/STTR) is deferred by 
 - final digital report: per-frame `s_i`, far/mid/near coverage@0.3/0.5, stability, achieved/bound,
   cross-model numbers;
 - print-ready artefact: K-tone quantised board PNG (K=2 first), cell sizes / physical size /
-  material notes, legality audit;
+  material notes, legality audit; report binary/sparsity/high-contrast priors and the distance
+  profile;
 - keep 1-2 cell-size variants so P0 can pick the point that the measured camera fidelity supports.
 
 ### P0 — print-capture calibration (first physical step; only after D4)
 
-- print a test chart: cells of several sizes (3/4/5/6/8 board px) x tones (2/3 levels), with
-  reference markers;
+- print a test chart: cells of several sizes (2/3/4/5/6/8 board px, including 2–3 px for fine
+  levels when the candidate uses them) x tones (2/3 levels), including binary/sparse/
+  high-contrast patterns, with reference markers;
 - capture with the RealSense D435i at 3/5/7/10/12/15 m;
 - measure the fidelity of the captured low-pass image against the designed envelope
   (contrast/correlation) -> determine `r_min`, the usable K, and the smallest physically faithful
@@ -398,7 +419,8 @@ selection). Cross-model transfer (PSMNet/AANet/RAFT-Stereo/STTR) is deferred by 
      error / coverage;
   2. **model victims (if the IR pair is usable)**: feed the rectified D435i left/right infrared pair
      to the five per-frame models -> coverage/stability directly comparable to digital;
-- report the digital->physical retention per band, with the synthetic-to-real gap stated.
+- report the digital->physical retention per band, with the synthetic-to-real gap stated, and the
+  primary distance-robustness profile plus the candidate's binary/sparsity/contrast priors.
 
 ### P2 — conditional iteration decision tree
 
@@ -438,6 +460,10 @@ lives in this directory (`01_D0...`-`08_P2...`).
   per-pixel mixture; (iii) reweight levels by distance band during training (curriculum).
 - **Print contrast / fine-level printability**: fine levels may need to be binary and high contrast;
   the calibration chart decides what survives.
+- **Distance-robustness priors vs mid effect**: the DepthVanish priors (black/white, sparse, high
+  distinguishability) are heuristics, not free wins; earlier binary/entropy/TV attempts on the
+  32×36 geometry lost the mid effect. A temporal candidate must test these priors together with
+  scale legality and the distance profile, not impose them blindly.
 - **Coverage-first objective** may reduce mean suppression; this is accepted by design (coverage is
   the primary criterion).
 - **RealSense mismatch**: proprietary depth engine plus synthetic-to-real gap. The IR-pair model

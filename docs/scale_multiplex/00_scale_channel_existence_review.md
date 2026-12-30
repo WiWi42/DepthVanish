@@ -235,11 +235,16 @@ protocol before running anything. No implementation begins from this review.
 - **Stage 1.5 is paused** until the core scale-channel existence test is defined and, if it
   proceeds, completed. It must not be used to rescue or bypass the core question.
 - Separately, a bounded **old-logic** probe (coarse-anchored G1 mid refinement, with/without a
-  far hinge) is complete; see
+  far hinge) is complete and archived at user direction; see
   [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md). It
   found H (far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142) and P
-  (parent-only) negative (far leak). It tests only the old optimize-under-coarse-anchor route,
-  does not unhold Stage 1.5, and does not replace the Tier 0–4 core test.
+  (parent-only) negative (far leak), side-providing a multiplex success possibility. It is a
+  single-base digital signal, not physical/distance-robustness evidence; no immediate follow-up
+  is planned. It tests only the old optimize-under-coarse-anchor route, does not unhold Stage
+  1.5, and does not replace the Tier 0–4 core test. See
+  [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
+  for the clarified physical-deployment definition (distance robustness) and DepthVanish
+  binary/sparse/high-distinguishability priors.
 - Current Stage 1 results remain valid as a static compatibility screen and as evidence for far
   constraints, but they are not an existence verdict for scale multiplex.
 - The earlier Stage 1 protocol, settings and results remain in

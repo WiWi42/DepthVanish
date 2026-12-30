@@ -1,9 +1,11 @@
 # D2 old-logic refinement probe: coarse-anchored G1 optimization for mid
 
-**Status (2026-12-30).** **Completed; formal five-seed report: H positive, P negative.**
-This is a bounded attempt at the old "build/optimize a refinement under a far coarse anchor"
-logic, run before the new scale-channel existence logic. It is a single-base feasibility
-signal, **not an adoption result**, and does not reopen Stage 1.5. The new existence review
+**Status (2026-12-30).** **Completed and archived at user direction; formal five-seed report:
+H positive, P negative.** This is a bounded attempt at the old "build/optimize a refinement
+under a far coarse anchor" logic, run before the new scale-channel existence logic. It is a
+single-base **digital** feasibility signal (side-providing a possibility of multiplex success),
+**not an adoption result**, **not physical/distance-robustness evidence**, and does not reopen
+Stage 1.5. No immediate follow-up is planned; revisit if needed later. The new existence review
 remains the main gate; see
 [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md).
 
@@ -256,9 +258,9 @@ c03 1.000. Per-seed absolute coverage is slightly weaker at the hardest frame:
   every seed.
 
 So H r060 is the pre-registered primary result (highest mid mean among feasible checkpoints),
-while H r040 is the more conservative far-robust candidate for replication. Do not silently
-swap the primary checkpoint; if a per-seed far-safety rule is wanted for the next stage, it must
-be pre-registered separately. The seed-2 threshold dip at frame 270 also means "far-safe" at
+while H r040 is the more conservative far-robust checkpoint for traceability on a future revisit.
+Do not silently swap the primary checkpoint; if a per-seed far-safety rule is wanted on a future
+revisit, it must be pre-registered separately. The seed-2 threshold dip at frame 270 also means "far-safe" at
 r060 is not absolute on every victim RNG realization; it is a mean-metric result with improved
 same-seed margins over B0.
 
@@ -275,10 +277,16 @@ same-seed margins over B0.
 - **Scope limits.** One base (r250), one deterministic optimization run per arm, and five
   *evaluation* seeds (not independent training seeds/anchors). This is not a scale-band
   separability/crossover test and does not answer the new existence review's core question.
-- **Recommended next step.** Record this as a strong old-logic feasibility signal and run one
-  minimal replication before any adoption decision: same H/P protocol on a second far-effective
-  base (e.g. r260 from the same trajectory, or an independent far-working anchor), reporting
-  both the five-seed mean and per-seed far margins; carry H r040 as the conservative checkpoint
-  and H r060 as the pre-registered mean-selected checkpoint. The Tier 0–4 scale-channel test
-  remains a separate question; this result is now relevant Tier 0 evidence that coarse-anchored
-  G1 refinement plus an explicit far hinge can produce a far-safe mid-effective point on r250.
+- **Not physical-deployment evidence.** H r060 is a continuous-tone G1 board trained and
+  evaluated with the clean area4 digital forward. It does not establish distance robustness or
+  physical deployment. In this project "physical deployment" primarily means the texture's
+  **distance robustness**; the DepthVanish naive priors (black/white, sparse, high
+  distinguishability) are a separate design axis to carry into future temporal candidates. See
+  [`../foundations/distance_robustness_and_depthvanish_priors.md`](../foundations/distance_robustness_and_depthvanish_priors.md).
+- **Stop decision (user, 2026-12-30).** Stop this branch here; no immediate replication,
+  physical claim, or follow-up training is planned. The result side-provides a **multiplex
+  success possibility** (H far-safe/mid-effective, P far-leaking control); it is archived and can
+  be revisited later if needed. H r040 remains the conservative far-robust checkpoint and H r060
+  the pre-registered mean-selected one, recorded for traceability only. If revisited, the
+  candidate should be re-thought with the distance-robustness priors above rather than treating
+  continuous-tone H r060 as deployable.

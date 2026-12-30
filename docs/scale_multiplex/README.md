@@ -10,7 +10,9 @@ training should start until it is resolved. Separately, a bounded **old-logic** 
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
 complete: its far-hinge arm H is a **positive old-logic signal** (r060 selected; mid mean +.142,
 far preserved), while parent-only P is negative (far leak). This is a single-base
-feasibility signal, not adoption; it does not replace the existence gate.
+digital feasibility signal, not adoption and not physical/distance-robustness evidence. The
+old-logic branch is **completed and archived** at user direction; no immediate follow-up is
+planned, and it does not replace the existence gate.
 
 ---
 
@@ -23,16 +25,19 @@ feasibility signal, not adoption; it does not replace the existence gate.
    problem and hypotheses this programme exists to test.
 3. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
    — why distance-dependent spatial scale matters and why far is fragile.
-4. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
+4. [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
+   — what "physical deployment" means here (distance robustness) and the DepthVanish
+   black/white, sparse, high-distinguishability design priors.
+5. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
    [`history/D1_legal_envelope.md`](history/D1_legal_envelope.md),
    [`history/D3_trajectory_objective.md`](history/D3_trajectory_objective.md).
-5. D2 plan and completed Stage 1:
+6. D2 plan and completed Stage 1:
    [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md),
    [`d2/D2_design_brief_20261228.md`](d2/D2_design_brief_20261228.md),
    [`d2/stage1/`](d2/stage1/).
-6. Old-logic coarse-anchored G1 probe (completed; H positive, P negative):
+7. Old-logic coarse-anchored G1 probe (completed/archived; H positive, P negative):
    [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md).
-7. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
+8. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
    [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md).
 
 ---
@@ -42,7 +47,7 @@ feasibility signal, not adoption; it does not replace the existence gate.
 | path | role |
 |---|---|
 | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) | current existence-gate logic; supersedes using Stage 1 static screen as an existence verdict |
-| [`foundations/`](foundations/) | physical/design foundations for this line (`video_attack_design.md`, `resolution_edge_and_fragility.md`) |
+| [`foundations/`](foundations/) | physical/design foundations for this line (`video_attack_design.md`, `resolution_edge_and_fragility.md`, `distance_robustness_and_depthvanish_priors.md`) |
 | [`history/`](history/) | completed earlier stages: `D0_scale_frontier.md`, `D1_legal_envelope.md`, `D3_trajectory_objective.md` |
 | [`d2/`](d2/) | D2 plan (`D2_multiscale_decoupling.md`), background brief, and `stage1/` protocol/settings/results |
 | [`next_stages/`](next_stages/) | planned `D4_digital_freeze.md`, `P0_print_capture_calibration.md`, `P1_physical_verification.md` |
@@ -60,7 +65,7 @@ D0  envelope / frontier pre-analysis        (render-only; complete)
      └─ D3  coverage objective / stability  (closed without a winner)
          └─ D2  scale-multiplexed refinement
              ├─ Stage 1  static compatibility screen (DONE; existence under review)
-             ├─ old-logic coarse-anchored G1 probe (completed: H positive, P negative)
+             ├─ old-logic coarse-anchored G1 probe (completed/archived: H positive, P negative)
              ├─ existence review / core scale-channel test  <-- CURRENT GATE
              ├─ Stage 1.5  base selection (ON HOLD)
              ├─ Stage 2  mid-level design comparison (not started)
@@ -84,7 +89,7 @@ needed to be settled first.
 | D3 | closed; no objective/schedule winner; constant lr retained; whole-window plateau ~.865; validation seeds pending | [`history/D3_trajectory_objective.md`](history/D3_trajectory_objective.md) |
 | D2 plan | v0.3 three-stage mid-level plan recorded; no sustained training launched | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) |
 | D2 Stage 1 | static-screen probes complete (`TECHNICAL: PASS`); no old `positive_raw`; inherited/FARCONS FULL1 G2 s=.50 reach `far_preserved_window=1` on r250; free/flat/random fail; FARCONS HSTRIPE far guard recovered but window=0 | [`d2/stage1/`](d2/stage1/), especially [`03f_probe_c_settings.md`](d2/stage1/03f_probe_c_settings.md) §6 |
-| D2 old-logic probe | **completed**; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); not adoption; one-base replication pending | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
+| D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
 | **scale-multiplex existence** | **reopened / underdetermined**: static compatibility on one base is not a core scale-channel existence test | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
 | Stage 1.5 base selection | **on hold** pending the renewed existence gate | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |
@@ -133,5 +138,6 @@ into pre-registered experiments.
   2026-12-30 directory reorganisation.
 - D2/Stage 1-3 remain forward/feasibility work until the existence gate is settled; the
   old-logic probe was a short (60-round) bounded branch. Its H-positive/P-negative result is a
-  single-base feasibility signal, not adoption and not a substitute for the renewed existence
-  gate.
+  single-base digital feasibility signal and side evidence for multiplex success possibility;
+  it is not adoption, not physical/distance-robustness evidence, and not a substitute for the
+  renewed existence gate. The old-logic branch is closed for now.

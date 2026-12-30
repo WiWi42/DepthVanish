@@ -6,6 +6,12 @@
 **Blocks.** P0 (the print-capture calibration needs the print-ready artefact and the frontier
 candidates).
 
+**Physical-deployment framing (2026-12-30).** Physical deployment primarily means distance
+robustness of the texture across the trajectory. D4 should therefore carry the DepthVanish-like
+design intent (K=2 first; report sparsity and high distinguishability) and the distance profile
+into the print-ready artefact; print-capture fidelity is calibrated later in P0. See
+[`../foundations/distance_robustness_and_depthvanish_priors.md`](../foundations/distance_robustness_and_depthvanish_priors.md).
+
 ## 1. Goal
 
 Freeze the digital candidate that P0/P1 will evaluate physically:
@@ -14,7 +20,8 @@ Freeze the digital candidate that P0/P1 will evaluate physically:
 - produce the final digital report (per-frame `s_i`, far/mid/near coverage@0.3/0.5, stability,
   achieved/bound, cross-model numbers);
 - produce the print-ready artefact (K-tone quantised board PNG at the cell size; physical size and
-  material notes; legality audit);
+  material notes; legality audit); report binary/sparsity/high-contrast priors and the distance
+  profile, so the candidate carries the DepthVanish-derived distance-robustness design intent;
 - keep 1-2 cell-size variants so P0 can pick the point that the measured camera fidelity supports.
 
 ## 2. Design
@@ -24,7 +31,7 @@ Freeze the digital candidate that P0/P1 will evaluate physically:
 | configuration | D2 representation + D3 objective/schedule/equalisation |
 | seeds | 3 (deterministic seeds with different `patch.init_seed`; same config otherwise) |
 | rounds | 300 (all-frame schedule from D3) |
-| artefact | board PNG, K=2 (first) or K=3; cells per D1; 128x181 board px |
+| artefact | board PNG, K=2 (first) or K=3; cells per D1; 128x181 board px; report binary/sparsity/contrast priors |
 | legality audit | per band: which cell size is legal at which distance; where the far envelope comes from |
 
 Printing interface (consumed by P0): board PNG with a known physical size (the historical
@@ -47,7 +54,8 @@ Outputs under `results/temporal/scale_multiplex/D4/<name>/`; artefacts and the r
 - the seed-mean far coverage@0.3 is within the D3 result's expected range (a collapse in 2/3 seeds
   means the seed lottery is unresolved -> repeat with more seeds or record the risk);
 - the print-ready artefact passes the legality audit (every contributing structure is legal at the
-  distances it serves) and is reproducible from the archived config;
+  distances it serves), reports the binary/sparsity/high-contrast priors and per-distance profile,
+  and is reproducible from the archived config;
 - the candidate (plus 1-2 cell variants) is listed for P0 with the frontier coordinates.
 
 ## 5. Results (fill after the runs)

@@ -7,7 +7,9 @@ can move or break that edge, split into what we control, what we can only measur
 given.
 
 Read with [`D0_scale_frontier.md`](../history/D0_scale_frontier.md) (numbers) and
-[`video_attack_design.md`](video_attack_design.md) §5 (per-scale legality).
+[`video_attack_design.md`](video_attack_design.md) §5 (per-scale legality), and
+[`distance_robustness_and_depthvanish_priors.md`](distance_robustness_and_depthvanish_priors.md)
+(physical deployment as distance robustness).
 
 ---
 
@@ -128,6 +130,16 @@ patch is therefore distance-dependent, and the far end is where the patch is at 
 | camera settings / streams | focus, exposure, raw/IR pair | P0/P1 | measurement side; may give a clean signal path |
 | mounting distance / angle / flatness | feature px and phase | P1 | measurement side; also part of the deployment scenario |
 | training-time sub-pixel/blur EOT | phase robustness of the learned pattern | open, not in D1 | could trade a little digital effect for robustness; needs a decision because the premise is "coarse texture", not full imaging simulation |
+
+**Distance-robustness priors (user clarification, 2026-12-30).** In this project, "physical
+deployment" primarily means whether the texture has **distance robustness** across the
+trajectory; print/PSF/quantization/illumination are channels that determine whether it
+survives. The DepthVanish naive principles — **black/white (binary), sparse texture, high
+distinguishability** — were the user's original heuristic for physical deployment and should be
+considered for temporal candidates. They are priors, not established gates: earlier
+binary/entropy/TV attempts lost the mid effect on the 32×36 geometry, so they must be tested
+together with scale legality, distance profiles and P0's `c*`/K. See
+[`distance_robustness_and_depthvanish_priors.md`](distance_robustness_and_depthvanish_priors.md).
 
 ### B. Measurable but fixed boundary conditions (cannot be changed by training)
 

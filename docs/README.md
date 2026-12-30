@@ -12,8 +12,11 @@ existence test for scale multiplex. The existence question has been reopened aro
 scale-channel separability, cross-talk, crossover and reconstruction. **Stage 1.5 base selection
 is on hold**; no new experiment has been implemented from this review. Separately, a bounded
 old-logic probe ([coarse-anchored G1 refinement](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md))
-is complete: H (far hinge) is a positive old-logic signal, P (parent-only) is negative; it is
-not adoption and does not replace the existence gate.
+is complete and archived at user direction: H (far hinge) is a positive old-logic digital
+signal, P (parent-only) is negative; it side-provides a multiplex success possibility, but is
+not adoption, not physical/distance-robustness evidence, and does not replace the existence
+gate. The clarified physical-deployment definition and DepthVanish priors are in
+[`scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md`](scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md).
 
 ## Directory layout
 
@@ -36,6 +39,7 @@ docs/
     README.md                     # active programme map and current status
     00_scale_channel_existence_review.md
     foundations/                  # physical/design foundations for the active line
+      distance_robustness_and_depthvanish_priors.md
       resolution_edge_and_fragility.md
       video_attack_design.md
     history/                      # completed earlier stages
@@ -74,20 +78,22 @@ docs/
 3. [`scale_multiplex/foundations/video_attack_design.md`](scale_multiplex/foundations/video_attack_design.md)
    and [`resolution_edge_and_fragility.md`](scale_multiplex/foundations/resolution_edge_and_fragility.md)
    — design problem and physical constraints.
-4. [`scale_multiplex/history/D0_scale_frontier.md`](scale_multiplex/history/D0_scale_frontier.md),
+4. [`scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md`](scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md)
+   — physical deployment as distance robustness and the DepthVanish naive priors.
+5. [`scale_multiplex/history/D0_scale_frontier.md`](scale_multiplex/history/D0_scale_frontier.md),
    [`D1_legal_envelope.md`](scale_multiplex/history/D1_legal_envelope.md),
    [`D3_trajectory_objective.md`](scale_multiplex/history/D3_trajectory_objective.md)
    — completed evidence that the existence review builds on.
-5. [`scale_multiplex/d2/D2_multiscale_decoupling.md`](scale_multiplex/d2/D2_multiscale_decoupling.md)
+6. [`scale_multiplex/d2/D2_multiscale_decoupling.md`](scale_multiplex/d2/D2_multiscale_decoupling.md)
    and [`d2/stage1/`](scale_multiplex/d2/stage1/) — D2 plan and the completed Stage 1 static
    screen (protocol, settings, results).
-6. [`scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)
-   — completed old-logic probe: coarse-anchored G1 mid refinement with/without far hinge
-   (H positive, P negative; single-base feasibility signal).
-7. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
+7. [`scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)
+   — completed/archived old-logic probe: coarse-anchored G1 mid refinement with/without far
+   hinge (H positive, P negative; side evidence for multiplex possibility; not physical).
+8. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
    and [`scale_multiplex/decisions/P2_decision_tree.md`](scale_multiplex/decisions/P2_decision_tree.md)
    — earlier whole-project review and decision history.
-8. [`background/README.md`](background/README.md) — pre-Dec-11 context, failed routes and
+9. [`background/README.md`](background/README.md) — pre-Dec-11 context, failed routes and
    supporting evidence.
 
 ## Reading conventions

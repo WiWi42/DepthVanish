@@ -8,7 +8,8 @@ Scripts are grouped by the stage they belong to. Results stay under
 > scale-channel test has **not** been implemented. A bounded **old-logic** probe has completed
 > (`launch_d2_oldlogic.sh`, see
 > [`docs/scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](../../../docs/scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)).
-> Formal report: H positive, P negative; single-base signal, not adoption.
+> Formal report: H positive, P negative; archived at user direction, no immediate follow-up;
+> single-base digital signal, not adoption and not physical/distance-robustness evidence.
 > See
 > [`../../../docs/scale_multiplex/00_scale_channel_existence_review.md`](../../../docs/scale_multiplex/00_scale_channel_existence_review.md).
 

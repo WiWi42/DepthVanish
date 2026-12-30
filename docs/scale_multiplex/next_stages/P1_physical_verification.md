@@ -5,10 +5,17 @@
 **Depends on.** P0 (candidate, `r_min`, `K`, `c*`).
 **Blocks.** P2 (decisions) and the final report.
 
+**Physical-deployment framing (2026-12-30).** The primary physical criterion is **distance
+robustness** of the printed texture across the trajectory, not one aggregate print-capture
+number. The candidate's binary/sparsity/high-distinguishability priors (DepthVanish naive
+principles) and per-distance retention should be reported with the attack metrics. See
+[`../foundations/distance_robustness_and_depthvanish_priors.md`](../foundations/distance_robustness_and_depthvanish_priors.md).
+
 ## 1. Question
 
-Does the printed candidate attack a real stereo system, and how much of the digital far-band
-coverage survives physically?
+Does the printed candidate attack a real stereo system, and does it retain **distance
+robustness** — how much of the digital far/mid/near coverage survives across the distance range
+and moving trajectory?
 
 ## 2. Method
 
@@ -24,8 +31,9 @@ coverage survives physically?
   2. **Model victims (if the IR pair is usable):** recover the rectified D435i left/right infrared
      pair and run the five per-frame models (PSMNet, DeepPruner, AANet, RAFT-Stereo, STTR). This is
      the track comparable to the digital metrics; state the synthetic-to-real domain gap.
-- **Report** per band (far/mid/near): physical coverage@0.3/@0.5, worst frame, frame-delta, and the
-  retention ratio against the digital candidate (D4 numbers).
+- **Report** per band (far/mid/near) and per distance: physical coverage@0.3/@0.5, worst frame,
+  frame-delta, and the retention ratio against the digital candidate (D4 numbers); include the
+  candidate's binary/sparsity/contrast priors and the distance-robustness profile.
 
 ## 3. Pre-registered decision rule (freeze after P0, before the P1 capture)
 
@@ -77,3 +85,5 @@ TODO (validated / P2 branch; evidence and next step).
 - Record exact lighting/angles; physical failures at low contrast are an imaging issue, not an
   attack-structure issue, and belong in P2's "structure legal but physical retention low" branch.
 - Do not retro-edit the digital numbers; retention is computed against the frozen D4 report.
+- Distance robustness is the primary physical-deployment readout; print/PSF/illumination fidelity
+  and the DepthVanish binary/sparse/contrast priors are supporting/measurement information.

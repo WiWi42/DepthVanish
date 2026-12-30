@@ -6,6 +6,13 @@ artefact.
 **Depends on.** D4 (candidate + cell variants + frontier coordinates).
 **Blocks.** P1 (the deployable point and the physical-fidelity constants come from here).
 
+**Physical-deployment framing (2026-12-30).** In this project, physical deployment primarily
+means **distance robustness** of the printed texture across the trajectory; P0 calibrates the
+print-capture channel that determines whether that robustness survives. The DepthVanish naive
+priors — black/white, sparse, high distinguishability — should be represented in the candidate
+and test chart, not assumed. See
+[`../foundations/distance_robustness_and_depthvanish_priors.md`](../foundations/distance_robustness_and_depthvanish_priors.md).
+
 ## 1. Question
 
 What is the smallest printed cell that survives the real print-and-capture chain faithfully enough
@@ -22,9 +29,11 @@ summarised in [`resolution_edge_and_fragility.md`](../foundations/resolution_edg
 
 ## 2. Method
 
-- **Test chart.** Cells of sizes 3/4/5/6/8 board px x tones 2/3 (binary and ternary grayscale
-  patches, plus gray ramps), printed with reference markers so the captured cell size is known.
-  One chart per tone setting; print at the same physical scale as the final board.
+- **Test chart.** Cells of sizes 2/3/4/5/6/8 board px x tones 2/3 (binary and ternary grayscale
+  patches, plus gray ramps), including binary/sparse/high-contrast patterns and reference
+  markers so the captured cell size is known. Include 2–3 px cells when the candidate uses fine
+  levels at mid/near; one chart per tone setting; print at the same physical scale as the final
+  board.
 - **Capture.** Intel RealSense D435i at 3/5/7/10/12/15 m, multiple angles, with the depth and IR
   streams recorded. Keep lighting notes and the camera settings.
 - **Analysis.** For each chart cell, compare the captured image (low-passed to the camera pixel
@@ -32,6 +41,9 @@ summarised in [`resolution_edge_and_fragility.md`](../foundations/resolution_edg
   intended envelope, and the fraction of cells whose contrast exceeds the noise floor. `r_min` is
   the smallest cell whose captured contrast clears the chosen threshold with margin; `c*` the
   smallest cell that also reproduces the intended pattern.
+- Report the candidate's binary/sparsity/contrast prior metrics and the per-distance captured
+  retention alongside the imaging-fidelity constants; these describe whether distance
+  robustness survives, not just whether the printer/camera is faithful.
 - **Mapping to the frontier.** Use D1's `frontier.csv`/`check.txt`: candidates are the legal
   conditions with `min cell >= c*`. Pick the highest far-coverage candidate; if the digital winner
   is below `c*`, fall back to the coarser frontier point and record the coverage price.
