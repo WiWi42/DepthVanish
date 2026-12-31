@@ -352,6 +352,8 @@ These are intentionally **not decided**. They should be settled before writing a
 
 ## 8. Related documents
 
+- Draft Stage 0 / Route 1b protocol (settings to confirm):
+  [`../d2/legibility_stage0_route1_protocol.md`](../d2/legibility_stage0_route1_protocol.md).
 - Existence-gate logic (supplemented/qualified by this note):
   [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md).
 - Physical-deployment definition and DepthVanish priors:

@@ -35,23 +35,25 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
    — the clarified high-legibility target, the three candidate routes (optimization-only,
    far-anchor + clarity rebuild, clarity-constrained envelope) within the current line, and
    settings to freeze.
-3. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
+3. [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) — draft
+   Stage 0 audit + Route 1b protocol (settings marked ★ to confirm; not yet run).
+4. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
-4. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
+5. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
    — why distance-dependent spatial scale matters and why far is fragile.
-5. [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
+6. [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
    — what "physical deployment" means here (distance robustness) and the DepthVanish
    black/white, sparse, high-distinguishability design priors.
-6. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
+7. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
    [`history/D1_legal_envelope.md`](history/D1_legal_envelope.md),
    [`history/D3_trajectory_objective.md`](history/D3_trajectory_objective.md).
-7. D2 plan and completed Stage 1:
+8. D2 plan and completed Stage 1:
    [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md),
    [`d2/D2_design_brief_20261228.md`](d2/D2_design_brief_20261228.md),
    [`d2/stage1/`](d2/stage1/).
-8. Old-logic coarse-anchored G1 probe (completed/archived; H positive, P negative):
+9. Old-logic coarse-anchored G1 probe (completed/archived; H positive, P negative):
    [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md).
-9. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
+10. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
    [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md).
 
 ---
@@ -65,6 +67,7 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
 | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md) | high-legibility target, three-route comparison, and settings to discuss/freeze |
 | [`history/`](history/) | completed earlier stages: `D0_scale_frontier.md`, `D1_legal_envelope.md`, `D3_trajectory_objective.md` |
 | [`d2/`](d2/) | D2 plan (`D2_multiscale_decoupling.md`), background brief, and `stage1/` protocol/settings/results |
+| [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) | draft Stage 0 audit + Route 1b protocol; settings to confirm before implementation |
 | [`next_stages/`](next_stages/) | planned `D4_digital_freeze.md`, `P0_print_capture_calibration.md`, `P1_physical_verification.md` |
 | [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md) | P2 branches and append-only decision log |
 | [`reviews/`](reviews/) | progress review, session handoff, parked optimization-fragility backlog |

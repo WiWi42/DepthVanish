@@ -33,6 +33,9 @@ frozen. It stays within the current **32×45/N=4 scale-multiplex line**; `bandwi
 visual reference only, not an anchor source or geometry switch. **No route, geometry, metric,
 palette or regularizer setting is frozen; no new
 experiment has been launched; Stage 1.5 remains on hold.**
+The draft Stage 0 audit + Route 1b protocol is in
+[`scale_multiplex/d2/legibility_stage0_route1_protocol.md`](scale_multiplex/d2/legibility_stage0_route1_protocol.md);
+the settings marked ★ must be confirmed before implementation.
 
 ## Directory layout
 
@@ -66,6 +69,7 @@ docs/
     d2/                           # D2 plan, background brief, Stage 1 protocol/settings/results
       D2_multiscale_decoupling.md
       D2_design_brief_20261228.md
+      legibility_stage0_route1_protocol.md
       oldlogic_coarse_anchored_refinement.md
       stage1/
         03a_protocol.md
