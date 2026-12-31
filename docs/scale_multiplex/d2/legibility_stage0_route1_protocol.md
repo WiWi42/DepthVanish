@@ -1,5 +1,13 @@
 # High-legibility scale multiplex: Stage 0 audit, Route 1b pilot, and naive sensitivity scan
 
+> **ARCHIVED / SUPERSEDED (2026-12-31).** The Route 1b default packet completed **negative** for
+> high legibility and the naive scan was aborted/incomplete. The algebraic G0/G1 block-mean
+> readback + far-hinge formulation is superseded because it does not test camera
+> far-observation consistency. See
+> [legibility_route1b_result.md](legibility_route1b_result.md) and the redesign draft
+> [`../redesign/observation_consistency_design.md`](../redesign/observation_consistency_design.md).
+> This protocol is retained as the historical record of Stage 0 / Route 1b.
+
 **Status (2026-12-31, protocol v1).** Frozen protocol for implementation. It follows the
 [route analysis](../foundations/legibility_and_route_analysis.md) and stays strictly on the
 current scale-multiplex line: **32×45 / N=4 / base r250 / G0 8×9 / G1 16×18 / faithful `area4` /

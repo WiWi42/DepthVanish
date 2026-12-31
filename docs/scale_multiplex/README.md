@@ -15,9 +15,13 @@ witnesses. The three-route analysis and open settings are in
 It stays within the current **32×45/N=4 scale-multiplex line**: `bandwidth` r100 is a visual
 reference only, not an anchor source or a geometry switch. **Protocol v1 freezes the default
 settings** (including a bounded naive sensitivity scan after the default run); **Stage 0 is
-complete (negative K-tone result; S6 skipped); Route 1b/scan code is implemented but not yet
-run**. No base selection or Stage 2 design should start before the Route 1b/default and scan
-reports are reviewed. Separately,
+complete (negative K-tone result; S6 skipped); the Route 1b default packet is complete and
+negative for high legibility; the naive scan was aborted/incomplete**. The Route 1b line
+(algebraic G0/G1 block-mean readback + far hinge + clarity) is **closed and superseded**: it is
+not a test of camera far-observation consistency. The redesign draft is
+[`redesign/observation_consistency_design.md`](redesign/observation_consistency_design.md).
+No base selection or Stage 2 design should start before the redesign is confirmed and tested.
+Separately,
 a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
 complete: its far-hinge arm H is a **positive old-logic signal** (r060 selected; mid mean +.142,
@@ -37,29 +41,31 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
    — the clarified high-legibility target, the three candidate routes (optimization-only,
    far-anchor + clarity rebuild, clarity-constrained envelope) within the current line.
 3. [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) — protocol
-   v1: Stage 0 audit + default Route 1b + bounded naive sensitivity scan (frozen defaults; not
-   yet run for Route 1b); Stage 0 result:
+   v1: Stage 0 audit + default Route 1b + bounded naive sensitivity scan (archived; default
+   negative, scan aborted); Stage 0 result:
    [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md) (no clear K-tone candidate;
    S6 skipped); Route 1b/scan exact settings:
-   [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) (implemented, not yet
-   run).
-4. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
+   [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) (archived).
+4. [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md) — default packet
+   result/postmortem; [`redesign/observation_consistency_design.md`](redesign/observation_consistency_design.md)
+   — draft observation-consistency redesign (not frozen).
+5. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
-5. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
+6. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
    — why distance-dependent spatial scale matters and why far is fragile.
-6. [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
+7. [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
    — what "physical deployment" means here (distance robustness) and the DepthVanish
    black/white, sparse, high-distinguishability design priors.
-7. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
+8. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
    [`history/D1_legal_envelope.md`](history/D1_legal_envelope.md),
    [`history/D3_trajectory_objective.md`](history/D3_trajectory_objective.md).
-8. D2 plan and completed Stage 1:
+9. D2 plan and completed Stage 1:
    [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md),
    [`d2/D2_design_brief_20261228.md`](d2/D2_design_brief_20261228.md),
    [`d2/stage1/`](d2/stage1/).
-9. Old-logic coarse-anchored G1 probe (completed/archived; H positive, P negative):
+10. Old-logic coarse-anchored G1 probe (completed/archived; H positive, P negative):
    [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md).
-10. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
+11. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
    [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md).
 
 ---
@@ -118,8 +124,9 @@ needed to be settled first.
 | D2 Stage 1 | static-screen probes complete (`TECHNICAL: PASS`); no old `positive_raw`; inherited/FARCONS FULL1 G2 s=.50 reach `far_preserved_window=1` on r250; free/flat/random fail; FARCONS HSTRIPE far guard recovered but window=0 | [`d2/stage1/`](d2/stage1/), especially [`03f_probe_c_settings.md`](d2/stage1/03f_probe_c_settings.md) §6 |
 | D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up; H/P/B0 reused only as forward-only Gate A stimuli | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
 | **scale-multiplex existence** | **two-gate review (v2)**: (A) is H-like success genuinely scale-compositional (forward-only H/P/B0/B1 decomposition, crossover, sufficiency)? (B) can it be realized as a distance-robust, DepthVanish-prior-compatible texture? Static compatibility is not an existence verdict | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
-| **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis within current 32×45/N=4 line (optimization-only vs B0/H-anchor+clarity rebuild vs clarity-constrained envelope); protocol v1 freezes default settings + bounded naive scan; Stage 0 complete; Route 1b/scan implemented (not yet run); bandwidth r100 visual reference only; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md), [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) |
-| **Route 1b / naive scan implementation** | **implemented, not yet run** (2026-12-31): trainable-G0+G1 `g0g1` board; cell-level TV0/H0/TV1/E1 with gradient-share calibration at B0; R1b/R1a/C0 + S1–S5/S7–S10 (S6 skipped); 22-condition default / 70-condition scan report; visual clarity gate pending by design; preflight/self-tests and synthetic report prepare/report pass locally (Torch CPU); GPU smoke/training not run yet | [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md), [`../../experiments/probes/scale_multiplex/README.md`](../../experiments/probes/scale_multiplex/README.md) |
+| **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis within current 32×45/N=4 line (optimization-only vs B0/H-anchor+clarity rebuild vs clarity-constrained envelope); protocol v1 froze default settings + bounded naive scan; Stage 0 complete; **Route 1b default negative, scan aborted, line archived/superseded**; bandwidth r100 visual reference only; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md), [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md) |
+| **Route 1b / naive scan** | **default complete negative; scan aborted/incomplete; archived** (2026-12-31): R1b (trainable G0+G1, 4% clarity) and C0 (no clarity) fail far at every checkpoint (far c03 .917, G0 drift .448/.265); R1a (frozen G0, fine-only 1.4%) far-safe from r020 and attack-positive at r040 (mid mean +.153) but G0 unchanged and visual not clear → not high legibility. Scan incomplete due S2 teardown exit 134 + fail-fast cleanup; no report_scan. Root cause: algebraic block-mean readback + hinge is not camera far-observation consistency | [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md), [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) |
+| **Observation-consistency redesign** | **draft, not frozen** (2026-12-31): far observation operator (camera homography + area4 + far-pixel blocks), target far observation of B0, fine detail free in exact/approximate nullspace, victim far response as validation; no forced G0/G1 block-mean. Stage A forward-only operator/nullspace audit first; minimal Stage B training only if feasible; reuse Stage 1 Probe C operator | [`redesign/observation_consistency_design.md`](redesign/observation_consistency_design.md), [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md) |
 | **Stage 0 result** | **complete** (two GPU shards; B0 parity 9/9 PASS; H/P replicate). K-tone transforms fail far: B0_G0_K2 far 0, B0_G0_K3 far .25, H_B1_K2 far .083, H_B1_K3 far .417; no clear candidate; **S6 skipped**; proceed default Route 1b | [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) |
 | Stage 1.5 base selection | **on hold** pending Gates A and B | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |

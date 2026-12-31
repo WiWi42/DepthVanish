@@ -1,7 +1,15 @@
 # Route 1b high-legibility packet and naive scan — exact settings
 
-**Status (2026-12-31).** Implementation complete for protocol v1; **no Route 1b/scan training run
-has been executed yet**. This document is the exact settings record for every experiment and the
+> **ARCHIVED / SUPERSEDED (2026-12-31).** The default Route 1b packet completed **negative**
+> for high legibility; the scan was aborted/incomplete (S2 teardown exit 134 triggered fail-fast
+> cleanup). This document is kept as the historical record of that line. It is **not** the
+> redesign. See [legibility_route1b_result.md](legibility_route1b_result.md) and the
+> observation-consistency redesign draft
+> [`../redesign/observation_consistency_design.md`](../redesign/observation_consistency_design.md).
+
+**Status (2026-12-31, archived).** This document was the exact settings record for the Route 1b
+packet and scan before they ran. The default packet has since completed and is archived; the scan
+was aborted. This document is kept as the historical settings record for every experiment and the
 implementation map. Frozen protocol: [`legibility_stage0_route1_protocol.md`](legibility_stage0_route1_protocol.md);
 Stage 0 result (S6 skipped): [`legibility_stage0_result.md`](legibility_stage0_result.md).
 

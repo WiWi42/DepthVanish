@@ -19,7 +19,11 @@ Scripts are grouped by the stage they belong to. Results stay under
 > Protocol v1 freezes the default Stage 0 / Route 1b / naive-scan settings. **Stage 0 is
 > complete** (no clear K-tone candidate; S6 skipped; see
 > [`../../../docs/scale_multiplex/d2/legibility_stage0_result.md`](../../../docs/scale_multiplex/d2/legibility_stage0_result.md)).
-> **Route 1b / naive-scan implementation is complete but not yet run on the server.** Stage 0:
+> **Route 1b default packet has run and is negative; the naive scan was aborted/incomplete;
+> the algebraic G0/G1 block-mean line is archived and superseded.**
+> Result/postmortem: [`../../../docs/scale_multiplex/d2/legibility_route1b_result.md`](../../../docs/scale_multiplex/d2/legibility_route1b_result.md).
+> Redesign draft (camera far-observation consistency): [`../../../docs/scale_multiplex/redesign/observation_consistency_design.md`](../../../docs/scale_multiplex/redesign/observation_consistency_design.md).
+> Stage 0:
 > `d2_scale_multiplex/d2_legibility_stage0.py`, launcher `launch_d2_stage0.sh`, CPU self-tests
 > `d2_legibility_stage0_selftest.py`. Route 1b/scan: `d2_legibility_report.py`,
 > `d2_legibility_selftest.py`, `launch_d2_legibility.sh`, plus the `g0g1` board/trainer branch.

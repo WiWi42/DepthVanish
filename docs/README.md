@@ -30,16 +30,21 @@ is now a **primary target**, not only a downstream Gate B prior; H/CAP81/B1 are 
 witnesses. The route analysis compares optimization-only, far-anchor + clarity rebuild, and
 clarity-constrained envelope/curriculum, and lists the settings that must be discussed and
 frozen. It stays within the current **32×45/N=4 scale-multiplex line**; `bandwidth` r100 is a
-visual reference only, not an anchor source or geometry switch. **Protocol v1 freezes the
-default settings; no new experiment has been launched yet; Stage 1.5 remains on hold.**
+visual reference only, not an anchor source or geometry switch. **Protocol v1 froze the
+default settings; the Route 1b default packet has now run and is negative for high legibility;
+the naive scan was aborted/incomplete. The Route 1b algebraic-block-mean line is archived and
+superseded; an observation-consistency redesign is drafted for confirmation; Stage 1.5 remains
+on hold.**
 Protocol v1 (Stage 0 audit + default Route 1b + bounded naive sensitivity scan) is in
 [`scale_multiplex/d2/legibility_stage0_route1_protocol.md`](scale_multiplex/d2/legibility_stage0_route1_protocol.md);
 the defaults are frozen; **Stage 0 is complete** (no clear K-tone candidate; S6 skipped; see
-[`scale_multiplex/d2/legibility_stage0_result.md`](scale_multiplex/d2/legibility_stage0_result.md));
-Route 1b/scan code is **implemented but not yet run** (trainable-G0+G1 board, cell-level clarity
-loss/calibration, default packet + S1–S10 scan with S6 skipped, and visual-gate report); exact
-per-arm settings and server workflow are in
-[`scale_multiplex/d2/legibility_route1b_settings.md`](scale_multiplex/d2/legibility_route1b_settings.md).
+[`scale_multiplex/d2/legibility_stage0_result.md`](scale_multiplex/d2/legibility_stage0_result.md)).
+**Route 1b default result:** R1b/C0 fail far; R1a is far-safe and mid-positive but G0 unchanged
+and not visually clear; scan incomplete (S2 teardown exit 134 killed siblings). See
+[`scale_multiplex/d2/legibility_route1b_result.md`](scale_multiplex/d2/legibility_route1b_result.md).
+The redesign draft (camera far-observation consistency; Stage A forward operator audit first) is
+[`scale_multiplex/redesign/observation_consistency_design.md`](scale_multiplex/redesign/observation_consistency_design.md);
+it is **not yet frozen or implemented**.
 
 ## Directory layout
 
@@ -76,8 +81,11 @@ docs/
       legibility_stage0_route1_protocol.md
       legibility_stage0_result.md
       legibility_route1b_settings.md
+      legibility_route1b_result.md
       oldlogic_coarse_anchored_refinement.md
       stage1/
+    redesign/                    # post-Route-1b observation-consistency redesign (draft)
+      observation_consistency_design.md
         03a_protocol.md
         03b_step0_probe_a_settings.md
         03c_probe_b_g2_settings.md
