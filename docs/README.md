@@ -34,7 +34,8 @@ visual reference only, not an anchor source or geometry switch. **Protocol v1 fr
 default settings; no new experiment has been launched yet; Stage 1.5 remains on hold.**
 Protocol v1 (Stage 0 audit + default Route 1b + bounded naive sensitivity scan) is in
 [`scale_multiplex/d2/legibility_stage0_route1_protocol.md`](scale_multiplex/d2/legibility_stage0_route1_protocol.md);
-the defaults are frozen and implementation is the next step; no experiment has been run.
+the defaults are frozen; **Stage 0 is implemented** (`d2_legibility_stage0.py` +
+`launch_d2_stage0.sh`) but not yet run; Route 1b/scan code is pending.
 
 ## Directory layout
 

@@ -13,7 +13,8 @@ same colour, high contrast, few grey transitions; strict K=2 not required) can *
 improve mid**. The protocol runs (1) a forward-only Stage 0 audit and K-tone test, (2) the
 default Route 1b pilot (R1b main, R1a and C0 controls), (3) a bounded **naive sensitivity scan**
 around the default settings, and (4) a conditional Route 2a fallback. The default is the primary
-protocol; the scan is exploratory and must be reported in full. No experiment has been run yet.
+protocol; the scan is exploratory and must be reported in full. **Stage 0 is implemented; no
+experiment has been run yet.** Route 1b / scan code is pending until Stage 0 is reviewed.
 
 ---
 
@@ -286,14 +287,54 @@ Detailed R2a settings are frozen only if triggered.
 
 ---
 
-## 7. Implementation checklist (not implemented yet)
+## 7. Implementation checklist (Stage 0 implemented; Route 1b/scan pending)
 
-Stage 0 (forward-only; no training code changes):
+**Implemented for Stage 0** (forward-only; no training code changes):
 
 - clarity-metrics + contact-sheet script for G0/B1/full;
 - deterministic 1D K-means K=2/K=3 transforms for B0-G0 and H-B1;
 - forward-only evaluator for arbitrary 32×45 units under area4 + five-seed CRN (reuse the
   old-logic/Stage 1 evaluator; add a `--unit` mode or small wrapper).
+
+Files:
+
+- [`d2_legibility_stage0.py`](../../../experiments/probes/scale_multiplex/d2_scale_multiplex/d2_legibility_stage0.py)
+  — prepare / two-shard eval / report;
+- [`d2_legibility_stage0_selftest.py`](../../../experiments/probes/scale_multiplex/d2_scale_multiplex/d2_legibility_stage0_selftest.py)
+  — CPU self-tests of K-means, clarity metrics, G0/G1 energy, contact sheets and current-line
+  condition construction;
+- [`launch_d2_stage0.sh`](../../../experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_stage0.sh)
+  — CPU prepare, one GPU shard per device, CPU report.
+
+**Server run commands (two idle GPUs; replace `<idle1>`/`<idle2>` after checking
+`nvidia-smi`):**
+
+```bash
+cd /data3/luqi/yxing/stereo_PhysicalAttack
+git pull
+GPUS="<idle1> <idle2>" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_stage0.sh
+```
+
+This runs prepare → two parallel eval shards → report, and writes under
+`results/temporal/scale_multiplex/D2/legibility_stage0/`:
+`stage0_report.txt`, `stage0_summary.csv`, `summary.csv`, `clarity_audit.csv`,
+`contact_sheets/<condition>.png`, `units/`, `shards/`, `logs/`.
+
+Optional staged execution / debugging:
+
+```bash
+bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_stage0.sh --prepare-only
+GPUS="<idle1> <idle2>" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_stage0.sh --eval-only
+bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_stage0.sh --report-only
+```
+
+The launcher defaults to repo `/data3/luqi/yxing/stereo_PhysicalAttack`, Python
+`/data3/luqi/yxing/conda_env/dpa/bin/python`, dataset `/data3/luqi/yxing/dataset/Virtual_KITTI2`,
+checkpoint `src/model/_checkpoints/DeepPruner-best-kitti.tar`, and mask
+`assets/masks/scene18_frame296_som_id5_mask.jpg.png`. `GPUS` is required for eval/full runs;
+it may list two or more idle devices (round-robin shards). `MIN_FREE_MIB` defaults to 20000.
+
+**Still to implement (after Stage 0):**
 
 Route 1b / naive scan (requires code changes):
 
