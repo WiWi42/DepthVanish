@@ -13,8 +13,9 @@ same colour, high contrast, few grey transitions; strict K=2 not required) can *
 improve mid**. The protocol runs (1) a forward-only Stage 0 audit and K-tone test, (2) the
 default Route 1b pilot (R1b main, R1a and C0 controls), (3) a bounded **naive sensitivity scan**
 around the default settings, and (4) a conditional Route 2a fallback. The default is the primary
-protocol; the scan is exploratory and must be reported in full. **Stage 0 is implemented; no
-experiment has been run yet.** Route 1b / scan code is pending until Stage 0 is reviewed.
+protocol; the scan is exploratory and must be reported in full. **Stage 0 is implemented and
+complete** (result: [`legibility_stage0_result.md`](legibility_stage0_result.md)); no training
+has been run yet. Route 1b / scan code is pending.
 
 ---
 
@@ -127,6 +128,11 @@ Notes:
 3. If clear K-tone boards lose far/mid, the current effect depends on continuous tone; Route 1b
    must reconstruct clarity while optimizing attack. Record and continue.
 4. Stage 0 never trains and never retrains old-logic arms.
+
+**Stage 0 result (2026-12-31):** B0 parity passed 9/9 and H/P replicated; all four K-tone
+transforms failed far (B0_G0_K2/K3 and H_B1_K2/K3). **No clear candidate and no S6 initialization
+exist; S6 is skipped.** Proceed with the default Route 1b packet using soft clarity loss.
+See [`legibility_stage0_result.md`](legibility_stage0_result.md).
 
 ---
 
@@ -248,7 +254,7 @@ rules; holdout remains report-only.
 | S3 | no entropy | total 4%; G0 TV 65%, G0 entropy 0%, G1 TV 35% |
 | S4 | more entropy | total 4%; G0 TV 50%, G0 entropy 15%, G1 TV 35% |
 | S5 | G1 clarity off | G1 TV 0; keep G0 TV 60%, G0 entropy 5% (actual total clarity 2.6%) |
-| S6 | clear G0 initialization | initialize G0 from best Stage 0 clear `B0-G0-K*` (K=3 preferred, K=2 if only that passes; **skip/record if none is visual + far-safe**); default loss |
+| S6 | clear G0 initialization | initialize G0 from best Stage 0 clear `B0-G0-K*` (K=3 preferred, K=2 if only that passes; **skip/record if none is visual + far-safe**); **Stage 0 result: none passed; S6 is skipped**; default loss |
 | S7 | longer training | 120 rounds, lr .01; default loss |
 | S8 | lower lr | lr .005, 60 rounds; default loss |
 | S9 | higher lr | lr .02, 60 rounds; default loss |

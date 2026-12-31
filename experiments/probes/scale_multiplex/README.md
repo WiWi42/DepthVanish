@@ -17,9 +17,11 @@ Scripts are grouped by the stage they belong to. Results stay under
 > **Update (2026-12-31):** the high-legibility target was clarified and a three-route analysis
 > (optimization-only, far-anchor + clarity rebuild, clarity-constrained envelope) was recorded.
 > Protocol v1 freezes the default Stage 0 / Route 1b / naive-scan settings; no implementation
-> exists yet for Route 1b/scan. Stage 0 is implemented in
+> exists yet for Route 1b/scan. Stage 0 is **complete** (no clear K-tone candidate; S6 skipped;
+> see [`../../../docs/scale_multiplex/d2/legibility_stage0_result.md`](../../../docs/scale_multiplex/d2/legibility_stage0_result.md)).
+> Implemented in
 > `d2_scale_multiplex/d2_legibility_stage0.py` with launcher `launch_d2_stage0.sh` and CPU
-> self-tests `d2_legibility_stage0_selftest.py`; it has not been run on the server yet. See
+> self-tests `d2_legibility_stage0_selftest.py`. See
 > [`../../../docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md`](../../../docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md).
 
 | stage folder | scripts / launchers | corresponding docs |

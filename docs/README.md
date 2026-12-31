@@ -34,8 +34,9 @@ visual reference only, not an anchor source or geometry switch. **Protocol v1 fr
 default settings; no new experiment has been launched yet; Stage 1.5 remains on hold.**
 Protocol v1 (Stage 0 audit + default Route 1b + bounded naive sensitivity scan) is in
 [`scale_multiplex/d2/legibility_stage0_route1_protocol.md`](scale_multiplex/d2/legibility_stage0_route1_protocol.md);
-the defaults are frozen; **Stage 0 is implemented** (`d2_legibility_stage0.py` +
-`launch_d2_stage0.sh`) but not yet run; Route 1b/scan code is pending.
+the defaults are frozen; **Stage 0 is complete** (no clear K-tone candidate; S6 skipped; see
+[`scale_multiplex/d2/legibility_stage0_result.md`](scale_multiplex/d2/legibility_stage0_result.md));
+Route 1b/scan code is pending.
 
 ## Directory layout
 
@@ -70,6 +71,7 @@ docs/
       D2_multiscale_decoupling.md
       D2_design_brief_20261228.md
       legibility_stage0_route1_protocol.md
+      legibility_stage0_result.md
       oldlogic_coarse_anchored_refinement.md
       stage1/
         03a_protocol.md

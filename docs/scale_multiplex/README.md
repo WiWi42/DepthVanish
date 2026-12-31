@@ -15,7 +15,7 @@ witnesses. The three-route analysis and open settings are in
 It stays within the current **32×45/N=4 scale-multiplex line**: `bandwidth` r100 is a visual
 reference only, not an anchor source or a geometry switch. **Protocol v1 freezes the default
 settings** (including a bounded naive sensitivity scan after the default run); **Stage 0 is
-implemented but not yet run; Route 1b/scan code is pending**; no
+complete (negative K-tone result; S6 skipped); Route 1b/scan code is pending**; no
 base selection, Stage 2 design or training should start until the settings are agreed. Separately,
 a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
@@ -37,7 +37,9 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
    far-anchor + clarity rebuild, clarity-constrained envelope) within the current line.
 3. [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) — protocol
    v1: Stage 0 audit + default Route 1b + bounded naive sensitivity scan (frozen defaults; not
-   yet run).
+   yet run for Route 1b); Stage 0 result:
+   [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md) (no clear K-tone candidate;
+   S6 skipped).
 4. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
 5. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
@@ -112,7 +114,7 @@ needed to be settled first.
 | D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up; H/P/B0 reused only as forward-only Gate A stimuli | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
 | **scale-multiplex existence** | **two-gate review (v2)**: (A) is H-like success genuinely scale-compositional (forward-only H/P/B0/B1 decomposition, crossover, sufficiency)? (B) can it be realized as a distance-robust, DepthVanish-prior-compatible texture? Static compatibility is not an existence verdict | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
 | **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis within current 32×45/N=4 line (optimization-only vs B0/H-anchor+clarity rebuild vs clarity-constrained envelope); protocol v1 freezes default settings + bounded naive scan; Stage 0 implemented (not run), Route 1b/scan pending; bandwidth r100 visual reference only; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) |
-| **Stage 0 implementation** | implemented (prepare + two-shard eval + report; CPU self-tests pass locally); **not yet run on server**; launcher `launch_d2_stage0.sh` | [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) |
+| **Stage 0 result** | **complete** (two GPU shards; B0 parity 9/9 PASS; H/P replicate). K-tone transforms fail far: B0_G0_K2 far 0, B0_G0_K3 far .25, H_B1_K2 far .083, H_B1_K3 far .417; no clear candidate; **S6 skipped**; proceed default Route 1b | [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) |
 | Stage 1.5 base selection | **on hold** pending Gates A and B | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |
 | D4 / P0 / P1 / P2 | planned / calibration / physical verification / decision tree | [`next_stages/`](next_stages/), [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md) |
