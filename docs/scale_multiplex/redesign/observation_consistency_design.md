@@ -260,7 +260,7 @@ min_u ||u − v||_2^2   subject to   ||A_far (u − u0)||_2 <= ε sqrt(M)
 ```
 
 This is an ellipsoid projection. With SVD `A_far = U S V^T`, it is solved by the ridge family
-`d = V diag(σ/(σ²+λ)) V^T (v−u0)` with `λ` chosen so the residual norm hits the target; if the
+`d = V diag(1/(1+λσ²)) V^T (v−u0)` with `λ` chosen so the residual norm hits the target; if the
 proposed `v` is already inside the set, no change. This is the full-space analogue of the
 Stage 1 Probe C ridge projection. A box constraint `u ∈ [-0.5,0.5]` is handled by alternating
 projection between the box and the far-consistency set (Dykstra / a few alternating projections),

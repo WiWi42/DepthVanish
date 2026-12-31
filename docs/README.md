@@ -33,7 +33,8 @@ frozen. It stays within the current **32×45/N=4 scale-multiplex line**; `bandwi
 visual reference only, not an anchor source or geometry switch. **Protocol v1 froze the
 default settings; the Route 1b default packet has now run and is negative for high legibility;
 the naive scan was aborted/incomplete. The Route 1b algebraic-block-mean line is archived and
-superseded; an observation-consistency redesign is drafted for confirmation; Stage 1.5 remains
+superseded; the observation-consistency route is now the active scale-multiplex design (A/B/C
+stages accepted, concrete constraints/optimization under discussion); Stage 1.5 remains
 on hold.**
 Protocol v1 (Stage 0 audit + default Route 1b + bounded naive sensitivity scan) is in
 [`scale_multiplex/d2/legibility_stage0_route1_protocol.md`](scale_multiplex/d2/legibility_stage0_route1_protocol.md);
@@ -85,7 +86,7 @@ docs/
       legibility_route1b_result.md
       oldlogic_coarse_anchored_refinement.md
       stage1/
-    redesign/                    # post-Route-1b observation-consistency redesign (draft)
+    redesign/                    # active observation-consistency scale-multiplex route (design in progress)
       observation_consistency_design.md
         03a_protocol.md
         03b_step0_probe_a_settings.md
