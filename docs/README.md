@@ -42,7 +42,8 @@ the defaults are frozen; **Stage 0 is complete** (no clear K-tone candidate; S6 
 **Route 1b default result:** R1b/C0 fail far; R1a is far-safe and mid-positive but G0 unchanged
 and not visually clear; scan incomplete (S2 teardown exit 134 killed siblings). See
 [`scale_multiplex/d2/legibility_route1b_result.md`](scale_multiplex/d2/legibility_route1b_result.md).
-The redesign draft (camera far-observation consistency; Stage A forward operator audit first) is
+The **active scale-multiplex route** is camera far-observation consistency; the A/B/C stages are
+accepted in discussion, and concrete constraints/optimization are being finalized. See
 [`scale_multiplex/redesign/observation_consistency_design.md`](scale_multiplex/redesign/observation_consistency_design.md);
 it is **not yet frozen or implemented**.
 
