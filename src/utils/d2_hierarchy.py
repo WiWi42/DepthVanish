@@ -13,9 +13,16 @@ This module exposes a DPABoard-compatible object (``parameters``, ``assemble_uni
 existing D3 renderer/equalisation/checkpoint machinery with only the board parameterisation
 replaced.  The fixed geometry and dense maps live in ``utils.d2_grid``.
 
-Only ``stage='g1'`` (learn w1) and ``stage='g2'`` (learn w2 from an accepted B1) are
-implemented.  ``g2`` requires the exact ``_b1.npy`` artifact saved by a g1 run; it is not a
-warm start from a lossy image.
+Implemented stages:
+  * ``stage='g1'``   frozen G0 (B0) + trainable G1 zero-mean detail w1;
+  * ``stage='g2'``   frozen accepted B1 + trainable G2 detail w2 (requires exact ``_b1.npy``);
+  * ``stage='g0g1'`` trainable G0 8x9 (initialised at B0) + trainable G1 zero-mean detail w1.
+    This is the Route 1b / C0 legibility parameterisation: B1 = U1(G0) + w1 with C1 B1 = G0,
+    and unit = U2(B1).  No G2.
+
+``g2`` requires the exact ``_b1.npy`` artifact saved by a g1 run; it is not a warm start from a
+lossy image.  ``g0g1`` also saves ``_g0.npy`` so the trainable G0 state can be audited and
+restored exactly.
 """
 
 from __future__ import annotations
@@ -75,12 +82,13 @@ def load_unit_array(path: str, *, expected_hw: Tuple[int, int], label: str) -> n
 
 
 class D2HierarchyBoard(DPABoard):
-    """Anchored nested refinement board for D2-A (G1) and D2-B (G2).
+    """Anchored nested refinement board for D2-A (G1), D2-B (G2) and Route 1b (G0+G1).
 
     ``assemble_unit()`` always returns the full 32x45 unit the renderer expects:
-      * stage g1: U2 B1 (G1 texture lifted to pixels; w2 absent)
-      * stage g2: U2 B1 + w2 (full B2)
-    The G1 state is available via ``b1_state()`` for saving/auditing.
+      * stage g1:   U2 B1 (G1 texture lifted to pixels; G0 frozen at B0)
+      * stage g2:   U2 B1 + w2 (full B2)
+      * stage g0g1: U2 B1 with trainable G0 8x9 and trainable zero-mean G1 detail w1
+    The G0 and G1 states are available via ``g0_state()`` and ``b1_state()`` for saving/auditing.
     """
 
     def __init__(
@@ -98,8 +106,8 @@ class D2HierarchyBoard(DPABoard):
     ):
         if tuple(unit_size) != (UNIT_H, UNIT_W):
             raise ValueError(f"D2 v0.1 expects unit_size {(UNIT_H, UNIT_W)}, got {unit_size}")
-        if stage not in ("g1", "g2"):
-            raise ValueError(f"stage must be 'g1' or 'g2', got {stage!r}")
+        if stage not in ("g1", "g2", "g0g1"):
+            raise ValueError(f"stage must be 'g1', 'g2' or 'g0g1', got {stage!r}")
         if not anchor_path:
             raise ValueError("anchor_path is required (D3a round250 _unit.npy)")
 
@@ -198,7 +206,20 @@ class D2HierarchyBoard(DPABoard):
         self.anchor_reconstruction_error = anchor_err
 
         # Stage-specific parameterisation.  Zero detail => exact parent at round 0.
+        self.g0 = None
         if stage == "g1":
+            self.raw = torch.zeros(
+                (anchor.shape[0], G1_H, G1_W),
+                dtype=torch.float32,
+                device=self.device,
+                requires_grad=True,
+            )
+            self.B1_fixed = None
+            self.parent_path = None
+        elif stage == "g0g1":
+            # Trainable G0 starts exactly at the frozen B0 parent means.  G1 stays a
+            # zero-mean-per-G0 detail, so C1 B1 = G0 is an exact algebraic identity.
+            self.g0 = self.B0.clone().detach().requires_grad_(True)
             self.raw = torch.zeros(
                 (anchor.shape[0], G1_H, G1_W),
                 dtype=torch.float32,
@@ -274,23 +295,33 @@ class D2HierarchyBoard(DPABoard):
         """Current G1 state, shape (C,16,18)."""
         if self.stage == "g1":
             return self._b1_g1()
+        if self.stage == "g0g1":
+            return self._u1(self.g0) + self.project_w1(self.raw)
         return self.B1_fixed
 
     def details(self) -> torch.Tensor:
         """Current projected detail field (w1 in g1, w2 in g2)."""
-        if self.stage == "g1":
+        if self.stage in ("g1", "g0g1"):
             return self.project_w1(self.raw)
         return self.project_w2(self.raw)
 
     def assemble_unit(self) -> torch.Tensor:
-        """Full 32x45 rendered unit: U2 B1 in g1, U2 B1 + w2 in g2."""
-        if self.stage == "g1":
+        """Full 32x45 rendered unit: U2 B1 in g1/g0g1, U2 B1 + w2 in g2."""
+        if self.stage in ("g1", "g0g1"):
             return self._u2(self.b1_state())
         return self._u2(self.B1_fixed) + self.project_w2(self.raw)
 
     def parameters(self):
-        """Only the new detail field is optimizable; the anchor/parent is frozen."""
+        """Optimizable leaves: G1 detail only, or [G0, G1 detail] for g0g1."""
+        if self.stage == "g0g1":
+            return [self.g0, self.raw]
         return [self.raw]
+
+    def g0_state(self) -> torch.Tensor:
+        """Current G0 state, shape (C,8,9).  Frozen B0 for g1/g2; trainable for g0g1."""
+        if self.stage == "g0g1":
+            return self.g0
+        return self.B0
 
     def _project_children(
         self,
@@ -346,6 +377,25 @@ class D2HierarchyBoard(DPABoard):
                 new_flat[:, self._g1_children] = proj.reshape(c, -1)
                 b1_new = new_flat.reshape(c, G1_H, G1_W)
                 self.raw.data.copy_(self.project_w1(b1_new - self._u1(self.B0)))
+            elif self.stage == "g0g1":
+                # Clamp G0 to the tone box, then project each G0 parent's four G1 children
+                # onto the box with weighted mean equal to that clamped G0.  This keeps
+                # G0 in range and C1 B1 = G0 exactly (the child projection is feasible
+                # whenever G0 itself is in range).
+                g0 = self.g0.detach().clamp(-eps, eps)
+                b1 = self._u1(g0) + self.project_w1(self.raw.detach())
+                c = b1.shape[0]
+                flat = b1.reshape(c, -1)
+                x = flat[:, self._g1_children].reshape(c, G0_H * G0_W, 4)
+                proj = self._project_children(
+                    x, g0.reshape(c, -1), self._g1_child_weights, eps
+                )
+                new_flat = flat.clone()
+                new_flat[:, self._g1_children] = proj.reshape(c, -1)
+                b1_new = new_flat.reshape(c, G1_H, G1_W)
+                self.g0.data.copy_(g0)
+                self.raw.data.copy_(self.project_w1(b1_new - self._u1(g0)))
+                self._clamp_iters = 80
             else:
                 b2 = self.assemble_unit().detach()
                 c = b2.shape[0]
@@ -364,6 +414,7 @@ class D2HierarchyBoard(DPABoard):
     def audit(self) -> Dict[str, float]:
         """Exact algebraic readback/tone audit for logs and preflight."""
         with torch.no_grad():
+            g0 = self.g0_state().detach()
             b1 = self.b1_state().detach()
             b2 = self.assemble_unit().detach()
             c1_b1 = self._c1(b1)
@@ -376,8 +427,13 @@ class D2HierarchyBoard(DPABoard):
                 "B0_min": self.B0_min,
                 "B0_max": self.B0_max,
                 "C1_B1_minus_B0": float(torch.max(torch.abs(c1_b1 - self.B0)).item()),
+                "C1_B1_minus_G0": float(torch.max(torch.abs(c1_b1 - g0)).item()),
                 "C2_B2_minus_B1": float(torch.max(torch.abs(c2_b2 - b1)).item()),
                 "C1C2_B2_minus_B0": float(torch.max(torch.abs(c1c2_b2 - self.B0)).item()),
+                "C1C2_B2_minus_G0": float(torch.max(torch.abs(c1c2_b2 - g0)).item()),
+                "G0_minus_B0": float(torch.max(torch.abs(g0 - self.B0)).item()),
+                "G0_min": float(g0.min().item()),
+                "G0_max": float(g0.max().item()),
                 "unit_min": float(b2.min().item()),
                 "unit_max": float(b2.max().item()),
             }
@@ -402,6 +458,8 @@ class D2HierarchyBoard(DPABoard):
             "g1_shape": [G1_H, G1_W],
             "g2_shape": [G2_H, G2_W],
             "raw_shape": list(self.raw.shape),
+            "trainable_g0": bool(self.stage == "g0g1"),
+            "g0_init": "B0" if self.stage == "g0g1" else "frozen_B0",
             "dof_g1": n_g1 - n_g0,
             "dof_g2_relative_g1": n_g2 - n_g1,
             "dof_total_beyond_g0": n_g2 - n_g0,

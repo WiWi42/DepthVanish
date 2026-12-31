@@ -8,27 +8,36 @@ D2 v0.1 scale-inherited refinement fork
 (docs/scale_multiplex/d2/D2_multiscale_decoupling.md).
 
 This fork is the D3 strict trainer with only the board parameterisation replaced:
-``D2HierarchyBoard`` loads a frozen anchor ``B0`` (D3a strict const/seed2024 r250) and learns
-either the G1 16x18 zero-mean detail (``exp.d2_stage=g1``) or the G2 32x45 detail on top of an
-accepted G1 state (``exp.d2_stage=g2``).  Objective, equalisation, schedule, strict
-determinism, renderer/checkpoint machinery and metrics remain D3a-compatible.
+``D2HierarchyBoard`` loads an anchor ``B0`` (D3a strict const/seed2024 r250) and learns
+the G1 16x18 zero-mean detail on frozen G0 (``exp.d2_stage=g1``), the G2 32x45 detail on top
+of an accepted G1 state (``exp.d2_stage=g2``), or the high-legibility Route 1b
+parameterisation ``exp.d2_stage=g0g1`` (trainable G0 8x9 + trainable zero-mean G1 detail;
+``exp.d2_legibility=1``).  Objective, equalisation, schedule, strict determinism,
+renderer/checkpoint machinery and metrics remain D3a-compatible.
 
 New options (all default OFF in src/config/temporal/deeppruner.py):
-  exp.d2_stage          off | g1 | g2
+  exp.d2_stage          off | g1 | g2 | g0g1
   exp.d2_anchor         exact D3a r250 _unit.npy (float32, [-0.5, 0.5])
   exp.d2_parent         accepted g1 _b1.npy (required for g2)
   exp.d2_anchor_sha256  optional expected anchor SHA-256
   exp.d2_far_hinge      0 | 1: one-sided far-response hinge on training far frames
   exp.d2_far_hinge_delta  allowed far suppression drop vs B0 (default 0.005)
+  exp.d2_legibility     0 | 1: Route 1b high-legibility protocol (default off)
+  exp.d2_arm            R1b | R1a | C0 | S1..S10 (S6 skipped); must match frozen settings
+  exp.d2_clarity_total  nominal clarity-gradient budget at B0 (default 0.04)
+  exp.d2_clarity_share_*  term shares of that budget (tv0 .60, ent0 .05, tv1 .35, energy1 0)
 
 Every checkpoint saves the exact full _unit.npy plus D2 hierarchy artifacts (_b1.npy,
-_detail.npy, _readback.txt) so reconstruction and rollback can be audited from disk.
+_detail.npy, _readback.txt, and _g0.npy for legibility runs) so reconstruction and rollback
+can be audited from disk.
 """
 
 
 import os
 import sys
 import math
+import json
+import subprocess
 import shutil
 import logging
 import argparse
@@ -45,12 +54,15 @@ from utils.assemble import determine_board_size
 from utils.d2_hierarchy import D2HierarchyBoard
 from utils.d2_oldlogic import (
     COVERAGE_THRESHOLD,
+    D2_ANCHOR_SHA256,
     FAR_HINGE_DELTA,
     FAR_HINGE_WEIGHT,
     HOLDOUT_FRAMES,
     TRAIN_FAR_FRAMES,
     TRAIN_MID_FRAMES,
 )
+from utils import d2_legibility as L
+from utils import d2_clarity as C
 from utils.dataset import StereoDataset, VirtualKITTI2Loader
 from utils.deploy import DigitalDeploy, StereoPatchDeployer
 from utils.metric import cal_metric
@@ -292,12 +304,68 @@ d2_anchor_sha256 = cfg.exp.d2_anchor_sha256 if 'd2_anchor_sha256' in cfg.exp els
 d2_oldlogic = int(cfg.exp.d2_oldlogic) if 'd2_oldlogic' in cfg.exp else 0
 d2_far_hinge = int(cfg.exp.d2_far_hinge) if 'd2_far_hinge' in cfg.exp else 0
 d2_far_hinge_delta = float(cfg.exp.d2_far_hinge_delta) if 'd2_far_hinge_delta' in cfg.exp else FAR_HINGE_DELTA
-assert d2_stage in ('g1', 'g2'), \
-    f"D2 fork requires exp.d2_stage in ('g1','g2'), got {d2_stage!r}; use the D3 script for D3 runs"
+d2_legibility = int(cfg.exp.d2_legibility) if 'd2_legibility' in cfg.exp else 0
+d2_legibility_smoke = int(cfg.exp.d2_legibility_smoke) if 'd2_legibility_smoke' in cfg.exp else 0
+d2_arm = str(cfg.exp.d2_arm) if 'd2_arm' in cfg.exp else ''
+d2_clarity_total = float(cfg.exp.d2_clarity_total) if 'd2_clarity_total' in cfg.exp else L.DEFAULT_TOTAL_CLARITY_SHARE
+d2_clarity_share_tv0 = float(cfg.exp.d2_clarity_share_tv0) if 'd2_clarity_share_tv0' in cfg.exp else 0.60
+d2_clarity_share_ent0 = float(cfg.exp.d2_clarity_share_ent0) if 'd2_clarity_share_ent0' in cfg.exp else 0.05
+d2_clarity_share_tv1 = float(cfg.exp.d2_clarity_share_tv1) if 'd2_clarity_share_tv1' in cfg.exp else 0.35
+d2_clarity_share_energy1 = float(cfg.exp.d2_clarity_share_energy1) if 'd2_clarity_share_energy1' in cfg.exp else 0.0
+d2_clarity_probe_std = float(cfg.exp.d2_clarity_probe_std) if 'd2_clarity_probe_std' in cfg.exp else L.PROBE_STD
+d2_clarity_probe_seed = int(cfg.exp.d2_clarity_probe_seed) if 'd2_clarity_probe_seed' in cfg.exp else L.PROBE_SEED
+d2_clarity_shares = {
+    'tv0': d2_clarity_share_tv0,
+    'ent0': d2_clarity_share_ent0,
+    'tv1': d2_clarity_share_tv1,
+    'energy1': d2_clarity_share_energy1,
+}
+assert d2_stage in ('g1', 'g2', 'g0g1'), \
+    f"D2 fork requires exp.d2_stage in ('g1','g2','g0g1'), got {d2_stage!r}; use the D3 script for D3 runs"
+assert d2_legibility in (0, 1), f"exp.d2_legibility must be 0|1, got {d2_legibility!r}"
+assert d2_legibility_smoke in (0, 1), \
+    f"exp.d2_legibility_smoke must be 0|1, got {d2_legibility_smoke!r}"
 assert d2_oldlogic in (0, 1), f"exp.d2_oldlogic must be 0|1, got {d2_oldlogic!r}"
 assert d2_far_hinge in (0, 1), f"exp.d2_far_hinge must be 0|1, got {d2_far_hinge!r}"
 assert d2_far_hinge_delta >= 0.0, f"exp.d2_far_hinge_delta must be >= 0, got {d2_far_hinge_delta}"
-assert not d2_far_hinge or d2_oldlogic == 1, "exp.d2_far_hinge requires exp.d2_oldlogic=1"
+assert not d2_far_hinge or d2_oldlogic == 1 or d2_legibility == 1, \
+    "exp.d2_far_hinge requires exp.d2_oldlogic=1 or exp.d2_legibility=1"
+assert not (d2_stage == 'g0g1' and d2_legibility == 0), \
+    "exp.d2_stage=g0g1 is only defined for exp.d2_legibility=1"
+if d2_legibility:
+    assert d2_oldlogic == 0, "exp.d2_legibility and exp.d2_oldlogic are separate protocols; do not mix"
+    assert bool(cfg.exp.deterministic), "legibility protocol requires exp.deterministic=true"
+    assert bool(cfg.exp.strict_deterministic), "legibility protocol requires exp.strict_deterministic=true"
+    assert not bool(cfg.patch.colored), "legibility protocol requires grayscale patch.colored=false"
+    assert d2_arm, "exp.d2_legibility=1 requires exp.d2_arm"
+    try:
+        L.get_profile(d2_arm)
+    except KeyError as exc:
+        raise ValueError(str(exc)) from None
+    try:
+        L.validate_effective_settings(
+            d2_arm,
+            stage=d2_stage,
+            rounds=int(cfg.exp.round),
+            lr=float(cfg.optimizer.lr),
+            clarity_total=d2_clarity_total,
+            shares=d2_clarity_shares,
+            n_checkpoint=int(cfg.exp.n_checkpoint),
+            far_hinge=d2_far_hinge,
+            far_hinge_delta=d2_far_hinge_delta,
+            smoke=bool(d2_legibility_smoke),
+        )
+    except ValueError as exc:
+        raise ValueError(f"legibility protocol settings mismatch: {exc}") from None
+    assert abs(d2_clarity_probe_std - L.PROBE_STD) < 1e-12, \
+        f"legibility protocol fixes G1 probe std={L.PROBE_STD}, got {d2_clarity_probe_std}"
+    assert d2_clarity_probe_seed == L.PROBE_SEED, \
+        f"legibility protocol fixes G1 probe seed={L.PROBE_SEED}, got {d2_clarity_probe_seed}"
+    assert d2_anchor_sha256, "legibility protocol requires exp.d2_anchor_sha256 (frozen B0 r250)"
+    assert d2_anchor_sha256.lower() == D2_ANCHOR_SHA256.lower(), \
+        f"legibility protocol requires frozen B0 anchor SHA {D2_ANCHOR_SHA256}, got {d2_anchor_sha256}"
+    assert abs(float(cfg.model.loss.alpha)) < 1e-12 and abs(float(cfg.model.loss.gamma)) < 1e-12, \
+        "legibility protocol does not use the raw old alpha/gamma regularizers; set alpha=0, gamma=0"
 
 patch_levels = cfg.patch.levels if 'levels' in cfg.patch and cfg.patch.levels else None
 if patch_levels is None and 'n_levels' in cfg.patch and cfg.patch.n_levels:
@@ -353,6 +421,15 @@ logger.info(f"  D2 hierarchy: G0 8x9 -> G1 16x18 -> G2 32x45; "
 logger.info(f"  D2 raw parameter: shape={tuple(board_manager.raw.shape)}; "
             f"zero-detail init; parent at round 0 (anchor recon err "
             f"{board_manager.anchor_reconstruction_error:.3e})")
+if d2_legibility:
+    logger.info(f"  D2 LEGIBILITY PROTOCOL: arm={d2_arm} stage={d2_stage} "
+                f"trainable_G0={bool(_d2info['trainable_g0'])} "
+                f"G0_shape={tuple(board_manager.g0_state().shape)} "
+                f"G0_init={_d2info['g0_init']}")
+    logger.info(f"  D2 clarity: total_share={d2_clarity_total:g} shares="
+                f"tv0={d2_clarity_share_tv0:g} ent0={d2_clarity_share_ent0:g} "
+                f"tv1={d2_clarity_share_tv1:g} energy1={d2_clarity_share_energy1:g} "
+                f"(old alpha/gamma disabled)")
 logger.info(f"  Unit size: {(unit_height, unit_width)}, Board size: {(board_height, board_width)}")
 logger.info(f"  Tiles: {n_ytiles}x{n_xtiles}, Colored: {cfg.patch.colored}")
 
@@ -403,9 +480,11 @@ if 'min_u_px' in cfg.deploy and cfg.deploy.min_u_px:
 # beyond Z = pitch * f. Logged for every run, capped or not: the uncapped number is Z_ref, which
 # is the whole point of docs/background/bandwidth_cap_design.md s1.
 focal_px = float(scene_loader.camera_params["Camera_0"]["intrinsic"][0, 0])
-if d2_stage == 'g1':
+if d2_stage in ('g1', 'g0g1'):
     _cells_per_value = 2  # G1 cells are 2x2 or 2x3 board px (min dimension 2)
-    _d2_cell_desc = "G1 cells 2x2/2x3 board px (min 2)"
+    _d2_cell_desc = ("G1 cells 2x2/2x3 board px (min 2)"
+                     if d2_stage == 'g1' else
+                     "G0 4x5 + G1 2x2/2x3 cells (finest min 2)")
 elif d2_stage == 'g2':
     _cells_per_value = 1  # G2 pixels are 1x1 board px
     _d2_cell_desc = "G2 pixels 1x1 board px"
@@ -549,6 +628,14 @@ def _runs(frames):
     return ",".join(out) or "(none)"
 
 
+def _git_rev_safe():
+    try:
+        return subprocess.check_output(
+            ["git", "-C", os.getcwd(), "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
 # === D2 old-logic protocol frame sets and far hinge (optional) ===
 # The old-logic protocol fixes both arms to the same frames and training discipline:
 #   * data gradient frames = TRAIN_MID_FRAMES (mid-only objective),
@@ -577,8 +664,58 @@ if d2_oldlogic:
     assert int(cfg.model.loss.period_k) == 1, \
         f"old-logic protocol requires model.loss.period_k=1, got {cfg.model.loss.period_k}"
     logger.info("D2 OLD-LOGIC PROTOCOL: mid-only data frames verified; both arms share frame/RNG discipline")
+
+if d2_legibility:
+    # Route 1b shares the frozen frame sets and mid-only/far-hinge discipline with H/P, but
+    # is a separate protocol branch: no old-logic retraining, old alpha/gamma off, and the
+    # only difference between default arms is stage / clarity expression.
+    assert tuple(set_cuts) == (285, 300), \
+        f"legibility protocol requires deploy.set_cuts=(285,300), got {tuple(set_cuts)}"
+    assert set(filtered_deploy_range) == set(range(270, 307)), \
+        f"legibility protocol requires deployed window 270..306, got {filtered_deploy_range}"
+    assert holdout_set == set(HOLDOUT_FRAMES), \
+        f"legibility protocol requires holdout {HOLDOUT_FRAMES}, got {sorted(holdout_set)}"
+    assert grad_frames == set(TRAIN_MID_FRAMES), \
+        f"legibility protocol requires mid data frames {_runs(TRAIN_MID_FRAMES)}, " \
+        f"got {_runs(grad_frames)}; set deploy.train_frames=(286,300) and " \
+        "deploy.holdout_frames=(277,280,291,294)"
+    assert far_rounds == 0, "legibility protocol is not compatible with exp.far_rounds > 0"
+    assert d2_stage in ('g1', 'g0g1'), \
+        f"legibility protocol requires d2_stage in (g1,g0g1), got {d2_stage!r}"
+    assert d2_far_hinge == 1, "legibility protocol requires the far hinge on all arms"
+    assert bool(cfg.exp.equalize_frames), "legibility protocol requires exp.equalize_frames=true"
+    assert not (cfg.deploy.eot_psf_range[1] > 0 or cfg.deploy.eot_shift_px > 0), \
+        "legibility protocol does not support EOT; keep eot_psf_range=(0,0), eot_shift_px=0"
+    assert not bool(cfg.model.loss.binarize_ste), \
+        "legibility protocol requires continuous tone (binarize_ste=false)"
+    assert int(cfg.model.loss.period_k) == 1, \
+        f"legibility protocol requires model.loss.period_k=1, got {cfg.model.loss.period_k}"
+    assert tuple(int(v) for v in cfg.patch.size) == (128, 181), \
+        f"legibility protocol requires patch.size=(128,181), got {tuple(cfg.patch.size)}"
+    assert tuple(int(v) for v in cfg.patch.unit_size) == (32, 45), \
+        f"legibility protocol requires patch.unit_size=(32,45), got {tuple(cfg.patch.unit_size)}"
+    assert int(cfg.deploy.area_samples) == 4, \
+        f"legibility protocol requires deploy.area_samples=4, got {cfg.deploy.area_samples}"
+    assert str(cfg.exp.lr_schedule) == 'const', "legibility protocol uses constant lr"
+    assert float(cfg.exp.coverage_weight) == 0.0, \
+        "legibility protocol does not use D3 coverage weights"
+    assert int(cfg.exp.dist_target) == 0, \
+        "legibility protocol uses period_k=1, not the D3 distance target"
+    _lp = L.get_profile(d2_arm)
+    logger.info(f"D2 LEGIBILITY PROTOCOL: arm={d2_arm} stage={d2_stage} "
+                f"mid-only data {_runs(grad_frames)} ({len(grad_frames)} frames), "
+                f"holdout {_runs(holdout_set)}, far hinge frames will be {_runs(TRAIN_FAR_FRAMES)}")
+    if d2_legibility_smoke:
+        logger.info("  D2 LEGIBILITY SMOKE: 2 rounds / checkpoint 1 for R1b plumbing only; "
+                    "NOT a scientific result and rejected by the report")
+    logger.info(f"D2 LEGIBILITY SETTINGS: rounds={cfg.exp.round}, lr={cfg.optimizer.lr}, "
+                f"clarity_total={_lp['clarity_total']:g}, active_terms={list(_lp['active_terms'])}, "
+                f"active_share={_lp['active_share']:g}, effective_clarity_share="
+                f"{_lp['effective_clarity_share']:g} "
+                f"({_lp['effective_clarity_pct']:.1f}% of mid-data gradient at B0)")
 if d2_far_hinge:
-    assert d2_oldlogic == 1, "exp.d2_far_hinge requires exp.d2_oldlogic=1"
+    assert d2_oldlogic == 1 or d2_legibility == 1, \
+        "exp.d2_far_hinge requires exp.d2_oldlogic=1 or exp.d2_legibility=1"
     _far_band = {f for f in filtered_deploy_range if set_name(f) == 'far'}
     d2_hinge_frames = _far_band - holdout_set
     assert d2_hinge_frames, "exp.d2_far_hinge has no training far frames"
@@ -686,6 +823,67 @@ if d2_far_hinge:
 
 logger.info(f"  Patch 3D corners (left cam):\n{deployment_info.patch_corners_3d_left}")
 logger.info(f"  Patch 3D corners (right cam):\n{deployment_info.patch_corners_3d_right}")
+
+
+# === Route 1b legibility: clarity calibration/list logging (optional; default off) ===
+legibility_params = list(board_manager.parameters()) if d2_legibility else None
+clarity_csv = None
+clarity_columns = [
+    "round", "mid_grad_norm", "hinge_grad_norm", "data_grad_norm",
+    "lambda_tv0", "lambda_ent0", "lambda_tv1", "lambda_energy1",
+    "tv0_value", "ent0_value", "tv1_value", "energy1_value",
+    "tv0_grad_norm", "ent0_grad_norm", "tv1_grad_norm", "energy1_grad_norm",
+    "tv0_scaled_norm", "ent0_scaled_norm", "tv1_scaled_norm", "energy1_scaled_norm",
+    "clarity_component_sum", "clarity_grad_norm",
+    "clarity_component_over_mid", "clarity_grad_over_mid",
+    "g0_energy", "g1_energy", "target_budget", "active_terms", "probe_used_terms",
+]
+clarity_lambdas = {t: 0.0 for t in L.CLARITY_TERMS}
+clarity_calibration = None
+clarity_profile = L.get_profile(d2_arm) if d2_legibility else None
+if d2_legibility:
+    clarity_csv = os.path.join(save_dir, "clarity.csv")
+    with open(clarity_csv, "w") as _cf:
+        _cf.write(",".join(clarity_columns) + "\n")
+    with open(os.path.join(save_dir, "legibility_protocol.json"), "w") as _pf:
+        json.dump(dict(
+            protocol=L.PROTOCOL,
+            arm=d2_arm,
+            stage=d2_stage,
+            smoke=bool(d2_legibility_smoke),
+            rounds=int(cfg.exp.round),
+            lr=float(cfg.optimizer.lr),
+            n_checkpoint=int(cfg.exp.n_checkpoint),
+            determinism=dict(deterministic=bool(cfg.exp.deterministic),
+                             strict_deterministic=bool(cfg.exp.strict_deterministic)),
+            colored=bool(cfg.patch.colored),
+            anchor_path=board_manager.anchor_path,
+            anchor_sha256=board_manager.anchor_sha256,
+            geometry=dict(unit_hw=[unit_height, unit_width],
+                          board_hw=[board_height, board_width],
+                          tiles=[n_ytiles, n_xtiles], area_samples=int(area_samples)),
+            frame_sets=dict(window=[int(min(filtered_deploy_range)), int(max(filtered_deploy_range))],
+                            train_mid=[int(f) for f in TRAIN_MID_FRAMES],
+                            train_far_hinge=[int(f) for f in TRAIN_FAR_FRAMES],
+                            holdout=[int(f) for f in HOLDOUT_FRAMES],
+                            near=[int(f) for f in range(301, 307)]),
+            far_hinge=dict(delta=float(d2_far_hinge_delta), weight=float(FAR_HINGE_WEIGHT)),
+            optimizer=dict(type="Adam", lr=float(cfg.optimizer.lr), schedule="const"),
+            loss=dict(period_k=int(cfg.model.loss.period_k), alpha=float(cfg.model.loss.alpha),
+                      gamma=float(cfg.model.loss.gamma), binarize_ste=bool(cfg.model.loss.binarize_ste)),
+            clarity=dict(total=d2_clarity_total, shares=d2_clarity_shares,
+                         active_terms=list(clarity_profile["active_terms"]),
+                         active_share=clarity_profile["active_share"],
+                         effective_share=clarity_profile["effective_clarity_share"],
+                         probe_std=float(d2_clarity_probe_std),
+                         probe_seed=int(d2_clarity_probe_seed),
+                         terms="tv0: mean|dx|+mean|dy| on G0; ent0: mean binary entropy(G0+0.5); "
+                               "tv1: mean|dx|+mean|dy| on B1; energy1: mean(w1^2)"),
+            git_rev=_git_rev_safe(),
+        ), _pf, indent=2)
+        _pf.write("\n")
+    logger.info(f"  Legibility clarity log: {clarity_csv}")
+    logger.info(f"  Legibility protocol record: {os.path.join(save_dir, 'legibility_protocol.json')}")
 
 
 
@@ -956,10 +1154,16 @@ for rnd in range(1, cfg.exp.round+1):
         # one is actually setting the board's character, and therefore which of alpha or
         # gamma to move. Together they produce piecewise-constant binary regions; the
         # balance between them is what decides how printable the result is.
-        ent_term = cfg.model.loss.alpha * entropy_loss(opt_board)
-        tv_term = cfg.model.loss.gamma * total_variation_loss(opt_board)
-        reg_loss = ent_term + tv_term
-        reg_value = reg_loss.item()
+        if d2_legibility:
+            # Route 1b uses cell-level G0/G1 clarity terms below, calibrated to explicit
+            # gradient shares at B0.  The raw full-board alpha/gamma regularizers are off.
+            ent_term = tv_term = reg_loss = None
+            reg_value = 0.0
+        else:
+            ent_term = cfg.model.loss.alpha * entropy_loss(opt_board)
+            tv_term = cfg.model.loss.gamma * total_variation_loss(opt_board)
+            reg_loss = ent_term + tv_term
+            reg_value = reg_loss.item()
     else:
         # Non-equalised summed path: accumulate the plain per-frame data gradients at the
         # opt_board boundary, then traverse the shared trunk once after the loop.
@@ -1005,9 +1209,9 @@ for rnd in range(1, cfg.exp.round+1):
         #   * non-training checkpoint forwards (far in P, near/holdout in both arms) do
         #     not advance the outer training stream in either arm.
         # Hence only the 11 mid data frames advance the shared outer stream, so P and H
-        # stay aligned apart from the board itself.  This is gated by d2_oldlogic; old D2
-        # runs with d2_oldlogic=0 keep the historical RNG consumption.
-        preserve_outer_rng = is_hinge or (d2_oldlogic and not trains)
+        # stay aligned apart from the board itself.  This is gated by d2_oldlogic or the
+        # Route 1b legibility protocol; legacy D2 runs consume RNG historically.
+        preserve_outer_rng = is_hinge or ((d2_oldlogic or d2_legibility) and not trains)
         outer_rng = _rng_snapshot() if preserve_outer_rng else None
         if is_hinge:
             _rng_restore(hinge_ref_state[i])
@@ -1270,6 +1474,10 @@ for rnd in range(1, cfg.exp.round+1):
                 board_manager.b1_state().detach().cpu().numpy().astype(np.float32))
         np.save(os.path.join(save_dir, f'round{rnd:03d}', '_detail.npy'),
                 board_manager.details().detach().cpu().numpy().astype(np.float32))
+        if d2_legibility:
+            # Canonical G0 state (trainable for g0g1; frozen B0 for the R1a g1 arm).
+            np.save(os.path.join(save_dir, f'round{rnd:03d}', '_g0.npy'),
+                    board_manager.g0_state().detach().cpu().numpy().astype(np.float32))
         _d2audit = board_manager.audit()
         with open(os.path.join(save_dir, f'round{rnd:03d}', '_readback.txt'), 'w') as _rf:
             _rf.write(f"stage={d2_stage}\n")
@@ -1277,13 +1485,32 @@ for rnd in range(1, cfg.exp.round+1):
             _rf.write(f"anchor_path={board_manager.anchor_path}\n")
             _rf.write(f"anchor_sha256={board_manager.anchor_sha256}\n")
             _rf.write(f"d2_oldlogic={d2_oldlogic}\n")
+            _rf.write(f"d2_legibility={d2_legibility}\n")
+            if d2_legibility:
+                _rf.write(f"d2_arm={d2_arm}\n")
+                _rf.write(f"d2_legibility_smoke={d2_legibility_smoke}\n")
+                _rf.write(f"d2_deterministic={int(bool(cfg.exp.deterministic))}\n")
+                _rf.write(f"d2_strict_deterministic={int(bool(cfg.exp.strict_deterministic))}\n")
+                _rf.write(f"patch_colored={int(bool(cfg.patch.colored))}\n")
+                _rf.write(f"d2_clarity_total={d2_clarity_total:g}\n")
+                _rf.write(f"d2_clarity_share_tv0={d2_clarity_share_tv0:g}\n")
+                _rf.write(f"d2_clarity_share_ent0={d2_clarity_share_ent0:g}\n")
+                _rf.write(f"d2_clarity_share_tv1={d2_clarity_share_tv1:g}\n")
+                _rf.write(f"d2_clarity_share_energy1={d2_clarity_share_energy1:g}\n")
+                _rf.write(f"d2_clarity_effective_share={clarity_profile['effective_clarity_share']:g}\n")
+                _rf.write(f"d2_clarity_probe_std={d2_clarity_probe_std:g}\n")
+                _rf.write(f"d2_clarity_probe_seed={d2_clarity_probe_seed:d}\n")
+                if clarity_calibration is not None:
+                    for _t in L.CLARITY_TERMS:
+                        _rf.write(f"lambda_{_t}={float(clarity_lambdas.get(_t, 0.0)):.8e}\n")
             _rf.write(f"d2_far_hinge={d2_far_hinge}\n")
             _rf.write(f"d2_far_hinge_delta={d2_far_hinge_delta:g}\n")
             if board_manager.parent_path:
                 _rf.write(f"parent_path={board_manager.parent_path}\n")
             for _k, _v in _d2audit.items():
                 _rf.write(f"{_k}={_v:.8e}\n")
-        logger.debug("  ✓ D2 hierarchy artifacts saved (_b1.npy, _detail.npy, _readback.txt)")
+        logger.debug("  ✓ D2 hierarchy artifacts saved (_b1.npy, _detail.npy, _readback.txt"
+                     + (", _g0.npy" if d2_legibility else "") + ")")
 
         _px = board_proxies(board_manager.assemble_unit().detach().cpu().numpy())
         with open(proxies_csv, 'a') as f:
@@ -1412,7 +1639,133 @@ for rnd in range(1, cfg.exp.round+1):
                     f"std={ef_std:.3f}  adjacent_diff={ef_adjacent:.3f}  mean={ef_supp.mean():+.3f}  "
                     f"mean shift={np.nanmean(ef_shift_over_u):+.2f} tile widths")
 
-    if equalize_frames and frame_norms:
+    if d2_legibility:
+        # ---- Route 1b: parameter-level gradient assembly --------------------------------
+        # Equalization is unchanged from the old-logic path (unit per-frame data directions,
+        # rescaled so the effective mid-data gradient keeps the plain-sum magnitude).  The
+        # difference is where the gradient is applied: the board now has trainable G0 and
+        # G1 (or frozen G0 + trainable G1 for R1a), while the Route 1b clarity terms act on
+        # G0/B1 cell values, not on the tiled full-board image.  We therefore map the data/
+        # hinge gradient through opt_board into parameter space and add each clarity term's
+        # parameter gradient, calibrated to its pre-registered share at round 0 (B0).
+        s = float(board_grad_raw.norm()) / (float(board_grad.norm()) + 1e-12)
+        gs = torch.autograd.grad(
+            opt_board, legibility_params, grad_outputs=s * board_grad,
+            retain_graph=True, allow_unused=True)
+        g_mid_params = [torch.zeros_like(p) if g is None else g.detach()
+                        for g, p in zip(gs, legibility_params)]
+        mid_norm = math.sqrt(sum(float((g * g).sum().item()) for g in g_mid_params))
+        gs_h = None
+        if board_grad_hinge is not None:
+            gs_h = torch.autograd.grad(
+                opt_board, legibility_params, grad_outputs=s * board_grad_hinge,
+                retain_graph=True, allow_unused=True)
+            g_hinge_params = [torch.zeros_like(p) if g is None else g.detach()
+                              for g, p in zip(gs_h, legibility_params)]
+        else:
+            g_hinge_params = [torch.zeros_like(p) for p in legibility_params]
+        hinge_norm = math.sqrt(sum(float((g * g).sum().item()) for g in g_hinge_params))
+        data_grads = [gm + gh for gm, gh in zip(g_mid_params, g_hinge_params)]
+        data_norm = math.sqrt(sum(float((g * g).sum().item()) for g in data_grads))
+
+        if rnd == 1:
+            init_err = float(torch.max(torch.abs(
+                board_manager.assemble_unit().detach() - board_manager.anchor_unit)).item())
+            if init_err > 1e-5:
+                raise RuntimeError(
+                    f"legibility round 1 must start at B0; max|unit-anchor|={init_err:.3e}")
+            clarity_calibration = C.calibrate_lambdas(
+                board_manager,
+                legibility_params,
+                total_share=d2_clarity_total,
+                shares=d2_clarity_shares,
+                mid_grad_norm=mid_norm,
+                probe_std=d2_clarity_probe_std,
+                probe_seed=d2_clarity_probe_seed,
+            )
+            clarity_lambdas = dict(clarity_calibration["lambdas"])
+            _cal_payload = dict(
+                protocol=L.PROTOCOL,
+                arm=d2_arm,
+                stage=d2_stage,
+                smoke=bool(d2_legibility_smoke),
+                anchor_path=board_manager.anchor_path,
+                anchor_sha256=board_manager.anchor_sha256,
+                settings=dict(
+                    total=d2_clarity_total,
+                    shares=d2_clarity_shares,
+                    active_terms=list(clarity_profile["active_terms"]),
+                    active_share=clarity_profile["active_share"],
+                    effective_share=clarity_profile["effective_clarity_share"],
+                    probe_std=d2_clarity_probe_std,
+                    probe_seed=d2_clarity_probe_seed,
+                ),
+                calibration=clarity_calibration,
+                git_rev=_git_rev_safe(),
+            )
+            with open(os.path.join(save_dir, "clarity_calibration.json"), "w") as _cf:
+                json.dump(_cal_payload, _cf, indent=2, allow_nan=False)
+                _cf.write("\n")
+            # If this is a checkpoint-1 run (smoke), round001/_readback.txt was written just
+            # before calibration.  Add the now-fixed lambdas so every checkpoint readback is
+            # complete; normal runs checkpoint at 10 and already see clarity_calibration.
+            _rb1 = os.path.join(save_dir, "round001", "_readback.txt")
+            if os.path.exists(_rb1):
+                with open(_rb1, "a") as _rf1:
+                    for _t in L.CLARITY_TERMS:
+                        _rf1.write(f"lambda_{_t}={float(clarity_lambdas.get(_t, 0.0)):.8e}\n")
+            logger.info(
+                f"[Round {rnd:03d}] CLARITY CALIBRATED at B0: |g_mid|={mid_norm:.4e}; "
+                f"lambdas tv0={clarity_lambdas['tv0']:.6e} ent0={clarity_lambdas['ent0']:.6e} "
+                f"tv1={clarity_lambdas['tv1']:.6e} energy1={clarity_lambdas['energy1']:.6e}; "
+                f"probe_used={clarity_calibration['probe_terms']}")
+
+        cl = C.apply_clarity_grads(board_manager, legibility_params, clarity_lambdas)
+        for _p, _gd, _gc in zip(legibility_params, data_grads, cl["grads"]):
+            _p.grad = _gd + _gc
+
+        _vals = cl["terms_values"]
+        _raw_n = cl["raw_grad_norms"]
+        _sc_n = cl["scaled_grad_norms"]
+        _budget = float(clarity_profile["effective_clarity_share"])
+        _probe_terms = (",".join(clarity_calibration["probe_terms"])
+                        if clarity_calibration else "")
+        with torch.no_grad():
+            _g0_now = board_manager.g0_state().detach()
+            _g1_now = board_manager.details().detach()
+            _g0_energy = float(((_g0_now - _g0_now.mean()) ** 2).mean().item())
+            _g1_energy = float((_g1_now ** 2).mean().item())
+        _crow = [
+            rnd,
+            f"{mid_norm:.8e}", f"{hinge_norm:.8e}", f"{data_norm:.8e}",
+            *[f"{float(clarity_lambdas.get(t, 0.0)):.8e}" for t in L.CLARITY_TERMS],
+            *[f"{_vals[t]:.8e}" for t in L.CLARITY_TERMS],
+            *[f"{_raw_n[t]:.8e}" for t in L.CLARITY_TERMS],
+            *[f"{_sc_n[t]:.8e}" for t in L.CLARITY_TERMS],
+            f"{cl['clarity_component_sum']:.8e}", f"{cl['clarity_grad_norm']:.8e}",
+            f"{cl['clarity_component_sum'] / (mid_norm + 1e-30):.8e}",
+            f"{cl['clarity_grad_norm'] / (mid_norm + 1e-30):.8e}",
+            f"{_g0_energy:.8e}", f"{_g1_energy:.8e}", f"{_budget:.8e}",
+            "+".join(clarity_profile["active_terms"]) or "none",
+            _probe_terms or "none",
+        ]
+        with open(clarity_csv, "a") as _cf:
+            _cf.write(",".join(str(x) for x in _crow) + "\n")
+        logger.info(
+            f"[Round {rnd:03d}] clarity norms: mid={mid_norm:.4e} "
+            + " ".join(f"{t}={_raw_n[t]:.4e}" for t in L.CLARITY_TERMS)
+        )
+        logger.info(
+            f"[Round {rnd:03d}] clarity grads: component_sum={cl['clarity_component_sum']:.4e} "
+            f"combined={cl['clarity_grad_norm']:.4e} "
+            f"(component/mid={cl['clarity_component_sum'] / (mid_norm + 1e-30):.4f}, "
+            f"combined/mid={cl['clarity_grad_norm'] / (mid_norm + 1e-30):.4f}, "
+            f"budget={_budget:.4f}); data_grad={data_norm:.4e} "
+            f"(mid+hinge; hinge={hinge_norm:.4e}); "
+            f"G0_energy={_g0_energy:.5f} G1_energy={_g1_energy:.5f}"
+        )
+        del g_mid_params, g_hinge_params, gs, gs_h, data_grads, cl
+    elif equalize_frames and frame_norms:
         # Unit-normalizing threw the magnitude away, so it has to be put back deliberately:
         # left bare, the data-vs-regularizer balance would be set by an accident of
         # normalization -- and that balance collapsing is what turned the board uniform grey.

@@ -16,12 +16,14 @@ Scripts are grouped by the stage they belong to. Results stay under
 >
 > **Update (2026-12-31):** the high-legibility target was clarified and a three-route analysis
 > (optimization-only, far-anchor + clarity rebuild, clarity-constrained envelope) was recorded.
-> Protocol v1 freezes the default Stage 0 / Route 1b / naive-scan settings; no implementation
-> exists yet for Route 1b/scan. Stage 0 is **complete** (no clear K-tone candidate; S6 skipped;
-> see [`../../../docs/scale_multiplex/d2/legibility_stage0_result.md`](../../../docs/scale_multiplex/d2/legibility_stage0_result.md)).
-> Implemented in
-> `d2_scale_multiplex/d2_legibility_stage0.py` with launcher `launch_d2_stage0.sh` and CPU
-> self-tests `d2_legibility_stage0_selftest.py`. See
+> Protocol v1 freezes the default Stage 0 / Route 1b / naive-scan settings. **Stage 0 is
+> complete** (no clear K-tone candidate; S6 skipped; see
+> [`../../../docs/scale_multiplex/d2/legibility_stage0_result.md`](../../../docs/scale_multiplex/d2/legibility_stage0_result.md)).
+> **Route 1b / naive-scan implementation is complete but not yet run on the server.** Stage 0:
+> `d2_scale_multiplex/d2_legibility_stage0.py`, launcher `launch_d2_stage0.sh`, CPU self-tests
+> `d2_legibility_stage0_selftest.py`. Route 1b/scan: `d2_legibility_report.py`,
+> `d2_legibility_selftest.py`, `launch_d2_legibility.sh`, plus the `g0g1` board/trainer branch.
+> Exact per-arm settings: [`../../../docs/scale_multiplex/d2/legibility_route1b_settings.md`](../../../docs/scale_multiplex/d2/legibility_route1b_settings.md). See
 > [`../../../docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md`](../../../docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md).
 
 | stage folder | scripts / launchers | corresponding docs |
@@ -30,6 +32,7 @@ Scripts are grouped by the stage they belong to. Results stay under
 | `d1_legal_envelope/` | `d1_robustness.py`, `d1_robustness.SETUP.md`, `launch_d1_2gpu.sh`, `launch_d1b_2gpu.sh` | `docs/scale_multiplex/history/D1_legal_envelope.md` |
 | `d2_scale_multiplex/` | D2 v0.1 preflight/pilot: `d2_grid_selftest.py`, `d2_preflight.py`, `launch_d2_preflight.sh`, `launch_d2_lr_pilot.sh`; Stage 1 runner/self-tests/launcher: `d2_stage1_probe.py`, `d2_stage1_*_selftest.py`, `d2_stage1_probe_c_selftest.py`, `launch_d2_stage1.sh`; old-logic probe: `d2_oldlogic_selftest.py`, `d2_oldlogic_report.py`, `launch_d2_oldlogic.sh` | `docs/scale_multiplex/d2/D2_multiscale_decoupling.md`, `docs/scale_multiplex/d2/stage1/`, `docs/scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md` |
 | `d2_scale_multiplex/` (Stage 0 legibility) | `d2_legibility_stage0.py`, `d2_legibility_stage0_selftest.py`, `launch_d2_stage0.sh` | `docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md` |
+| `d2_scale_multiplex/` (Route 1b legibility) | `d2_legibility_report.py`, `d2_legibility_selftest.py`, `launch_d2_legibility.sh`; trainer `src/opt_video_case_d2.py` + `src/utils/d2_{legibility,clarity,hierarchy}.py` | `docs/scale_multiplex/d2/legibility_route1b_settings.md`, `docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md` |
 | `d3_trajectory_objective/` | `d3_analyze.py`, `d3a_control_gate.py`, `d3b_analyze.py`; D3/D3a/D3b/reproducibility/strictness launchers | `docs/scale_multiplex/history/D3_trajectory_objective.md` |
 
 ## Notes

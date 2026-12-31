@@ -15,8 +15,9 @@ witnesses. The three-route analysis and open settings are in
 It stays within the current **32×45/N=4 scale-multiplex line**: `bandwidth` r100 is a visual
 reference only, not an anchor source or a geometry switch. **Protocol v1 freezes the default
 settings** (including a bounded naive sensitivity scan after the default run); **Stage 0 is
-complete (negative K-tone result; S6 skipped); Route 1b/scan code is pending**; no
-base selection, Stage 2 design or training should start until the settings are agreed. Separately,
+complete (negative K-tone result; S6 skipped); Route 1b/scan code is implemented but not yet
+run**. No base selection or Stage 2 design should start before the Route 1b/default and scan
+reports are reviewed. Separately,
 a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
 complete: its far-hinge arm H is a **positive old-logic signal** (r060 selected; mid mean +.142,
@@ -39,7 +40,9 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
    v1: Stage 0 audit + default Route 1b + bounded naive sensitivity scan (frozen defaults; not
    yet run for Route 1b); Stage 0 result:
    [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md) (no clear K-tone candidate;
-   S6 skipped).
+   S6 skipped); Route 1b/scan exact settings:
+   [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) (implemented, not yet
+   run).
 4. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
 5. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
@@ -70,7 +73,9 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
 | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md) | high-legibility target, three-route comparison, and settings to discuss/freeze |
 | [`history/`](history/) | completed earlier stages: `D0_scale_frontier.md`, `D1_legal_envelope.md`, `D3_trajectory_objective.md` |
 | [`d2/`](d2/) | D2 plan (`D2_multiscale_decoupling.md`), background brief, and `stage1/` protocol/settings/results |
-| [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) | protocol v1: Stage 0 audit + default Route 1b + naive sensitivity scan; frozen defaults, implementation pending |
+| [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) | protocol v1: Stage 0 audit + default Route 1b + naive sensitivity scan; frozen defaults; Stage 0 and Route 1b/scan implemented |
+| [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) | exact per-arm Route 1b / S1–S10 settings, clarity formulas/calibration, effective budgets, visual gate and server workflow |
+| [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md) | Stage 0 result: K-tone fail, no clear candidate, S6 skipped |
 | [`next_stages/`](next_stages/) | planned `D4_digital_freeze.md`, `P0_print_capture_calibration.md`, `P1_physical_verification.md` |
 | [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md) | P2 branches and append-only decision log |
 | [`reviews/`](reviews/) | progress review, session handoff, parked optimization-fragility backlog |
@@ -88,7 +93,7 @@ D0  envelope / frontier pre-analysis        (render-only; complete)
              ├─ Stage 1  static compatibility screen (DONE; static screen only)
              ├─ old-logic coarse-anchored G1 probe (completed/archived: H positive, P negative)
              ├─ existence review v2: Gate A mechanism -> Gate B distance-robust realization  <-- CURRENT GATE
-             ├─ high-legibility route analysis + protocol v1 (defaults frozen; implementation pending)
+             ├─ high-legibility route analysis + protocol v1; Stage 0 done; Route 1b/scan implemented (not yet run)
              ├─ Stage 1.5  base selection (ON HOLD)
              ├─ Stage 2  mid-level design comparison (not started)
              └─ Stage 3  stable training/generalization (not started)
@@ -113,7 +118,8 @@ needed to be settled first.
 | D2 Stage 1 | static-screen probes complete (`TECHNICAL: PASS`); no old `positive_raw`; inherited/FARCONS FULL1 G2 s=.50 reach `far_preserved_window=1` on r250; free/flat/random fail; FARCONS HSTRIPE far guard recovered but window=0 | [`d2/stage1/`](d2/stage1/), especially [`03f_probe_c_settings.md`](d2/stage1/03f_probe_c_settings.md) §6 |
 | D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up; H/P/B0 reused only as forward-only Gate A stimuli | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
 | **scale-multiplex existence** | **two-gate review (v2)**: (A) is H-like success genuinely scale-compositional (forward-only H/P/B0/B1 decomposition, crossover, sufficiency)? (B) can it be realized as a distance-robust, DepthVanish-prior-compatible texture? Static compatibility is not an existence verdict | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
-| **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis within current 32×45/N=4 line (optimization-only vs B0/H-anchor+clarity rebuild vs clarity-constrained envelope); protocol v1 freezes default settings + bounded naive scan; Stage 0 implemented (not run), Route 1b/scan pending; bandwidth r100 visual reference only; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) |
+| **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis within current 32×45/N=4 line (optimization-only vs B0/H-anchor+clarity rebuild vs clarity-constrained envelope); protocol v1 freezes default settings + bounded naive scan; Stage 0 complete; Route 1b/scan implemented (not yet run); bandwidth r100 visual reference only; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md), [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) |
+| **Route 1b / naive scan implementation** | **implemented, not yet run** (2026-12-31): trainable-G0+G1 `g0g1` board; cell-level TV0/H0/TV1/E1 with gradient-share calibration at B0; R1b/R1a/C0 + S1–S5/S7–S10 (S6 skipped); 22-condition default / 70-condition scan report; visual clarity gate pending by design; preflight/self-tests and synthetic report prepare/report pass locally (Torch CPU); GPU smoke/training not run yet | [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md), [`../../experiments/probes/scale_multiplex/README.md`](../../experiments/probes/scale_multiplex/README.md) |
 | **Stage 0 result** | **complete** (two GPU shards; B0 parity 9/9 PASS; H/P replicate). K-tone transforms fail far: B0_G0_K2 far 0, B0_G0_K3 far .25, H_B1_K2 far .083, H_B1_K3 far .417; no clear candidate; **S6 skipped**; proceed default Route 1b | [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) |
 | Stage 1.5 base selection | **on hold** pending Gates A and B | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |

@@ -362,6 +362,8 @@ The list is retained as the rationale; where it says a setting is open, protocol
   [`../d2/legibility_stage0_route1_protocol.md`](../d2/legibility_stage0_route1_protocol.md).
 - Stage 0 result (no clear K-tone candidate; S6 skipped):
   [`../d2/legibility_stage0_result.md`](../d2/legibility_stage0_result.md).
+- Route 1b / scan exact settings and implementation map (implemented, not yet run):
+  [`../d2/legibility_route1b_settings.md`](../d2/legibility_route1b_settings.md).
 - Existence-gate logic (supplemented/qualified by this note):
   [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md).
 - Physical-deployment definition and DepthVanish priors:

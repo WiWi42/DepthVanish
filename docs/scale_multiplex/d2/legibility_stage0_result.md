@@ -139,5 +139,6 @@ with the far hinge, and there is a real risk that G0 clarity and far preservatio
 
 Related:
 [`legibility_stage0_route1_protocol.md`](legibility_stage0_route1_protocol.md),
+[`legibility_route1b_settings.md`](legibility_route1b_settings.md),
 [`../foundations/legibility_and_route_analysis.md`](../foundations/legibility_and_route_analysis.md),
 [`../decisions/P2_decision_tree.md`](../decisions/P2_decision_tree.md).

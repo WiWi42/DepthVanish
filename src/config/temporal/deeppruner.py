@@ -57,9 +57,29 @@ exp = dict(
     # suppression falls more than d2_far_hinge_delta below the frozen B0 reference.  It is
     # designed for the mid-only protocol: deploy.train_frames=(286,300), set_cuts=(285,300),
     # so far frames give only the hinge gradient and never the mid data gradient.  Requires
-    # d2_oldlogic=1 and equalize_frames=true.
+    # d2_oldlogic=1 or d2_legibility=1, and equalize_frames=true.
     d2_far_hinge=0,
     d2_far_hinge_delta=0.005,
+    # --- Route 1b high-legibility protocol (read ONLY by src/opt_video_case_d2.py) ---
+    # d2_legibility=1 activates the pre-registered Route 1b/naive-scan settings
+    # (docs/scale_multiplex/d2/legibility_route1b_settings.md).  It is a separate protocol
+    # from old-logic H/P; all new keys are inert while this flag is 0.
+    #   d2_arm: R1b | R1a | C0 | S1..S5 | S7..S10 (S6 skipped after Stage 0)
+    #   d2_stage: g0g1 (trainable G0+G1: R1b/C0/scan) or g1 (frozen G0, trainable G1: R1a)
+    #   clarity terms: tv0/ent0 on G0 8x9, tv1 on B1 16x18, optional energy1 on G1 detail.
+    #   shares are fractions of d2_clarity_total; the effective budget is total*sum(shares).
+    d2_legibility=0,
+    # d2_legibility_smoke=1 is a 2-round/checkpoint-1 plumbing test of R1b only; it is not a
+    # scientific result and is rejected by the report. All other arm settings stay frozen.
+    d2_legibility_smoke=0,
+    d2_arm='',
+    d2_clarity_total=0.04,
+    d2_clarity_share_tv0=0.60,
+    d2_clarity_share_ent0=0.05,
+    d2_clarity_share_tv1=0.35,
+    d2_clarity_share_energy1=0.0,
+    d2_clarity_probe_std=0.01,
+    d2_clarity_probe_seed=0,
 )
 
 dataset = dict(

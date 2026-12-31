@@ -14,8 +14,9 @@ improve mid**. The protocol runs (1) a forward-only Stage 0 audit and K-tone tes
 default Route 1b pilot (R1b main, R1a and C0 controls), (3) a bounded **naive sensitivity scan**
 around the default settings, and (4) a conditional Route 2a fallback. The default is the primary
 protocol; the scan is exploratory and must be reported in full. **Stage 0 is implemented and
-complete** (result: [`legibility_stage0_result.md`](legibility_stage0_result.md)); no training
-has been run yet. Route 1b / scan code is pending.
+complete** (result: [`legibility_stage0_result.md`](legibility_stage0_result.md)). **Route 1b /
+scan code is implemented** (settings: [`legibility_route1b_settings.md`](legibility_route1b_settings.md));
+**no training has been run yet**.
 
 ---
 
@@ -193,6 +194,16 @@ by default** (S10 tests G1 energy; G1 clarity off is S5).
 The raw old α/γ values are not used. The default is TV-dominant/entropy-light. No mid-run weight
 adjustment; a failed strength is a new pre-registered arm/protocol, not an in-run scan.
 
+**Implementation clarification (R1a, S5, S10).** The calibration budget is the sum of the
+component target norms at B0. R1a freezes G0, so its only active term is the default B1 TV
+component (35% of the 4% budget = **1.4% effective**); it is not renormalized to 4%. S5 similarly
+retains G0 TV 60% + G0 entropy 5% = **2.6% effective**. For S10, G1 energy has exactly zero
+gradient at zero detail: its λ is calibrated at the deterministic G1 probe and its round-1 active
+contribution is zero until G1 detail emerges. The combined clarity-gradient norm is logged
+alongside the component sum; it is ≤ the component sum by the triangle inequality. Exact
+definitions, per-arm effective budgets and calibration details are in
+[`legibility_route1b_settings.md`](legibility_route1b_settings.md).
+
 ### 4.4 Optimizer and schedule
 
 - Adam, constant lr **0.01**, **60 rounds**, checkpoint every 10 (same as H/P).
@@ -293,7 +304,7 @@ Detailed R2a settings are frozen only if triggered.
 
 ---
 
-## 7. Implementation checklist (Stage 0 implemented; Route 1b/scan pending)
+## 7. Implementation checklist (Stage 0 + Route 1b/scan implemented)
 
 **Implemented for Stage 0** (forward-only; no training code changes):
 
@@ -340,18 +351,59 @@ checkpoint `src/model/_checkpoints/DeepPruner-best-kitti.tar`, and mask
 `assets/masks/scene18_frame296_som_id5_mask.jpg.png`. `GPUS` is required for eval/full runs;
 it may list two or more idle devices (round-robin shards). `MIN_FREE_MIB` defaults to 20000.
 
-**Still to implement (after Stage 0):**
+**Implemented for Route 1b / naive scan** (old-logic H/P and all default-off paths unchanged):
 
-Route 1b / naive scan (requires code changes):
+- trainable-G0+G1 board mode (`stage='g0g1'`): trainable G0 8×9 + trainable G1 16×18
+  zero-mean-per-G0 detail, exact readback, joint clamp, no G2, `_g0.npy` artifact;
+- cell-level clarity losses (G0 TV, G0 binary entropy, B1 TV, optional G1 energy),
+  gradient-share calibration at B0, deterministic G1 probe, per-round clarity/gradient/energy
+  logging, `clarity_calibration.json`;
+- Route 1b trainer branch (`exp.d2_legibility=1`) with strict arm validation, parameter-space
+  gradient assembly, far hinge, mid-only data and old α/γ disabled; default-off and separate from
+  `exp.d2_oldlogic=1`;
+- report/evaluator extension with controls, 22-condition default / 70-condition scan reports,
+  clarity panel, contact sheets, visual-review template/reclassification and selection/verdicts;
+- scan orchestration for S1–S10 with S6 recorded as skipped; strict settings flags default off;
+  no changes to archived H/P/B0 artifacts.
 
-- trainable-G0+G1 board mode (existing `D2HierarchyBoard` only optimizes G1/G2): G0 8×9
-  trainable, G1 16×18 zero-mean detail trainable, exact readback/legality, no G2;
-- cell-level clarity losses (G0 TV/entropy, B1 TV, optional G1 energy), gradient-share
-  calibration and logging, G1 probe where needed;
-- extend old-logic-style report/evaluator to include clarity panel, contact sheets, G0/G1 energy
-  and the default/scan arms; preserve all existing default-off behavior and archived H/P/B0;
-- scan orchestration for S1–S10; strict protocol flag(s) default off; no changes to H/P/B0
-  artifacts.
+Files:
+
+- [`src/utils/d2_legibility.py`](../../../src/utils/d2_legibility.py) — torch-free arm profiles,
+  effective clarity budgets, settings validation and selection rules;
+- [`src/utils/d2_clarity.py`](../../../src/utils/d2_clarity.py) — cell-level losses, calibration,
+  G1 probe, clarity gradient application;
+- [`src/utils/d2_hierarchy.py`](../../../src/utils/d2_hierarchy.py) — `g0g1` board mode;
+- [`src/opt_video_case_d2.py`](../../../src/opt_video_case_d2.py) — Route 1b trainer branch;
+- [`d2_legibility_report.py`](../../../experiments/probes/scale_multiplex/d2_scale_multiplex/d2_legibility_report.py)
+  — prepare / sharded eval / report;
+- [`d2_legibility_selftest.py`](../../../experiments/probes/scale_multiplex/d2_scale_multiplex/d2_legibility_selftest.py)
+  — pure-Python and Torch self-tests;
+- [`launch_d2_legibility.sh`](../../../experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh)
+  — preflight / smoke / default / scan / report / reclassify orchestration;
+- [`d2_preflight.py`](../../../experiments/probes/scale_multiplex/d2_scale_multiplex/d2_preflight.py)
+  — extended with `--stage g0g1` (g1/g2 unchanged).
+
+Exact per-arm settings, formulas, calibration semantics, effective budgets and visual-review
+workflow: [`legibility_route1b_settings.md`](legibility_route1b_settings.md).
+
+**Server commands (replace `6 7` with distinct idle GPUs; details in the settings document):**
+
+```bash
+cd /data3/luqi/yxing/stereo_PhysicalAttack
+git pull
+bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --preflight
+GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --smoke
+GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --default
+# inspect report_default/contact_sheets, fill report_default/visual_review.json, then:
+bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-default
+GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --scan
+bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-scan
+```
+
+`--smoke` is a 2-round/checkpoint-1 R1b plumbing test only; it is marked `smoke=1` in artifacts
+and is rejected by the report. `--all` runs preflight → default packet/report → scan/report.
+`--reclassify-*` applies a filled `visual_review.json` on CPU without repeating GPU evaluation.
+Report shards default to one GPU each; `KEEP_SHARDS=1` resumes from completed shard CSVs.
 
 Route 2a: far-only G0 mode + freeze-G0 mid mode; implement only if triggered.
 
@@ -386,6 +438,10 @@ Route 2a: far-only G0 mode + freeze-G0 mid mode; implement only if triggered.
 
 ## 10. Related documents
 
+- Stage 0 result (no clear K-tone candidate; S6 skipped):
+  [`legibility_stage0_result.md`](legibility_stage0_result.md)
+- Route 1b / scan exact settings, calibration semantics and server workflow:
+  [`legibility_route1b_settings.md`](legibility_route1b_settings.md)
 - Route analysis and scope:
   [`../foundations/legibility_and_route_analysis.md`](../foundations/legibility_and_route_analysis.md)
 - Existence review (legibility update):

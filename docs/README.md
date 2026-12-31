@@ -36,7 +36,10 @@ Protocol v1 (Stage 0 audit + default Route 1b + bounded naive sensitivity scan) 
 [`scale_multiplex/d2/legibility_stage0_route1_protocol.md`](scale_multiplex/d2/legibility_stage0_route1_protocol.md);
 the defaults are frozen; **Stage 0 is complete** (no clear K-tone candidate; S6 skipped; see
 [`scale_multiplex/d2/legibility_stage0_result.md`](scale_multiplex/d2/legibility_stage0_result.md));
-Route 1b/scan code is pending.
+Route 1b/scan code is **implemented but not yet run** (trainable-G0+G1 board, cell-level clarity
+loss/calibration, default packet + S1–S10 scan with S6 skipped, and visual-gate report); exact
+per-arm settings and server workflow are in
+[`scale_multiplex/d2/legibility_route1b_settings.md`](scale_multiplex/d2/legibility_route1b_settings.md).
 
 ## Directory layout
 
@@ -72,6 +75,7 @@ docs/
       D2_design_brief_20261228.md
       legibility_stage0_route1_protocol.md
       legibility_stage0_result.md
+      legibility_route1b_settings.md
       oldlogic_coarse_anchored_refinement.md
       stage1/
         03a_protocol.md
