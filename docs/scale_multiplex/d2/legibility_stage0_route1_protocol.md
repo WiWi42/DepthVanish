@@ -386,24 +386,26 @@ Files:
 Exact per-arm settings, formulas, calibration semantics, effective budgets and visual-review
 workflow: [`legibility_route1b_settings.md`](legibility_route1b_settings.md).
 
-**Server commands (replace `6 7` with distinct idle GPUs; details in the settings document):**
+**Server commands (replace `0 1 2 3 4 5` with the actual six idle GPU IDs; details in the settings document):**
 
 ```bash
 cd /data3/luqi/yxing/stereo_PhysicalAttack
 git pull
 bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --preflight
-GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --smoke
-GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --default
+GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --smoke
+GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --default
 # inspect report_default/contact_sheets, fill report_default/visual_review.json, then:
 bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-default
-GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --scan
+GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --scan
 bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-scan
 ```
 
 `--smoke` is a 2-round/checkpoint-1 R1b plumbing test only; it is marked `smoke=1` in artifacts
 and is rejected by the report. `--all` runs preflight → default packet/report → scan/report.
 `--reclassify-*` applies a filled `visual_review.json` on CPU without repeating GPU evaluation.
-Report shards default to one GPU each; `KEEP_SHARDS=1` resumes from completed shard CSVs.
+Training uses a dynamic GPU queue (S7 runs throughout while 60-round scan arms refill freed
+GPUs); report shards default to one GPU each (six with six GPUs); `KEEP_SHARDS=1` resumes from
+completed shard CSVs.
 
 Route 2a: far-only G0 mode + freeze-G0 mid mode; implement only if triggered.
 

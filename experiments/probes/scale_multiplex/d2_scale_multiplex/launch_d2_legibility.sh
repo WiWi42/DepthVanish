@@ -11,19 +11,21 @@
 #                then prepare -> GPU eval shards -> CPU report (default packet)
 #   - scan     : after the default report exists, train S1-S5 and S7-S10 (S6 skipped),
 #                then report scan arms + R1b reference (includes controls)
+#   - training uses a dynamic GPU queue: up to one job per distinct GPU, and a queued
+#     arm starts as soon as any GPU is released. Report eval shards default to one per GPU.
 #   - report/reclassify modes run the report without retraining; reclassify is CPU-only
 #     and applies a new visual_review.json without repeating GPU evaluation.
 #
 # Usage (run from the repository root; server paths are defaults):
 #   bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --preflight
-#   GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --smoke
-#   GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --default
-#   GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --scan
-#   GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --all
+#   GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --smoke
+#   GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --default
+#   GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --scan
+#   GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --all
 #   bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-default
 #   bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-scan
 #
-# GPUs: pass as positional integers (e.g. ... --default 6 7) or set GPUS="6 7".
+# GPUs: pass your actual IDs positionally or via GPUS (example: six idle GPUs 0..5).
 # Visual review: after a report writes contact_sheets/ and visual_review_template.json,
 # copy it to <report>/visual_review.json, edit true/false/null, then run the matching
 # --reclassify-* mode (or set VISUAL_REVIEW=/path/to/file.json).
@@ -32,7 +34,7 @@
 #   REPO, PY, DATA, GPUS, ANCHOR, ANCHOR_SHA, OUT_ROOT, RUN_ROOT, REPORT_DEFAULT,
 #   REPORT_SCAN, H_RUN, P_RUN, H_R040, H_R060, P_R060, MIN_FREE_MIB, FORCE=0|1,
 #   SKIP_PREFLIGHT=1, KEEP_SHARDS=1, VISUAL_REVIEW, VISUAL_PASS, VISUAL_REJECT,
-#   REPORT_SHARDS (default = number of GPUs, capped at 8)
+#   REPORT_SHARDS (default = number of GPUs, capped at 8), POLL_SECONDS (queue poll, default 3)
 # =============================================================================
 set -euo pipefail
 
@@ -73,7 +75,7 @@ MASK="$REPO/assets/masks/scene18_frame296_som_id5_mask.jpg.png"
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf '!! %s\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; }
 
 KILL_PIDS=()
 cleanup() {
@@ -111,6 +113,12 @@ done
 if [ "${#GPUS[@]}" -eq 0 ] && [ -n "$GPUS_ENV" ]; then
   # shellcheck disable=SC2206
   GPUS=($GPUS_ENV)
+fi
+if [ "${#GPUS[@]}" -gt 0 ]; then
+  # Accept both space-separated (GPUS="0 1 2 3 4 5") and comma-separated forms.
+  _gpu_flat="$(printf '%s ' "${GPUS[@]}" | tr ',' ' ')"
+  # shellcheck disable=SC2206
+  GPUS=($_gpu_flat)
 fi
 if [ "${#GPUS[@]}" -gt 0 ]; then
   _gpu_uniq="$(printf '%s\n' "${GPUS[@]}" | sort -u | wc -l | tr -d ' ')"
@@ -192,6 +200,7 @@ launch_arm() {
   local run_dir="$RUN_ROOT/$arm"
   local logf="$RUN_ROOT/logs/${arm}.log"
   local pidfile="$RUN_ROOT/logs/${arm}.pid"
+  local donefile="$RUN_ROOT/logs/${arm}.done"
   local final
   final="$(arm_final_round "$arm")"
   [ -n "$final" ] || die "cannot determine final round for $arm"
@@ -201,6 +210,7 @@ launch_arm() {
   if [ -f "$run_dir/round${last_round}/_unit.npy" ] && [ -f "$run_dir/clarity_calibration.json" ] \
      && [ "$FORCE" != "1" ]; then
     log "$arm already has round${last_round} + calibration; skipping (FORCE=1 to rerun)"
+    rm -f "$donefile"
     echo 0 >"$pidfile"
     return 0
   fi
@@ -256,8 +266,22 @@ launch_arm() {
     "dataset.root=$DATA"
     "model.ckpt=$CKPT"
   )
-  "${BASE_ENV[@]}" CUDA_VISIBLE_DEVICES="$gpu" "$PY" "$ENTRY" --cfg "$CFG" \
-    --set "${common[@]}" "${arm_cfg[@]}" >"$logf" 2>&1 &
+  # Run the trainer inside a small wrapper that writes an explicit done marker.  The
+  # dynamic scheduler polls these markers (portable to Bash 3.2+, no `wait -n -p`
+  # dependency), while the wrapper's trap forwards INT/TERM to the Python child.
+  rm -f "$donefile"
+  (
+    set +e
+    _d2_child=0
+    trap 'kill "$_d2_child" 2>/dev/null || true' INT TERM
+    "${BASE_ENV[@]}" CUDA_VISIBLE_DEVICES="$gpu" "$PY" "$ENTRY" --cfg "$CFG" \
+      --set "${common[@]}" "${arm_cfg[@]}" >"$logf" 2>&1 &
+    _d2_child=$!
+    wait "$_d2_child"
+    _d2_rc=$?
+    printf '%s\n' "$_d2_rc" >"$donefile"
+    exit "$_d2_rc"
+  ) &
   echo "$!" >"$pidfile"
 }
 
@@ -303,48 +327,72 @@ PY
   log "$arm verified: final round $final artifacts + log OK"
 }
 
-run_arm_batch() {
-  local -a batch=("$@")
-  local -a names=()
-  local idx=0 arm gpu pid pidfile
-  for arm in "${batch[@]}"; do
-    gpu="${GPUS[$idx]}"
-    idx=$((idx + 1))
-    launch_arm "$arm" "$gpu"
-    pidfile="$RUN_ROOT/logs/${arm}.pid"
-    pid="$(cat "$pidfile" 2>/dev/null || echo 0)"
-    if [ -n "$pid" ] && [ "$pid" != "0" ]; then KILL_PIDS+=("$pid"); fi
-    names+=("$arm")
-  done
-  for arm in "${names[@]}"; do
-    pidfile="$RUN_ROOT/logs/${arm}.pid"
-    pid="$(cat "$pidfile" 2>/dev/null || echo 0)"
-    if [ -n "$pid" ] && [ "$pid" != "0" ]; then
-      wait "$pid" || { tail -120 "$RUN_ROOT/logs/${arm}.log" >&2 || true; die "$arm failed"; }
-    fi
-    verify_arm "$arm"
-  done
-}
-
-run_arms_in_batches() {
-  local -a all=("$@") chunk=()
-  local arm i=0 n="${#GPUS[@]}"
+run_arms_scheduled() {
+  # Keep one job per distinct GPU and refill each GPU as soon as its arm finishes.
+  # This matters for the 9-arm scan on 6 GPUs: S7 (120 rounds) runs throughout while
+  # the 60-round arms fill the other five GPUs and then the freed slots.
+  local -a pending=("$@")
+  local -a running=()
+  local -a free_gpus=("${GPUS[@]}")
+  local arm gpu pid pidfile donefile rc entry n="${#GPUS[@]}"
   [ "$n" -ge 1 ] || die "no GPUs configured"
-  for arm in "${all[@]}"; do
-    chunk+=("$arm"); i=$((i + 1))
-    if [ "$i" -ge "$n" ]; then
-      run_arm_batch "${chunk[@]}"
-      chunk=(); i=0
-    fi
+  [ "${#pending[@]}" -gt 0 ] || return 0
+  log "dynamic GPU queue: ${#pending[@]} arm(s), ${#free_gpus[@]} GPU(s), poll=${POLL_SECONDS:-3}s"
+
+  while [ "${#pending[@]}" -gt 0 ] || [ "${#running[@]}" -gt 0 ]; do
+    while [ "${#pending[@]}" -gt 0 ] && [ "${#free_gpus[@]}" -gt 0 ]; do
+      arm="${pending[0]}"
+      if [ "${#pending[@]}" -gt 1 ]; then pending=("${pending[@]:1}"); else pending=(); fi
+      gpu="${free_gpus[0]}"
+      if [ "${#free_gpus[@]}" -gt 1 ]; then free_gpus=("${free_gpus[@]:1}"); else free_gpus=(); fi
+      launch_arm "$arm" "$gpu"
+      pidfile="$RUN_ROOT/logs/${arm}.pid"
+      pid="$(cat "$pidfile" 2>/dev/null || echo 0)"
+      if [ -z "$pid" ] || [ "$pid" = "0" ]; then
+        verify_arm "$arm"
+        free_gpus+=("$gpu")
+      else
+        KILL_PIDS+=("$pid")
+        running+=("${gpu}|${arm}|${pid}")
+        log "  running $arm on GPU $gpu (pid $pid); pending=${#pending[@]}"
+      fi
+    done
+    [ "${#running[@]}" -gt 0 ] || break
+    sleep "${POLL_SECONDS:-3}"
+    local -a still=()
+    for entry in "${running[@]}"; do
+      IFS='|' read -r gpu arm pid <<<"$entry"
+      donefile="$RUN_ROOT/logs/${arm}.done"
+      if [ -f "$donefile" ]; then
+        wait "$pid" 2>/dev/null || true
+        rc="$(cat "$donefile" 2>/dev/null || echo 1)"
+        if [ "$rc" != "0" ]; then
+          tail -120 "$RUN_ROOT/logs/${arm}.log" >&2 || true
+          die "$arm failed (exit $rc)"
+        fi
+        verify_arm "$arm"
+        free_gpus+=("$gpu")
+        log "$arm finished; GPU $gpu freed"
+      else
+        if ! kill -0 "$pid" 2>/dev/null; then
+          wait "$pid" 2>/dev/null || true
+          if [ ! -f "$donefile" ]; then
+            tail -120 "$RUN_ROOT/logs/${arm}.log" >&2 || true
+            die "$arm ended without a done marker"
+          fi
+        fi
+        still+=("$entry")
+      fi
+    done
+    if [ "${#still[@]}" -gt 0 ]; then running=("${still[@]}"); else running=(); fi
   done
-  if [ "${#chunk[@]}" -gt 0 ]; then run_arm_batch "${chunk[@]}"; fi
 }
 
 train_default() {
   require_gpus
   if [ "$SKIP_PREFLIGHT" != "1" ]; then run_preflight; fi
   log "Training default Route 1b packet on GPUs: ${GPUS[*]}"
-  run_arms_in_batches R1b R1a C0
+  run_arms_scheduled R1b R1a C0
   log "Default training complete"
 }
 
@@ -353,8 +401,9 @@ train_scan() {
   [ -f "$REPORT_DEFAULT/report.txt" ] || die "default report missing ($REPORT_DEFAULT/report.txt); run --default first (protocol: scan after default report)"
   if [ "$SKIP_PREFLIGHT" != "1" ]; then run_preflight; fi
   log "Training naive scan S1-S5, S7-S10 (S6 skipped) on GPUs: ${GPUS[*]}"
-  # Order pairs the long S7 (120 rounds) with a 60-round arm when two GPUs are available.
-  run_arms_in_batches S7 S1 S2 S3 S4 S5 S8 S9 S10
+  # S7 (120 rounds) is queued first so it runs throughout; each 60-round arm starts as
+  # soon as a GPU is free.
+  run_arms_scheduled S7 S1 S2 S3 S4 S5 S8 S9 S10
   log "Scan training complete (S6 skipped: no far-safe clear G0 initialization from Stage 0)"
 }
 

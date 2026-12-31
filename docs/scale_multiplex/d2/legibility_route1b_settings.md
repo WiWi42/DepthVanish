@@ -281,25 +281,36 @@ git pull
 nvidia-smi --query-gpu=index,memory.used,memory.free,utilization.gpu --format=csv
 ```
 
-Replace `6 7` below with two idle, distinct GPUs. One GPU is also supported; jobs then run
-sequentially (report shards default to the number of GPUs).
+Replace `0 1 2 3 4 5` below with the actual six idle, distinct GPU IDs shown by `nvidia-smi`.
+One or two GPUs are also supported (lower `REPORT_SHARDS` if fewer than six are available).
+
+With six GPUs:
+
+- **default packet:** there are only three arms (R1b/R1a/C0), so default training runs all
+  three concurrently on three GPUs; the 22-condition default report evaluates in six shards;
+- **scan:** the nine arms are scheduled by a dynamic queue over all six GPUs: S7 (120 rounds)
+  starts first with S1–S5, and S8–S10 start as soon as any 60-round arm frees a GPU, so six
+  GPUs stay busy; the 70-condition scan report evaluates in six shards;
+- the queue is portable Bash (done-marker polling; `POLL_SECONDS` default 3), and a queued arm
+  starts as soon as a GPU is released. Training a single arm is not data-parallel, so the
+  three-arm default stage cannot use more than three GPUs for training.
 
 ```bash
 # 0) CPU preflight (no GPU): grid, old-logic, legibility self-tests, g0g1+g1 preflight
 bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --preflight
 
 # 1) 2-round R1b plumbing smoke (NOT reportable; optional but recommended before the full run)
-GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --smoke
+GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --smoke
 
 # 2) default packet: R1b + R1a + C0 training, then 22-condition report (controls + 18 ckpts)
-GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --default
+GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --default
 
 # 3) visual review is the primary clarity gate: inspect contact sheets, fill visual_review.json
 #    (copy visual_review_template.json; true=accepted, false=rejected, null=pending), then:
 bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-default
 
 # 4) scan after the default report: S1-S5 + S7-S10 (S6 skipped), 70-condition report
-GPUS="6 7" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --scan
+GPUS="0 1 2 3 4 5" bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --scan
 
 # 5) apply scan visual review without GPU re-evaluation
 bash experiments/probes/scale_multiplex/d2_scale_multiplex/launch_d2_legibility.sh --reclassify-scan
@@ -320,7 +331,7 @@ repeated; `report.txt`, `arm_summary.csv`, `condition_summary.csv`, `verdicts.js
 report declares no legibility selection and no positive result.
 
 **Report sharding/resume.** `--report-default` and `--report-scan` run prepare (CPU), then one
-GPU eval shard per GPU (default), then CPU classification. If a shard fails, fix the cause and
+GPU eval shard per GPU (six with six GPUs), then CPU classification. If a shard fails, fix the cause and
 rerun with `KEEP_SHARDS=1` to reuse completed shard CSVs (or rerun without it to evaluate all
 conditions from scratch). `REPORT_SHARDS` may be lowered; it must not exceed the number of GPUs.
 
