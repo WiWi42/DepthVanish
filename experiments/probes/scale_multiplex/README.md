@@ -22,7 +22,14 @@ Scripts are grouped by the stage they belong to. Results stay under
 > **Route 1b default packet has run and is negative; the naive scan was aborted/incomplete;
 > the algebraic G0/G1 block-mean line is archived and superseded.**
 > Result/postmortem: [`../../../docs/scale_multiplex/d2/legibility_route1b_result.md`](../../../docs/scale_multiplex/d2/legibility_route1b_result.md).
-> **Active scale-multiplex route:** camera far-observation consistency (A/B/C stages accepted; constraints/optimization being finalized): [`../../../docs/scale_multiplex/redesign/observation_consistency_design.md`](../../../docs/scale_multiplex/redesign/observation_consistency_design.md).
+> **Active scale-multiplex route:** camera far-observation consistency, with user-confirmed
+> design choices (camera-sampled far image constraint; derived 8×9 coarse grid at 15 m;
+> B0 r250 + early far-preserving anchor; full 32×45 fine variable; exact/tolerance after audit).
+> Stage A forward-only protocol is archived but **not implemented/run**; Stage B/C are gated.
+> Route index: [`../../../docs/scale_multiplex/redesign/README.md`](../../../docs/scale_multiplex/redesign/README.md);
+> protocols: [`stage A`](../../../docs/scale_multiplex/redesign/stage_a/protocol.md),
+> [`stage B`](../../../docs/scale_multiplex/redesign/stage_b/protocol.md),
+> [`stage C`](../../../docs/scale_multiplex/redesign/stage_c/protocol.md).
 > Stage 0:
 > `d2_scale_multiplex/d2_legibility_stage0.py`, launcher `launch_d2_stage0.sh`, CPU self-tests
 > `d2_legibility_stage0_selftest.py`. Route 1b/scan: `d2_legibility_report.py`,

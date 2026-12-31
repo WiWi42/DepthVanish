@@ -1,11 +1,12 @@
 # Scale multiplex — observation-consistency route (active design)
 
-**Status (2026-12-31).** Active scale-multiplex experimental route for detailed design;
-**not frozen and not implemented**. The three-stage A/B/C structure is accepted in discussion;
-constraints and optimization settings below are to be finalized with the user. It follows the
-postmortem of Route 1b ([result](../d2/legibility_route1b_result.md)) and the user's
-clarification that the intended mechanism is **far-observation consistency**, not algebraic
-design-grid block averaging. Route 1b and its naive scan are archived/superseded.
+**Status (2026-12-31).** **Active scale-multiplex experimental route; design confirmed by the
+user, Stage A prepared for implementation but not yet implemented or run.** The three-stage
+archive is in [`stage_a/protocol.md`](stage_a/protocol.md),
+[`stage_b/protocol.md`](stage_b/protocol.md) and [`stage_c/protocol.md`](stage_c/protocol.md);
+the decision index and derived numbers are in [`README.md`](README.md). Route 1b and its naive
+scan are archived and superseded ([postmortem](../d2/legibility_route1b_result.md)). No
+training may start before Stage A passes.
 
 ---
 
@@ -18,11 +19,11 @@ Route 1b enforced:
 - a one-sided far hinge relative to B0;
 - a soft clarity loss.
 
-The default result was negative for the intended goal: trainable-G0 arms R1b and C0 failed far
+The default packet was negative for the intended goal: trainable-G0 arms R1b and C0 failed far
 at every checkpoint; the only far-safe arm, R1a, froze G0 and left the grey coarse layout
 unchanged. A far hinge is a response-level penalty, not an observation-invariant constraint;
-old-logic P and Stage 1 Probe C both show that exact block means can still leak far. Therefore
-these experiments do not answer the intended question.
+old-logic P and Stage 1 Probe C both show that exact block means can still leak far. Those
+experiments therefore do not answer the intended question.
 
 The user's statement of the goal:
 
@@ -31,333 +32,167 @@ The user's statement of the goal:
 > different sharp images may blur to the same out-of-focus image, the map from fine detail to
 > far observation is many-to-one.
 
-This is an **observation-consistency / approximate-nullspace** problem. The redesign is built
-around that definition.
+This is an **observation-consistency / approximate-nullspace** problem. The route is built
+around that definition, not around algebraic block means.
 
 ---
 
-## 2. New core definition
+## 2. Confirmed core definition
 
-Let `T` be the full design texture (the 128×181 board, or the 32×45 unit tiled 4×4). Let
-`O_far` be a **far observation operator** mapping the design texture to what is observed at the
-training far frames. Then:
+Let `u ∈ R^{1440}` be the full 32×45 design unit and let `u0` be the frozen anchor. Let
+`A_far` be the **camera-sampled far observation operator**:
 
-1. **Coarse target**: `O_far(B0)` — the far observation of the chosen far-effective anchor B0
-   (or of a later chosen envelope; B0 is the initial default).
-2. **Feasible refinement**: a texture `T` is far-consistent if `O_far(T)` is equal to
-   `O_far(B0)` (exact version) or within a pre-registered tolerance (approximate version).
-3. **Fine freedom**: fine detail is free to vary in the approximate nullspace of `O_far`; its
-   design-grid block mean need not be zero.
-4. **Attack and clarity**: within that feasible set, optimize the mid attack objective and
-   desired visual clarity; near is report-only; holdout never selects.
-5. **Victim far response** is evaluated as the real endpoint. Image-space consistency may be used
-   as the training constraint; actual far suppression/coverage must also remain safe. The far
-   hinge may remain only as a secondary safety guard, not as the primary mechanism.
+- 12 training far frames `270–276, 281–285`, both left/right views; actual deployment
+  homographies; `area_samples=4` midpoint area sampling; fully board-covered interior only;
+  4×4 tiling folded to the 32×45 unit;
+- **one row per native far camera pixel** (no arbitrary far-pixel block `b`).
 
-The phrase “coarse unit” in this redesign means the **far-observed result** (e.g., a far image or
-a pooled far-pixel block), not an unconditional 8×9 block average in the design file.
+The target is the anchor's far observation `g0 = A_far u0`; a candidate's far observation is
+`g = A_far u`. The mechanism constraint is `g = g0` in the exact case or within a frozen
+tolerance in the approximate case:
+
+```text
+RMS_far(u) = ||A_far (u − u0)||_2 / sqrt(M)
+rho(u)     = ||A_far (u − u0)||_2 / ||A_far u0||_2
+```
+
+The **coarse unit** is the base perceptible cell at the far reference distance: at 15 m
+(14.5 m gives the same grid) it is a 4×5 design-px cell, giving the derived **8×9 coarse grid**
+per unit. It is **not** an algebraic design-grid averaging constraint; the fine values inside
+each coarse cell are the 20 design pixels, and any pattern within the tolerance is allowed.
+The 8×9 grid is used for anchor interpretation, per-coarse-unit residual diagnostics and
+clarity panels; the constraint is checked on the full far observation vector.
+
+`u` is the full 32×45 unit: no forced 8×9/16×18 zero-mean parameterization. The victim's far
+response is **not** the training constraint (the downstream model is unknown); it is an
+independent validation. A far-response hinge may be used only as a secondary guard after the
+image-space constraint.
 
 ---
 
-## 3. Key choices to confirm before implementation
+## 3. Confirmed user decisions (2026-12-31)
 
-| choice | options | recommended starting point | why |
+| # | choice | confirmed decision |
+|---|---|---|
+| 1 | observation object | camera-sampled far image (`A_far`), not the downstream victim response; victim far response is validation only |
+| 2 | coarse-unit resolution | derived from the far reference distance and prior camera/texture-granularity analysis: 4×5 design-px cells → **8×9 grid per unit** (at 15 m / 14.5 m); no manually chosen far-pixel block |
+| 3 | anchor | primary **B0 r250**; also test the **earliest checkpoint meeting the far requirement** (provisional r210, confirmed by five-seed CRN in Stage A) to examine far-overfitting versus legibility |
+| 4 | variable | **full 32×45 unit**; no algebraic parent-mean relation; 8×9/16×18 audit/visualization only |
+| 5 | exact vs tolerance | Stage A rank/nullspace audit first; if exact nullspace is trivial, audit the pre-registered relative-RMS tolerance ladder and freeze one value before Stage B |
+| 6 | clarity | visual clarity primary; TV/entropy, soft 2/3-tone palette and structured clear-pattern targets admissible; no strict K=2 requirement |
+| 7 | geometry/attack | keep current 32×45 / N=4 / B0 / area4 / 11 mid frames / one-unit-width target for Stage A and minimal Stage B |
+
+The full rationale, derivation and numbers are in [`README.md`](README.md).
+
+---
+
+## 4. Core formulas
+
+**Exact consistency.** `A_far (u − u0) = 0`. If the nullspace basis is `Z` (1440×k),
+`u = u0 + Z z`; if `k = 0` only `u = u0` is exact and tolerance is required.
+
+**Tolerance projection.** For a proposed board `t`, solve
+
+```text
+min_u ||u − t||_2²   subject to   ||A_far (u − u0)||_2 <= eps * sqrt(M)
+```
+
+With SVD `A_far = U S Vᵀ`, the minimum-change solution is
+
+```text
+u(lambda) = u0 + V diag(1 / (1 + lambda sigma_i²)) Vᵀ (t − u0)
+```
+
+with `lambda >= 0` found by bisection to hit the tolerance; if `t` is already inside, `lambda=0`.
+The box `u ∈ [−0.5, 0.5]` is enforced jointly by alternating projection (or Dykstra); the
+final residual and box feasibility are checked. Stage A's pre-registered relative ladder is
+`rho ∈ {0.01, 0.02, 0.05, 0.10, 0.20}`; one value is frozen after Stage A.
+
+**Stage B objective.**
+
+```text
+minimize   L_mid(u) + lambda_clar * L_clarity(u) + lambda_vfar * L_vfar(u)
+subject to u in C_far  and  u in [-0.5, 0.5]^{1440}
+```
+
+`L_mid` is the archived equalised 11-frame mid attack loss with the one-unit-width target; no
+far data loss, no near gradient, holdout report-only. `L_clarity` is optional (light
+full-resolution TV + binary entropy by default, soft palette or structured initialization as
+alternatives). `L_vfar` is an optional one-sided far-response guard in dedicated arms only.
+Frozen Stage A inputs, optimizer defaults and the minimal arm set are in
+[`stage_b/protocol.md`](stage_b/protocol.md).
+
+---
+
+## 5. Anchors
+
+- **Primary — B0 r250:** D3a strict `const/seed2024` r250, SHA-256
+  `47ef9cb3756d24073760fc2e11777b769e7003b3bc352fc364cac0c694825cc2`; piecewise constant on
+  8×9. Five-seed far c03 1.000 / mean .4359 / min .3121; mid c03 .7273 / mean .3405; overall
+  c03 .8966 / mean .4377.
+- **Early anchor — by rule:** the earliest checkpoint on the same D3a strict const/seed2024
+  trajectory meeting the full far-preserved rule under five-seed CRN. On the available
+  single-seed curve, r200 is the first absolute-guard checkpoint but fails the relative
+  far-c03/margin-floor clauses; **r210** is the first full far-preserved checkpoint
+  (c03 1.000, mean .435, min .315) and is the provisional early anchor. Stage A verifies
+  r200/r210 and freezes the earliest passing unit; if none earlier passes, the early-anchor
+  branch is dropped. The r210 unit must be retrieved from the server for Stage A.
+- **Controls:** H r060 (far-safe/mid-effective old logic), P r060 (far-leaking old logic),
+  B0 and early-anchor baselines.
+
+---
+
+## 6. Staged plan and archive status
+
+| stage | question | status | document |
 |---|---|---|---|
-| far observation operator | (a) camera image-space operator: homography + 4×4 area sampling + far-pixel pooling; (b) victim-response operator: far suppression/feature map; (c) both | **(a) as the constraint, (b) as validation/guard** | (a) is deterministic, differentiable and matches the “different sharp images blur to same image” analogy; (b) is nonlinear/stochastic but is the actual endpoint |
-| coarse target | far observation of B0; H r060; a new clear anchor | **B0 far observation** | B0 is the existing far-effective anchor and preserves comparability; H is an attack upper bound/control |
-| fine parameterization | full 32×45 unit; 8×9 coarse + 16×18 fine; 8×9 + 16×18 + 32×45; full board 128×181 | **full 32×45 unit first** (no forced block-mean constraints); add a hierarchy only if needed for regularization/printability | removes the accidental algebraic constraint; tests whether observation-consistent fine freedom exists at the current unit resolution |
-| consistency strength | exact `O_far(T)=O_far(B0)`; relative tolerance; residual penalty | **Stage A measures the full operator rank/nullspace first; then freeze exact or a single tolerance before training** | Stage 1 Probe C found the operator full-rank on the G2 parent-nullspace; exactness may force detail toward zero, so the nullspace/tolerance must be measured before choosing |
-| geometry / base | current 32×45 / 4×4 / B0 r250 / area4; or revisit print size/geometry | **keep current line for Stage A**, so the mechanism test is not confounded by geometry; revisit geometry only if observation feasibility fails | isolates the concept; prior D0/D1 scale facts remain applicable |
-| far victim protection | none; far safety evaluation only; far hinge as secondary guard; two-sided far constraint | **evaluate far safety; add hinge only as a secondary guard after image-space consistency** | prevents confusing hinge protection with observation invariance |
-| clarity objective | none in first feasibility test; TV/entropy; visual-targeted; structural prior | **first test whether any nontrivial far-consistent fine detail exists that also looks clearer; add clarity pressure only after feasibility** | avoids optimizing an unfeasible set; clarity is the user's primary gate but should be tested inside the far-consistent set |
-| rollback / base change | fixed B0 only; allow new coarse anchors | **fixed B0 first; no base sweep** | one variable at a time; revisit only after a positive mechanism signal |
+| **Stage A** — forward-only observation audit | is there non-trivial fine detail consistent with the far camera observation, far-victim-safe and visually clearer than the anchor? What rank/nullspace and smallest viable tolerance? | **protocol archived; not implemented or run** | [`stage_a/protocol.md`](stage_a/protocol.md) |
+| **Stage B** — minimal training proof | inside the frozen far-consistent set, can full-unit mid optimization (and clarity) succeed with far victim safety? Is a secondary far guard needed? | **gated plan archived; not started** | [`stage_b/protocol.md`](stage_b/protocol.md) |
+| **Stage C** — extension | anchor/legibility trade-off, clarity styles, multi-distance/scale, robustness and later physical/cross-model tests | **outline archived; not started** | [`stage_c/protocol.md`](stage_c/protocol.md) |
 
-If the user's intended standard is strictly “different clear textures blur to the same far image”
-at image level, option (a) with an exact/approximately nullspace is the direct implementation;
-victim response is then an independent validation, not the definition.
+Stage A go/no-go and tolerance freeze rules are in
+[`stage_a/protocol.md`](stage_a/protocol.md) §7; Stage B entry and selection rules are in
+[`stage_b/protocol.md`](stage_b/protocol.md) §7. Stage B starts only after Stage A GO and
+user visual review.
 
 ---
 
-## 4. Proposed staged plan (do not jump to a large scan)
+## 7. Metrics and selection
 
-### Stage A — Forward-only observation audit (first, no training)
-
-Goal: determine whether nontrivial far-consistent fine structure exists and how much freedom
-there is.
-
-1. Build the far observation operator `O_far` for the current line:
-   - training far frames 270–276, 281–285 (12 frames), both left/right views;
-   - actual per-frame board-to-frame homographies from `prepare_deployment`;
-   - 4×4 midpoint area sampling, matching the faithful renderer;
-   - far destination pixels grouped into aligned 2×2 (or other pre-registered) far-pixel blocks,
-     fully board-covered interior only; fold the 4×4 board tiling back to the 32×45 unit;
-   - reuse/extend Stage 1 Probe C implementation in
-     [`src/utils/d2_stage1_sampling.py`](../../../src/utils/d2_stage1_sampling.py).
-2. Measure `O_far` on the **full 32×45 unit space** (no forced zero-mean parent constraint), and
-   separately on 16×18 / 8×9 design grids; report row count, singular values, effective rank,
-   nullspace dimension, and conditioning.
-3. Construct deterministic test details:
-   - random patterns projected into the exact/approximate nullspace;
-   - structured clear patterns (stripes/blocks/checker-like) projected into the nullspace;
-   - compare their far observation residual with B0 and with unprojected patterns.
-4. Evaluate forward-only under the same evaluator:
-   - far image residual and far victim suppression/coverage;
-   - mid/near victim response;
-   - visual clarity panel + contact sheets.
-5. Go/no-go: is there a nontrivial fine pattern (different from B0) that (i) preserves far
-   observation/victim response and (ii) is visually clearer than B0? If exact nullspace is
-   trivial or only yields invisible/useless detail, test tolerance or revisit geometry/print
-   scale before any training.
-
-Deliverable: forward-only operator audit with rank/nullspace table, residual-vs-clarity
-tradeoff, and a pre-registered choice of exact or tolerance constraint for Stage B.
-
-### Stage B — Minimal training proof (only if Stage A is feasible)
-
-Start from B0; optimize the full 32×45 unit (or the Stage A-chosen parameterization) with:
-
-- far observation consistency (projection/penalty with the Stage A-frozen operator and
-  exact/tolerance setting);
-- mid attack objective on the 11 mid training frames (same frame sets/equalization as before,
-  but the loss is allowed to change only inside the far-consistent set);
-- optional light clarity pressure only after far-consistency is working; visual clarity is the
-  primary gate;
-- far victim safety evaluated, not assumed; hinge may be a secondary guard;
-- no near gradient; holdout report-only.
-
-Minimal arms (pre-registered, small):
-
-1. observation-consistent full-unit refinement (exact or frozen tolerance);
-2. same with no far hinge (to see whether observation consistency alone protects far);
-3. same with far hinge as secondary guard;
-4. controls: B0, H r060, R1a (old fine-only), C0 (unconstrained trainable-unit control).
-
-If the minimal arm is positive on far observation + far victim + mid + visual clarity, then
-expand clarity styles/scale tests. If it is negative, report what constraint/operator failed;
-do not run a 10-arm scan first.
-
-### Stage C — Only after a positive minimal proof
-
-- expand clarity objective/style and mid strength within the observation-consistent set;
-- test physical distance/PSF/print robustness (later stages);
-- re-evaluate cross-model/base generalization.
+- **Far observation consistency:** `RMS_far`, `rho`, per-frame/view residual, per-coarse-unit
+  residual maps (8×9), and exact rank/nullspace diagnostics; primary axis new to this route.
+- **Far victim safety:** existing far guard and far-preserved rule, relative to the anchor
+  used; no hinge in Stage A, hinge only in dedicated Stage B guard arms.
+- **Mid:** existing mid mean/c03/failing-frame rule, paired to the anchor (B0-relative also
+  reported); near report-only; holdout never selects.
+- **Clarity:** user visual review primary; quantitative clarity panel at full 32×45 (and
+  diagnostic 16×18/8×9); no design-grid block-mean proxy as a gate.
+- **Selection:** far observation consistency within frozen tolerance + far victim safety +
+  overall-ok + mid-positive + user visual clarity; holdout report-only.
 
 ---
 
-## 5. Metrics and selection under the redesign
+## 8. What is retained and what is retired
 
-- **Far observation consistency**: relative residual between `O_far(T)` and `O_far(B0)` on the 12
-  training far frames and both views; report per-frame/per-block residual, effective rank and
-  nullspace dimension; plus a separate far victim summary (c03/mean/min).
-- **Far victim safety**: existing far guard and far-preserved checks remain as validation.
-- **Mid**: existing mid mean/c03/failing-frame criteria.
-- **Overall / holdout**: existing definitions; holdout report-only.
-- **Clarity**: visual review primary; clarity panel at full design grid (and 16×18/8×9 only if a
-  hierarchy is used); no block-mean proxy as a gate.
-- **Selection**: user visual clarity acceptance + far observation consistency + far victim safety
-  + mid gain; holdout never selects. A checkpoint cannot pass on hinge protection alone if
-  far observation is inconsistent.
-- The old Route 1b thresholds and feasibility rules may be reused for attack reporting, but
-  **observation consistency is a new required axis**, not an optional extra.
+**Retained:** B0 r250 anchor; H r040/r060 and P r060 controls; D0/D1/D3 distance/scale facts;
+faithful renderer, deployment geometry, area4, evaluator, five-seed CRN, report tooling;
+Stage 1 Probe C actual-far observation operator and tolerance formulation; Stage 0 negative
+warning on post-hoc K-tone quantization.
+
+**Retired / archived:** Route 1b as a scale-multiplex mechanism test and its default/scan;
+the algebraic G0/G1 block-mean readback as a hard constraint; the assumption that
+"coarse=far, fine=mid" is a law; the old 10-arm scan; S6 / clear-G0 initialization; manual
+far-pixel block `b` and design-grid coarse averaging as the observation.
 
 ---
 
-## 6. What is retained and what is retired
+## 9. Immediate next actions
 
-**Retained (infrastructure / evidence, not as scale-multiplex proof):**
-
-- B0 r250 anchor; H r040/r060 and P r060 controls; old-logic evidence that far needs protection;
-- D0/D1/D3 scale/distance facts (far lives at coarse scale; near content-free; mid board-dependent);
-- faithful renderer, deployment geometry, `area4`, evaluator, five-seed CRN, readback tooling;
-- Stage 1 Probe C actual-far observation operator and its tolerance formulation;
-- Stage 0 negative result on post-hoc K-tone quantization (a warning, not a route).
-
-**Retired / archived:**
-
-- Route 1b as a test of scale multiplex: exact G0/G1 block-mean readback as the core mechanism;
-- the Route 1b default packet/scan as target experiments (default closed; scan aborted);
-- G0/G1 zero-mean parent constraint as a hard requirement for any future observation-consistent
-  design (may be used as an optional parameterization only if justified);
-- S6 / clear G0 initialization and the old route-specific scan arms;
-- the assumption that “coarse=far, fine=mid” is a law rather than a hypothesis.
-
----
-
-## 7. Immediate next actions
-
-1. **Do not resume** the old Route 1b scan; treat remaining compute as available for Stage A.
-2. Freeze this design after user confirmation of §3 choices (especially operator, target, and
-   parameterization).
-3. Implement Stage A operator audit first; no training until the nullspace/tolerance is known.
-4. Only after Stage A go/no-go, implement the minimal Stage B training arm.
-
-Open questions for the user are listed in §3. The author's recommended defaults are:
-image-space camera operator as constraint + victim far response as validation; B0 far
-observation target; full 32×45 unit with no forced block-mean constraint; current geometry for
-Stage A; exact-vs-tolerance decided by the audit and then frozen; far hinge only as a secondary
-guard.
-
----
-
-## 8. Concrete constraint and optimization design (for discussion)
-
-This section makes the route concrete enough to implement. All settings here are proposals;
-the first forward-only audit (Stage A) is designed to measure which of them are feasible before
-any training.
-
-### 8.1 Variables and far observation operator
-
-Let:
-
-- `u` be the **32×45 design unit** (full resolution, 1440 values), in `[-0.5, 0.5]`;
-- `u0 = B0` be the frozen anchor unit;
-- `A_far` be a linear observation operator built from the actual deployment geometry:
-  - training far frames `270–276, 281–285` (12 frames), left and right views;
-  - per-frame board-to-frame homography from `prepare_deployment`;
-  - 4×4 midpoint area sampling, matching the faithful renderer;
-  - far destination pixels grouped into aligned `b × b` far-pixel blocks (`b` = 1, 2, or 4),
-    only blocks whose sub-samples all map inside the usable board interior; fold the 4×4 board
-    tiling back to the 32×45 unit;
-  - one row per covered far block, so `A_far u` is the vector of far block averages.
-- `g0 = A_far u0` be the target far observation of B0 (coarse result).
-
-The operator is linear in `u`. The candidate's far observation is `g = A_far u`. The target is
-to keep `g` equal to `g0` (exact) or within a pre-registered tolerance (approximate).
-
-### 8.2 Constraint forms
-
-**Exact observation consistency**
-
-```text
-A_far (u − u0) = 0
-```
-
-Let `Z` be an orthonormal basis of the nullspace of `A_far` (dimension `k = 1440 − rank(A_far)`).
-Every exact feasible candidate is
-
-```text
-u = u0 + Z z
-```
-
-with `z ∈ R^k`. Optimize `z` directly; far observation is then invariant by construction (up to
-floating-point error). If `k = 0`, exact consistency allows only `u = u0`; that is a decision
-point for tolerance or a different observation resolution/geometry.
-
-**Approximate observation consistency**
-
-```text
-RMS_far(u) = ||A_far (u − u0)||_2 / sqrt(M) <= ε
-```
-
-where `M` is the number of far block rows and `ε` is a value tolerance in unit units (or use a
-relative form `||A_far (u−u0)||_2 <= ε_rel ||A_far u0||_2`). The tolerance must be fixed from the
-Stage A audit and then frozen; no after-the-fact tuning.
-
-Projection onto the tolerance set for a proposed candidate `v`:
-
-```text
-min_u ||u − v||_2^2   subject to   ||A_far (u − u0)||_2 <= ε sqrt(M)
-```
-
-This is an ellipsoid projection. With SVD `A_far = U S V^T`, it is solved by the ridge family
-`d = V diag(1/(1+λσ²)) V^T (v−u0)` with `λ` chosen so the residual norm hits the target; if the
-proposed `v` is already inside the set, no change. This is the full-space analogue of the
-Stage 1 Probe C ridge projection. A box constraint `u ∈ [-0.5,0.5]` is handled by alternating
-projection between the box and the far-consistency set (Dykstra / a few alternating projections),
-or by a box penalty plus a final feasibility check.
-
-**Operator resolution (to measure in Stage A)**
-
-- `b = 1`: every far camera pixel block (strongest constraint; least freedom);
-- `b = 2`: aligned 2×2 far-pixel blocks (matches Stage 1 Probe C; natural starting point);
-- `b = 4`: coarser 4×4 far-pixel blocks (more freedom, weaker guarantee for victim response);
-- optionally separate left/right views and/or per-frame worst-case residual.
-
-Stage A reports rank/nullspace and forward victim response for each `b`; the operator is then
-frozen for Stage B.
-
-### 8.3 Stage B optimization objective
-
-Recommended first Stage B formulation for a full 32×45 unit:
-
-```text
-minimize   L_mid(u; θ) + λ_clar L_clarity(u) + λ_vfar L_vfar(u)
-subject to far-observation consistency (exact Z or tolerance ε)
-           u ∈ [-0.5, 0.5]
-```
-
-where:
-
-- `L_mid`: the same equalized mid attack loss used by H/P (11 mid training frames, one-unit-width
-  period target); no far data loss; near report-only; holdout report-only.
-- `L_clarity`: a clarity prior chosen for the user's visual target. Proposed options for
-  discussion:
-  1. **Full-resolution TV + binary entropy**: `λ_tv TV(u) + λ_ent H(u)` on the full 32×45 unit
-     (or on a chosen design grid), without any block-mean parent constraint; calibrated small
-     relative to the mid gradient, visual acceptance primary.
-  2. **Soft palette prior**: a learnable 2- or 3-tone soft assignment penalty
-     `mean(min_k ||u − c_k||^2)` (continuous, not hard K-tone; K=2 or 3; strict K=2 not required).
-     This encourages clustered, high-contrast regions while allowing intermediate values.
-  3. **Structured candidates projected into the feasible set**: start from deterministic clear
-     patterns (stripes/blocks/checker-like) projected into the exact/tolerance far-consistent set,
-     then optimize mid; visual review selects among candidates.
-  - Stage A's forward test can compare these options before full training.
-- `L_vfar`: optional secondary victim-far guard (one-sided hinge relative B0, or a two-sided
-  far-response deviation). It is a guard, not the primary consistency mechanism; report image-space
-  residual and far victim response separately.
-- For exact nullspace, optimize `z` with `u = u0 + Z z`; for tolerance, after each optimizer
-  update project onto the tolerance set and box (projected Adam or gradient projection).
-- Start at `z = 0` (`u = u0`); one deterministic training run per arm; five evaluation seeds;
-  optimizer/rounds to be fixed after Stage A (working default: Adam, constant lr, 30–60 rounds,
-  checkpoints every 10; no search until the minimal arm works).
-
-### 8.4 Stage A forward-only audit outputs
-
-For each operator resolution `b ∈ {1,2,4}` and each candidate unit resolution (full 32×45,
-lifted 16×18, lifted 8×9):
-
-1. row count `M`, singular values, effective rank, nullspace dimension `k`, condition number;
-2. exact/tolerance projection statistics for random and structured patterns (far residual,
-   retained detail RMS, cosine to original);
-3. forward victim evaluation (five seeds CRN): far c03/mean/min, far image residual, mid c03/mean,
-   near, holdout;
-4. clarity panel and contact sheets;
-5. a go/no-go table: is there a non-trivial detail with far observation residual below target
-   and far victim safety, and with better visual clarity than B0?
-
-No training is run in Stage A. If exact nullspace is zero or produces no useful detail, the
-tolerance option (or a coarser observation block / different geometry) is selected before Stage B.
-
-### 8.5 Stage B minimal arms (after Stage A go)
-
-Pre-register a small set, not a large scan:
-
-1. **OC-exact** (if `k > 0`): exact far-observation nullspace parameterization, mid loss, no far
-   hinge, no clarity loss — tests whether the nullspace alone can improve mid while far stays
-   invariant.
-2. **OC-tolerance**: tolerance projection (frozen ε), mid loss, no far hinge.
-3. **OC + clarity**: OC-exact or OC-tolerance + chosen clarity prior; visual clarity gate.
-4. **OC + far guard**: OC + secondary far victim hinge (or two-sided guard); tests whether
-   victim response needs extra protection beyond image-space consistency.
-5. Controls: B0, H r060, R1a (old fine-only), C0/unconstrained trainable unit (no far constraint).
-
-Selection requires: far observation consistency within frozen setting + far victim safety + mid
-gain + user visual clarity acceptance. Holdout never selects.
-
-### 8.6 Decisions needed before Stage A/B implementation
-
-1. **Operator**: image-space camera operator as constraint + victim far response as validation;
-   or victim-response operator directly? (Recommended: image-space constraint + victim validation.)
-2. **Target**: B0 far observation vs H r060 far observation? (Recommended: B0.)
-3. **Unit resolution**: full 32×45 first; nested 8×9/16×18 only as an optimization or
-   regularization choice later? (Recommended: full 32×45 first, no forced parent means.)
-4. **Observation block**: test b=1,2,4 in Stage A and choose from data? (Recommended: yes; b=2 is
-   the initial analogue of Stage 1 Probe C.)
-5. **Exact vs tolerance**: Stage A rank audit first; if exact nullspace is trivial, use a frozen
-   tolerance. Do not choose tolerance before seeing the rank/structure.
-6. **Clarity prior**: TV+entropy vs soft palette vs structured candidates; visual acceptance is
-   primary. (Recommended: test structured candidates and a mild full-resolution clarity prior in
-   Stage A/B, compare visually.)
-7. **Geometry/print base**: keep current 32×45 / 4×4 / B0 / area4 for Stage A and the minimal
-   Stage B proof? (Recommended: yes, to isolate the mechanism; only revisit geometry/print size
-   if observation consistency is infeasible.)
+1. Confirm/implement **Stage A** only: build the native far-pixel operator, measure
+   rank/nullspace on the full 32×45 unit, audit the pre-registered tolerance ladder with
+   structured clear targets, forward-evaluate anchors/controls, and freeze operator, anchor
+   and tolerance if GO.
+2. Retrieve the provisional early-anchor unit (r210) and r200 unit from the server; verify the
+   five-seed baseline and the early-anchor rule.
+3. No Stage B training or Stage C extension until Stage A returns GO and the user reviews its
+   contact sheets. No resumption of the old Route 1b scan.

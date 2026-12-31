@@ -18,11 +18,17 @@ settings** (including a bounded naive sensitivity scan after the default run); *
 complete (negative K-tone result; S6 skipped); the Route 1b default packet is complete and
 negative for high legibility; the naive scan was aborted/incomplete**. The Route 1b line
 (algebraic G0/G1 block-mean readback + far hinge + clarity) is **closed and superseded**: it is
-not a test of camera far-observation consistency. The **active scale-multiplex route** is now the
-observation-consistency route in
-[`redesign/observation_consistency_design.md`](redesign/observation_consistency_design.md)
-(three-stage A/B/C accepted; constraints and optimization being finalized).
-No base selection or Stage 2 design should start before this route is confirmed and tested.
+not a test of camera far-observation consistency. The **active scale-multiplex route** is the
+observation-consistency route in [`redesign/README.md`](redesign/README.md)
+([route design](redesign/observation_consistency_design.md)). The user confirmed the design on
+2026-12-31: the constraint is the camera-sampled far image only; the coarse grid is derived
+from the far reference (15 m → 8×9 grid, 4×5 design-px cells); the primary anchor is B0 r250
+plus an early far-preserving anchor (provisional r210); the full 32×45 unit is the fine
+variable; exact/tolerance follows the Stage A rank audit. **Stage A's forward-only protocol is
+archived but not implemented or run**; Stage B/C are gated plans
+([Stage A](redesign/stage_a/protocol.md), [Stage B](redesign/stage_b/protocol.md),
+[Stage C](redesign/stage_c/protocol.md)). No base selection, training or Stage 2 design should
+start before Stage A passes.
 Separately,
 a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
@@ -49,8 +55,10 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
    S6 skipped); Route 1b/scan exact settings:
    [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) (archived).
 4. [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md) — default packet
-   result/postmortem; [`redesign/observation_consistency_design.md`](redesign/observation_consistency_design.md)
-   — **active observation-consistency scale-multiplex route** (design in progress, not frozen).
+   result/postmortem; [`redesign/README.md`](redesign/README.md) — **active observation-consistency
+   route**: confirmed decisions, derived 8×9 coarse grid, anchor policy and three-stage archive
+   ([Stage A](redesign/stage_a/protocol.md), [Stage B](redesign/stage_b/protocol.md),
+   [Stage C](redesign/stage_c/protocol.md)).
 5. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
 6. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
@@ -128,7 +136,7 @@ needed to be settled first.
 | **scale-multiplex existence** | **two-gate review (v2)**: (A) is H-like success genuinely scale-compositional (forward-only H/P/B0/B1 decomposition, crossover, sufficiency)? (B) can it be realized as a distance-robust, DepthVanish-prior-compatible texture? Static compatibility is not an existence verdict | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
 | **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis within current 32×45/N=4 line (optimization-only vs B0/H-anchor+clarity rebuild vs clarity-constrained envelope); protocol v1 froze default settings + bounded naive scan; Stage 0 complete; **Route 1b default negative, scan aborted, line archived/superseded**; bandwidth r100 visual reference only; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md), [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md) |
 | **Route 1b / naive scan** | **default complete negative; scan aborted/incomplete; archived** (2026-12-31): R1b (trainable G0+G1, 4% clarity) and C0 (no clarity) fail far at every checkpoint (far c03 .917, G0 drift .448/.265); R1a (frozen G0, fine-only 1.4%) far-safe from r020 and attack-positive at r040 (mid mean +.153) but G0 unchanged and visual not clear → not high legibility. Scan incomplete due S2 teardown exit 134 + fail-fast cleanup; no report_scan. Root cause: algebraic block-mean readback + hinge is not camera far-observation consistency | [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md), [`d2/legibility_route1b_settings.md`](d2/legibility_route1b_settings.md) |
-| **Observation-consistency route (ACTIVE)** | **active scale-multiplex route; design in progress, not frozen** (2026-12-31): user confirmed observation consistency and accepted the A/B/C stages. Far observation operator (camera homography + area4 + far-pixel blocks), B0 far-observation target, fine detail free in exact/approximate nullspace, victim far response as validation; no forced G0/G1 block-mean. Stage A forward-only operator/nullspace audit first; minimal Stage B training only if feasible; reuse Stage 1 Probe C operator. Concrete constraints/optimization for discussion: §8 of the route document | [`redesign/observation_consistency_design.md`](redesign/observation_consistency_design.md), [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md) |
+| **Observation-consistency route (ACTIVE)** | **confirmed 2026-12-31; Stage A protocol archived, not implemented/run; Stage B/C gated** — constraint is camera-sampled far image (native far pixels, 12 far frames, both views, area4; no manual far-pixel block); coarse-unit resolution derived from far reference (15 m → 8×9 grid of 4×5 design-px cells); primary anchor B0 r250 plus early far-preserving anchor rule (provisional r210, pending five-seed); full 32×45 fine variable; exact/tolerance after rank audit and frozen; victim far response validation only; visual clarity primary; current geometry/mid target retained. Stage A forward-only operator/rank/tolerance audit first; minimal Stage B training only if Stage A GO; reuse Stage 1 Probe C sampling code | [`redesign/README.md`](redesign/README.md), [`redesign/observation_consistency_design.md`](redesign/observation_consistency_design.md), [`redesign/stage_a/protocol.md`](redesign/stage_a/protocol.md), [`redesign/stage_b/protocol.md`](redesign/stage_b/protocol.md), [`redesign/stage_c/protocol.md`](redesign/stage_c/protocol.md), [`d2/legibility_route1b_result.md`](d2/legibility_route1b_result.md) |
 | **Stage 0 result** | **complete** (two GPU shards; B0 parity 9/9 PASS; H/P replicate). K-tone transforms fail far: B0_G0_K2 far 0, B0_G0_K3 far .25, H_B1_K2 far .083, H_B1_K3 far .417; no clear candidate; **S6 skipped**; proceed default Route 1b | [`d2/legibility_stage0_result.md`](d2/legibility_stage0_result.md), [`d2/legibility_stage0_route1_protocol.md`](d2/legibility_stage0_route1_protocol.md) |
 | Stage 1.5 base selection | **on hold** pending Gates A and B | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |

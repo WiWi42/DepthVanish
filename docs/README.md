@@ -43,10 +43,16 @@ the defaults are frozen; **Stage 0 is complete** (no clear K-tone candidate; S6 
 **Route 1b default result:** R1b/C0 fail far; R1a is far-safe and mid-positive but G0 unchanged
 and not visually clear; scan incomplete (S2 teardown exit 134 killed siblings). See
 [`scale_multiplex/d2/legibility_route1b_result.md`](scale_multiplex/d2/legibility_route1b_result.md).
-The **active scale-multiplex route** is camera far-observation consistency; the A/B/C stages are
-accepted in discussion, and concrete constraints/optimization are being finalized. See
-[`scale_multiplex/redesign/observation_consistency_design.md`](scale_multiplex/redesign/observation_consistency_design.md);
-it is **not yet frozen or implemented**.
+The **active scale-multiplex route** is camera far-observation consistency; the user confirmed
+the design choices on 2026-12-31 (camera-sampled far image only; 8×9 coarse grid derived from
+the far reference; primary anchor B0 r250 plus an early far-preserving anchor rule; full 32×45
+fine variable; exact/tolerance after audit). The **Stage A forward-only protocol is archived
+but not implemented or run**; Stage B/C are gated plans. See
+[`scale_multiplex/redesign/README.md`](scale_multiplex/redesign/README.md),
+[`observation_consistency_design.md`](scale_multiplex/redesign/observation_consistency_design.md),
+[`stage A`](scale_multiplex/redesign/stage_a/protocol.md),
+[`stage B`](scale_multiplex/redesign/stage_b/protocol.md),
+[`stage C`](scale_multiplex/redesign/stage_c/protocol.md).
 
 ## Directory layout
 
@@ -86,14 +92,18 @@ docs/
       legibility_route1b_result.md
       oldlogic_coarse_anchored_refinement.md
       stage1/
-    redesign/                    # active observation-consistency scale-multiplex route (design in progress)
-      observation_consistency_design.md
         03a_protocol.md
         03b_step0_probe_a_settings.md
         03c_probe_b_g2_settings.md
         03d_probe_b_confirm_settings.md
         03e_probe_b_amend_settings.md
         03f_probe_c_settings.md
+    redesign/                    # active observation-consistency route; confirmed design, Stage A protocol archived (not implemented)
+      README.md
+      observation_consistency_design.md
+      stage_a/protocol.md
+      stage_b/protocol.md
+      stage_c/protocol.md
     next_stages/                  # planned D4/P0/P1
       D4_digital_freeze.md
       P0_print_capture_calibration.md
