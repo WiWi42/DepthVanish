@@ -11,8 +11,9 @@ future temporal-patch candidates.
 > **means** to maintain clarity/contrast, not a requirement to binarize. The black/white, sparse
 > and high-distinguishability items below remain design priors, not hard gates; see
 > [`legibility_and_route_analysis.md`](legibility_and_route_analysis.md) for the route analysis
-> and settings to freeze (within the current 32×45/N=4 line; bandwidth r100 is a visual
-> reference only).
+> and [`../d2/legibility_stage0_route1_protocol.md`](../d2/legibility_stage0_route1_protocol.md)
+> for the frozen default protocol (within the current 32×45/N=4 line; bandwidth r100 is a
+> visual reference only).
 
 **Core statement.** Here, **physical deployment effectiveness primarily means distance
 robustness of the texture**: one printed texture has to remain effective across the deployment

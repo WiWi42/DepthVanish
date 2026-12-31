@@ -30,12 +30,11 @@ is now a **primary target**, not only a downstream Gate B prior; H/CAP81/B1 are 
 witnesses. The route analysis compares optimization-only, far-anchor + clarity rebuild, and
 clarity-constrained envelope/curriculum, and lists the settings that must be discussed and
 frozen. It stays within the current **32×45/N=4 scale-multiplex line**; `bandwidth` r100 is a
-visual reference only, not an anchor source or geometry switch. **No route, geometry, metric,
-palette or regularizer setting is frozen; no new
-experiment has been launched; Stage 1.5 remains on hold.**
-The draft Stage 0 audit + Route 1b protocol is in
+visual reference only, not an anchor source or geometry switch. **Protocol v1 freezes the
+default settings; no new experiment has been launched yet; Stage 1.5 remains on hold.**
+Protocol v1 (Stage 0 audit + default Route 1b + bounded naive sensitivity scan) is in
 [`scale_multiplex/d2/legibility_stage0_route1_protocol.md`](scale_multiplex/d2/legibility_stage0_route1_protocol.md);
-the settings marked ★ must be confirmed before implementation.
+the defaults are frozen and implementation is the next step; no experiment has been run.
 
 ## Directory layout
 
@@ -97,7 +96,8 @@ docs/
    — current two-gate existence logic (Gate A mechanism, Gate B distance-robust realization)
    and why Stage 1.5 is paused.
 2. [`scale_multiplex/foundations/legibility_and_route_analysis.md`](scale_multiplex/foundations/legibility_and_route_analysis.md)
-   — high-legibility target, three-route comparison within the current line, and settings to freeze.
+   — high-legibility target and three-route comparison within the current line (rationale for
+   the frozen protocol).
 3. [`scale_multiplex/README.md`](scale_multiplex/README.md) — active programme map and status.
 4. [`scale_multiplex/foundations/video_attack_design.md`](scale_multiplex/foundations/video_attack_design.md)
    and [`resolution_edge_and_fragility.md`](scale_multiplex/foundations/resolution_edge_and_fragility.md)

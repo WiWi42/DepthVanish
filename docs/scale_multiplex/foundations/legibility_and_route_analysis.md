@@ -4,7 +4,11 @@
 an implementation protocol. It records the user's clarified high-legibility target and compares
 three routes **within the current scale-multiplex line**: 32×45 / N=4 / base r250 / G0 8×9 /
 G1 16×18 / faithful `area4`. No route, metric, palette, regularizer or training setting is
-decided here; no experiment is launched. It supplements and qualifies the
+decided here; no experiment is launched. **Protocol v1 now freezes the default settings
+(including a bounded naive scan) in
+[`../d2/legibility_stage0_route1_protocol.md`](../d2/legibility_stage0_route1_protocol.md)**;
+this note remains the route rationale, and §7 records the pre-freeze discussion. It supplements
+and qualifies the
 [existence review](../00_scale_channel_existence_review.md): high legibility is a primary target,
 not only a downstream Gate B prior. H r060, CAP81 and B1 are **not** legibility witnesses.
 
@@ -313,7 +317,9 @@ whether to relax palette (K=3/near-binary) or try Route 2a rather than escalatin
 
 ## 7. Settings to discuss and freeze
 
-These are intentionally **not decided**. They should be settled before writing a protocol:
+These were the settings discussed before protocol v1; the defaults are now frozen in
+[`../d2/legibility_stage0_route1_protocol.md`](../d2/legibility_stage0_route1_protocol.md).
+The list is retained as the rationale; where it says a setting is open, protocol v1 supersedes it.
 
 1. **Clarity metric and acceptance bar.** Which proxies (same-colour adjacency, connected
    components, midtone fraction, contrast, visual review) are primary? What numeric targets and
@@ -352,7 +358,7 @@ These are intentionally **not decided**. They should be settled before writing a
 
 ## 8. Related documents
 
-- Draft Stage 0 / Route 1b protocol (settings to confirm):
+- Protocol v1: Stage 0 / default Route 1b / bounded naive sensitivity scan:
   [`../d2/legibility_stage0_route1_protocol.md`](../d2/legibility_stage0_route1_protocol.md).
 - Existence-gate logic (supplemented/qualified by this note):
   [`../00_scale_channel_existence_review.md`](../00_scale_channel_existence_review.md).

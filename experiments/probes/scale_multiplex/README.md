@@ -16,8 +16,9 @@ Scripts are grouped by the stage they belong to. Results stay under
 >
 > **Update (2026-12-31):** the high-legibility target was clarified and a three-route analysis
 > (optimization-only, far-anchor + clarity rebuild, clarity-constrained envelope) was recorded.
-> No route, metric, palette or regularizer setting is frozen and no implementation exists; see
-> [`../../../docs/scale_multiplex/foundations/legibility_and_route_analysis.md`](../../../docs/scale_multiplex/foundations/legibility_and_route_analysis.md).
+> Protocol v1 freezes the default Stage 0 / Route 1b / naive-scan settings; no implementation
+> exists yet. See
+> [`../../../docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md`](../../../docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md).
 
 | stage folder | scripts / launchers | corresponding docs |
 |---|---|---|
