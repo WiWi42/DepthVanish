@@ -88,6 +88,15 @@ def test_asset_conditions_if_present() -> None:
     )
     conds, meta = S._build_conditions(args)
     assert [c["label"] for c in conds] == list(S.CONDITION_ORDER)
+    S._check_condition_tiles(conds, meta)
+    bad_meta = {k: dict(v) for k, v in meta.items() if k != "_inputs"}
+    bad_meta[conds[0]["label"]]["tiles"] = [4, 5]
+    try:
+        S._check_condition_tiles(conds, bad_meta)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("expected tiles mismatch to raise")
     for c in conds:
         assert c["unit"].shape == S.UNIT_HW
         assert float(c["unit"].min()) >= -0.5 - 1e-6

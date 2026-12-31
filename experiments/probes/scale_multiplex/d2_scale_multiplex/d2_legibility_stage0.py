@@ -427,6 +427,14 @@ def _build_conditions(args) -> Tuple[List[dict], Dict[str, dict]]:
     return conds, meta
 
 
+def _check_condition_tiles(conds: Sequence[dict], meta: Dict[str, dict]) -> None:
+    """Validate that every prepared condition carries the frozen 4x4 tile layout."""
+    got = tuple(tuple(meta[c["label"]]["tiles"]) for c in conds)
+    want = (tuple(TILES),) * len(conds)
+    if got != want:
+        raise RuntimeError(f"condition tiles mismatch: got {got}, want {want}")
+
+
 def _contact_sheet(label: str, unit: np.ndarray, out_path: Path, board_path: Path,
                    clarity: Dict[str, Dict[str, float]]) -> None:
     from PIL import Image, ImageDraw, ImageFont
@@ -579,9 +587,6 @@ def _eval(args) -> None:
         write_rows,
     )
     from d2_stage1_probe import (
-        TARGET_TILES,
-        TARGET_UNIT_HW,
-        TARGET_UNIT_W_PX,
         configure_strict_determinism,
         per_frame_cols,
         score_conditions,
@@ -601,8 +606,7 @@ def _eval(args) -> None:
         raise FileNotFoundError(f"missing {out/'conditions.json'}; run --mode prepare first")
 
     conds_all, meta = _build_conditions(args)
-    if tuple(meta[c["label"]]["tiles"] for c in conds_all) != (TARGET_TILES,) * len(conds_all):
-        raise RuntimeError("condition tiles mismatch")
+    _check_condition_tiles(conds_all, meta)
     conds = [c for i, c in enumerate(conds_all) if i % args.num_shards == args.shard_index]
     if not conds:
         raise RuntimeError(f"shard {args.shard_index}/{args.num_shards} has no conditions")
