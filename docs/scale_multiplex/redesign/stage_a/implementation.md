@@ -91,6 +91,8 @@ Additional synthetic smoke checks (not a scientific result):
 
 Output: `results/temporal/scale_multiplex/oc_route/stage_a/anchor_audit/`
 (`anchor_audit.csv`, `clarity_audit.csv`, `anchor_audit.txt`, `contact_sheets/`, `boards/`).
+A combined comparison sheet for B0/R140/R210 is written to
+`contact_sheets/ANCHOR_COMPARISON_B0_R140_R210.png`.
 
 Metrics below are from the **single-seed** D3a `effect.csv` curve plus image-space clarity;
 five-seed CRN anchor baselines are produced in the server Stage A report.

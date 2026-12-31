@@ -341,6 +341,23 @@ def mode_anchor_audit(args) -> int:
         write_contact_sheet(label, u, outdir / "contact_sheets" / f"{safe_label(label)}.png",
                             outdir / "boards" / f"{safe_label(label)}_full.png", m,
                             title_prefix="Stage A anchor")
+    # Combined B0 / R140 / R210 comparison sheet for visual review.
+    try:
+        from PIL import Image
+        labels_cmp = ["B0", "R140", "R210"]
+        paths_cmp = [outdir / "contact_sheets" / f"{safe_label(k)}.png" for k in labels_cmp]
+        if all(p.exists() for p in paths_cmp):
+            imgs = [Image.open(p).convert("L") for p in paths_cmp]
+            w = max(i.width for i in imgs)
+            h = sum(i.height for i in imgs)
+            cmp_img = Image.new("L", (w, h), 255)
+            y = 0
+            for im in imgs:
+                cmp_img.paste(im, (0, y))
+                y += im.height
+            cmp_img.save(outdir / "contact_sheets" / "ANCHOR_COMPARISON_B0_R140_R210.png")
+    except Exception as exc:
+        print(f"[warn] could not build anchor comparison sheet: {exc}", flush=True)
     cols = [
         "label", "group", "role", "round", "sha", "path", "note", "block_constant_err",
         "unit_min", "unit_max", "unit_std",
