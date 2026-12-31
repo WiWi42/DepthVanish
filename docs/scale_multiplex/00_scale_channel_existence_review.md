@@ -13,6 +13,18 @@ rather than constrained fine-tuning**, and **(B) whether it can be realized as a
 DepthVanish-prior-compatible temporal texture rather than only as a continuous-tone clean-digital
 point**.
 
+> **Legibility update (2026-12-31). This qualifies the witness and Gate B framing of revision 2.**
+> The user clarified "high legibility" as clear, spatially clustered, high-contrast visible纹路
+> with few grey transition zones — `bandwidth` r100-style near-binary textures, not strict K=2;
+> entropy/TV are means, not the requirement. High legibility is a **primary target**, not only a
+> downstream Gate B prior. H r060, CAP81 and B1 are **not legibility witnesses**; the route
+> analysis (optimization-only vs far-anchor + clarity rebuild vs clarity-constrained
+> envelope/curriculum) and the settings that must be frozen are in
+> [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md).
+> Gate A's mechanism question remains relevant for whichever witness is selected, but the witness
+> choice and Gate B definition are to be re-scoped after those settings are agreed. No new
+> experiment has been launched; **Stage 1.5 remains on hold**.
+
 ---
 
 ## 1. What changed in revision 2

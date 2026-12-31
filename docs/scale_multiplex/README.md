@@ -1,15 +1,20 @@
 # Scale-multiplexed patch for stereo video — active programme map
 
-**Status (2026-12-30).** **Existence re-expressed as two gates; Stage 1.5 on hold.** D0, D1/D1b
-and D3 are complete. D2 Stage 1 ran its pre-registered static-screen probes (Step 0, A, B,
-confirmation, B-amend, C) and produced a constrained static signal on fixed r250, but that is
-**not** a reliable existence verdict for scale multiplex. The current gate is the revised
-existence review in [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md):
+**Status (2026-12-31).** **High-legibility target clarified; route analysis recorded; Stage 1.5
+on hold.** D0, D1/D1b and D3 are complete. D2 Stage 1 ran its pre-registered static-screen probes
+(Step 0, A, B, confirmation, B-amend, C) and produced a constrained static signal on fixed r250,
+but that is **not** a reliable existence verdict for scale multiplex. The current gate is the
+revised existence review in [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md):
 **Gate A** asks whether the H-like success is genuinely scale-compositional (forward-only on
 existing H/P/B0/B1 assets), and **Gate B** asks whether it can be realized as a distance-robust,
-DepthVanish-prior-compatible texture. **No new experiment has been implemented from that
-review**, and no base selection, Stage 2 design or training should start until it is resolved.
-Separately, a bounded **old-logic** probe
+DepthVanish-prior-compatible texture. The user's 2026-12-31 clarification makes **high
+legibility** (clear, clustered, high-contrast visible纹路; r100-style near-binary, not strict
+K=2) a **primary target**, not only a downstream Gate B prior; H/CAP81/B1 are not legibility
+witnesses. The three-route analysis and open settings are in
+[`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md).
+**No route, metric or setting is frozen**, and **no new experiment has been implemented**; no
+base selection, Stage 2 design or training should start until the settings are agreed. Separately,
+a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
 complete: its far-hinge arm H is a **positive old-logic signal** (r060 selected; mid mean +.142,
 far preserved), while parent-only P is negative (far leak). This is a single-base
@@ -24,23 +29,26 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
 1. [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) — the two-gate
    verification logic (Gate A mechanism, Gate B distance-robust realization), built from H/P,
    D0/D1 and the clarified physical-deployment definition.
-2. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
+2. [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md)
+   — the clarified high-legibility target, the three candidate routes (optimization-only,
+   far-anchor + clarity rebuild, clarity-constrained envelope), and settings to freeze.
+3. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
-3. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
+4. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
    — why distance-dependent spatial scale matters and why far is fragile.
-4. [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
+5. [`foundations/distance_robustness_and_depthvanish_priors.md`](foundations/distance_robustness_and_depthvanish_priors.md)
    — what "physical deployment" means here (distance robustness) and the DepthVanish
    black/white, sparse, high-distinguishability design priors.
-5. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
+6. Historical evidence: [`history/D0_scale_frontier.md`](history/D0_scale_frontier.md),
    [`history/D1_legal_envelope.md`](history/D1_legal_envelope.md),
    [`history/D3_trajectory_objective.md`](history/D3_trajectory_objective.md).
-6. D2 plan and completed Stage 1:
+7. D2 plan and completed Stage 1:
    [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md),
    [`d2/D2_design_brief_20261228.md`](d2/D2_design_brief_20261228.md),
    [`d2/stage1/`](d2/stage1/).
-7. Old-logic coarse-anchored G1 probe (completed/archived; H positive, P negative):
+8. Old-logic coarse-anchored G1 probe (completed/archived; H positive, P negative):
    [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md).
-8. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
+9. Reviews/decisions: [`reviews/progress_review_20261228.md`](reviews/progress_review_20261228.md),
    [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md).
 
 ---
@@ -50,7 +58,8 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
 | path | role |
 |---|---|
 | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) | current two-gate existence logic (Gate A mechanism, Gate B distance-robust realization); supersedes using Stage 1 static screen as an existence verdict |
-| [`foundations/`](foundations/) | physical/design foundations for this line (`video_attack_design.md`, `resolution_edge_and_fragility.md`, `distance_robustness_and_depthvanish_priors.md`) |
+| [`foundations/`](foundations/) | physical/design foundations for this line (`video_attack_design.md`, `resolution_edge_and_fragility.md`, `distance_robustness_and_depthvanish_priors.md`, `legibility_and_route_analysis.md`) |
+| [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md) | high-legibility target, three-route comparison, and settings to discuss/freeze |
 | [`history/`](history/) | completed earlier stages: `D0_scale_frontier.md`, `D1_legal_envelope.md`, `D3_trajectory_objective.md` |
 | [`d2/`](d2/) | D2 plan (`D2_multiscale_decoupling.md`), background brief, and `stage1/` protocol/settings/results |
 | [`next_stages/`](next_stages/) | planned `D4_digital_freeze.md`, `P0_print_capture_calibration.md`, `P1_physical_verification.md` |
@@ -70,6 +79,7 @@ D0  envelope / frontier pre-analysis        (render-only; complete)
              ├─ Stage 1  static compatibility screen (DONE; static screen only)
              ├─ old-logic coarse-anchored G1 probe (completed/archived: H positive, P negative)
              ├─ existence review v2: Gate A mechanism -> Gate B distance-robust realization  <-- CURRENT GATE
+             ├─ high-legibility route analysis (recorded 2026-12-31; settings to freeze)
              ├─ Stage 1.5  base selection (ON HOLD)
              ├─ Stage 2  mid-level design comparison (not started)
              └─ Stage 3  stable training/generalization (not started)
@@ -94,6 +104,7 @@ needed to be settled first.
 | D2 Stage 1 | static-screen probes complete (`TECHNICAL: PASS`); no old `positive_raw`; inherited/FARCONS FULL1 G2 s=.50 reach `far_preserved_window=1` on r250; free/flat/random fail; FARCONS HSTRIPE far guard recovered but window=0 | [`d2/stage1/`](d2/stage1/), especially [`03f_probe_c_settings.md`](d2/stage1/03f_probe_c_settings.md) §6 |
 | D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up; H/P/B0 reused only as forward-only Gate A stimuli | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
 | **scale-multiplex existence** | **two-gate review (v2)**: (A) is H-like success genuinely scale-compositional (forward-only H/P/B0/B1 decomposition, crossover, sufficiency)? (B) can it be realized as a distance-robust, DepthVanish-prior-compatible texture? Static compatibility is not an existence verdict | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
+| **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis recorded (optimization-only vs far-anchor+clarity rebuild vs clarity-constrained envelope); no route/settings frozen; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md) |
 | Stage 1.5 base selection | **on hold** pending Gates A and B | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |
 | D4 / P0 / P1 / P2 | planned / calibration / physical verification / decision tree | [`next_stages/`](next_stages/), [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md) |

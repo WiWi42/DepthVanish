@@ -3,9 +3,10 @@
 This page is the entry point to `docs/`. The repository is now organised around one active
 research line and one background/history block.
 
-## Current priority (2026-12-30)
+## Current priority (2026-12-31)
 
-**Read [`scale_multiplex/00_scale_channel_existence_review.md`](scale_multiplex/00_scale_channel_existence_review.md) first.**
+**Read [`scale_multiplex/00_scale_channel_existence_review.md`](scale_multiplex/00_scale_channel_existence_review.md)
+and [`scale_multiplex/foundations/legibility_and_route_analysis.md`](scale_multiplex/foundations/legibility_and_route_analysis.md) first.**
 
 The completed D2 Stage 1 is a **static compatibility screen on fixed r250**, not a reliable
 existence test for scale multiplex. The existence question is now expressed as **two sequential
@@ -21,6 +22,15 @@ not adoption, not physical/distance-robustness evidence, and does not replace Ga
 assets are reused only as forward-only Gate A stimuli. The clarified physical-deployment
 definition and DepthVanish priors are in
 [`scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md`](scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md).
+
+**Legibility update (2026-12-31).** The user clarified "high legibility" as clear, spatially
+clustered, high-contrast visible纹路 with few grey transition zones — `bandwidth` r100-style
+near-binary textures, not strict K=2; entropy/TV are means, not the requirement. High legibility
+is now a **primary target**, not only a downstream Gate B prior; H/CAP81/B1 are **not** legibility
+witnesses. The route analysis compares optimization-only, far-anchor + clarity rebuild, and
+clarity-constrained envelope/curriculum, and lists the settings that must be discussed and
+frozen. **No route, geometry, metric, palette or regularizer setting is frozen; no new
+experiment has been launched; Stage 1.5 remains on hold.**
 
 ## Directory layout
 
@@ -44,6 +54,7 @@ docs/
     00_scale_channel_existence_review.md
     foundations/                  # physical/design foundations for the active line
       distance_robustness_and_depthvanish_priors.md
+      legibility_and_route_analysis.md
       resolution_edge_and_fragility.md
       video_attack_design.md
     history/                      # completed earlier stages
@@ -79,27 +90,29 @@ docs/
 1. [`scale_multiplex/00_scale_channel_existence_review.md`](scale_multiplex/00_scale_channel_existence_review.md)
    — current two-gate existence logic (Gate A mechanism, Gate B distance-robust realization)
    and why Stage 1.5 is paused.
-2. [`scale_multiplex/README.md`](scale_multiplex/README.md) — active programme map and status.
-3. [`scale_multiplex/foundations/video_attack_design.md`](scale_multiplex/foundations/video_attack_design.md)
+2. [`scale_multiplex/foundations/legibility_and_route_analysis.md`](scale_multiplex/foundations/legibility_and_route_analysis.md)
+   — high-legibility target, three-route comparison, and settings to freeze.
+3. [`scale_multiplex/README.md`](scale_multiplex/README.md) — active programme map and status.
+4. [`scale_multiplex/foundations/video_attack_design.md`](scale_multiplex/foundations/video_attack_design.md)
    and [`resolution_edge_and_fragility.md`](scale_multiplex/foundations/resolution_edge_and_fragility.md)
    — design problem and physical constraints.
-4. [`scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md`](scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md)
+5. [`scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md`](scale_multiplex/foundations/distance_robustness_and_depthvanish_priors.md)
    — physical deployment as distance robustness and the DepthVanish naive priors.
-5. [`scale_multiplex/history/D0_scale_frontier.md`](scale_multiplex/history/D0_scale_frontier.md),
+6. [`scale_multiplex/history/D0_scale_frontier.md`](scale_multiplex/history/D0_scale_frontier.md),
    [`D1_legal_envelope.md`](scale_multiplex/history/D1_legal_envelope.md),
    [`D3_trajectory_objective.md`](scale_multiplex/history/D3_trajectory_objective.md)
    — completed evidence that the existence review builds on.
-6. [`scale_multiplex/d2/D2_multiscale_decoupling.md`](scale_multiplex/d2/D2_multiscale_decoupling.md)
+7. [`scale_multiplex/d2/D2_multiscale_decoupling.md`](scale_multiplex/d2/D2_multiscale_decoupling.md)
    and [`d2/stage1/`](scale_multiplex/d2/stage1/) — D2 plan and the completed Stage 1 static
    screen (protocol, settings, results).
-7. [`scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)
+8. [`scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md`](scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md)
    — completed/archived old-logic probe: coarse-anchored G1 mid refinement with/without far
    hinge (H positive, P negative; side evidence for multiplex possibility; not physical; assets
    reused only as forward-only Gate A stimuli).
-8. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
+9. [`scale_multiplex/reviews/progress_review_20261228.md`](scale_multiplex/reviews/progress_review_20261228.md)
    and [`scale_multiplex/decisions/P2_decision_tree.md`](scale_multiplex/decisions/P2_decision_tree.md)
    — earlier whole-project review and decision history.
-9. [`background/README.md`](background/README.md) — pre-Dec-11 context, failed routes and
+10. [`background/README.md`](background/README.md) — pre-Dec-11 context, failed routes and
    supporting evidence.
 
 ## Reading conventions

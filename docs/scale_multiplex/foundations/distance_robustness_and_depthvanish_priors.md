@@ -1,8 +1,17 @@
 # Physical deployment as distance robustness — DepthVanish priors for temporal patches
 
-**Status (2026-12-30).** Clarification note recording the user's direction. It is not a new
-result and launches no experiment. It fixes the meaning of "physical deployment" used in this
-project and the design priors that should be carried into future temporal-patch candidates.
+**Status (2026-12-30; legibility clarification added 2026-12-31).** Clarification note recording
+the user's direction. It is not a new result and launches no experiment. It fixes the meaning of
+"physical deployment" used in this project and the design priors that should be carried into
+future temporal-patch candidates.
+
+> **Update (2026-12-31) — legibility does not require strict K=2.** The user accepts
+> `bandwidth` r100-style patches: near-binary, spatially clustered, high-contrast textures with
+> clear visible纹路 and a limited amount of grey transition. DepthVanish's entropy and TV are
+> **means** to maintain clarity/contrast, not a requirement to binarize. The black/white, sparse
+> and high-distinguishability items below remain design priors, not hard gates; see
+> [`legibility_and_route_analysis.md`](legibility_and_route_analysis.md) for the route analysis
+> and settings to freeze.
 
 **Core statement.** Here, **physical deployment effectiveness primarily means distance
 robustness of the texture**: one printed texture has to remain effective across the deployment
@@ -73,8 +82,9 @@ distance coverage, not established gates yet.**
 
 ### 3.1 Candidate design
 
-- Treat **K=2 black/white** as the first palette candidate (K=3 as an option), rather than
-  assuming continuous-tone detail transfers physically.
+- Treat **K=2/K=3 or near-binary** palettes as candidate design points, not a mandatory strict
+  binary gate; the user accepts r100-style clear/clustered textures with some grey transitions
+  (see the 2026-12-31 update above and the route analysis).
 - Treat **sparsity** as a design variable to report and test: active/filled fraction, number of
   high-contrast elements, connected-component density, duty cycle.
 - Treat **distinguishability** as more than global std: element-to-background and

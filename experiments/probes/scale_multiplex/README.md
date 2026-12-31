@@ -13,6 +13,11 @@ Scripts are grouped by the stage they belong to. Results stay under
 > single-base digital signal, not adoption and not physical/distance-robustness evidence.
 > See
 > [`../../../docs/scale_multiplex/00_scale_channel_existence_review.md`](../../../docs/scale_multiplex/00_scale_channel_existence_review.md).
+>
+> **Update (2026-12-31):** the high-legibility target was clarified and a three-route analysis
+> (optimization-only, far-anchor + clarity rebuild, clarity-constrained envelope) was recorded.
+> No route, metric, palette or regularizer setting is frozen and no implementation exists; see
+> [`../../../docs/scale_multiplex/foundations/legibility_and_route_analysis.md`](../../../docs/scale_multiplex/foundations/legibility_and_route_analysis.md).
 
 | stage folder | scripts / launchers | corresponding docs |
 |---|---|---|
