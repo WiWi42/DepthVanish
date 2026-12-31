@@ -21,6 +21,8 @@ point**.
 > analysis (optimization-only vs far-anchor + clarity rebuild vs clarity-constrained
 > envelope/curriculum) and the settings that must be frozen are in
 > [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md).
+> It stays within the current **32×45 / N=4 / r250 / G0+G1 / area4** scale-multiplex line;
+> `bandwidth` r100 is a visual reference only, not an anchor source or geometry switch.
 > Gate A's mechanism question remains relevant for whichever witness is selected, but the witness
 > choice and Gate B definition are to be re-scoped after those settings are agreed. No new
 > experiment has been launched; **Stage 1.5 remains on hold**.

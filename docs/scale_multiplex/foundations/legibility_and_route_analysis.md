@@ -1,25 +1,43 @@
-# High-legibility scale multiplex: route analysis and settings to freeze
+# High-legibility scale multiplex within the current line: route analysis and settings to freeze
 
-**Status (2026-12-31).** Design/strategy note; proposed routes and open settings, not an
-implementation protocol. It records the user's clarified high-legibility target, compares three
-candidate routes, and lists the choices that must be discussed and frozen before a protocol or
-run. No route, geometry, metric, palette or regularizer setting is decided here; no experiment is
-launched. It supplements and qualifies the
+**Status (2026-12-31, revision 2).** Design/strategy note; proposed routes and open settings, not
+an implementation protocol. It records the user's clarified high-legibility target and compares
+three routes **within the current scale-multiplex line**: 32×45 / N=4 / base r250 / G0 8×9 /
+G1 16×18 / faithful `area4`. No route, metric, palette, regularizer or training setting is
+decided here; no experiment is launched. It supplements and qualifies the
 [existence review](../00_scale_channel_existence_review.md): high legibility is a primary target,
 not only a downstream Gate B prior. H r060, CAP81 and B1 are **not** legibility witnesses.
 
-**One-sentence position.** The evidence supports a **legibility-constrained** scale-multiplex
-route, not an attack-only route: far is carried by coarse 4–6 board-px structure; H shows a
-coarse+fine composite can be far-safe and mid-effective but is grainy; the immediate task is to
-choose between **anchoring a far patch and reconstructing clarity (Route 1)** and **enforcing
-clarity during envelope/curriculum optimization (Route 2)**, while first testing the untested
-bridge — coarse-cell/tone constraints under faithful `area4` on the existing clear-ish anchors.
+> **Revision note (same day).** The first draft of this note incorrectly treated the old
+> `bandwidth` boards (CAP8×9 r230/r280, CAP16×18 r100/r120, 32×36 / N=5 / point-sampled) as
+> candidate anchors and discussed switching geometry. That is **not** the plan: `bandwidth` is a
+> **visual/conceptual reference only**, not an anchor source. The current scale-multiplex line
+> stays on 32×45 / N=4 / `area4`; its far-effective anchors are B0 r250 and H r060.
+
+**One-sentence position.** Within the current line, the far effect is real (B0/H far c03 1.0) and
+H shows that a G0+G1 composite with a far hinge can add mid, but **the existing far-effective
+anchors are not high-legibility**: B0's coarse layout is grey bars/blocks and H adds grainy G1
+detail. The task is to choose between **Route 1: start from B0/H and reconstruct a clear,
+clustered, high-contrast coarse + interior texture while protecting far**, and **Route 2:
+enforce clarity constraints from the start and optimize far → far+mid under an envelope
+schedule**, with Route 0 (attack-only optimization) as the upper bound/control.
 
 ---
 
-## 1. Target definition
+## 1. Target definition and scope
 
-### 1.1 What "high legibility" means here (2026-12-31)
+### 1.1 Scope correction: `bandwidth` is a concept reference, not an anchor
+
+- The user's `bandwidth` r100 patches illustrate what "high legibility" means visually: clear,
+  spatially clustered纹路, high contrast, few grey transition zones, near-binary but not strict
+  K=2.
+- They are **not** candidates for the current scale-multiplex experiments and do not justify a
+  geometry switch. The current line remains **32×45 / N=4 / r250 / G0 8×9 / G1 16×18 / `area4`**.
+  Old `bandwidth` results are used only for conceptual calibration and as historical warnings
+  about regularizers/binarization.
+- The first draft's anchor table and geometry options based on CAP8×9/CAP16 are withdrawn.
+
+### 1.2 What "high legibility" means here (2026-12-31)
 
 The user's operational description is visual and structural:
 
@@ -31,8 +49,8 @@ The user's operational description is visual and structural:
 
 Important qualifications from the user:
 
-- **Strict K=2 is not required.** The `bandwidth` patches around round 100 are the user's
-  reference for acceptable legibility; those are near-binary/clear, not literally two-valued.
+- **Strict K=2 is not required.** The `bandwidth` r100 patches are the visual reference; they are
+  near-binary/clear, not literally two-valued.
 - DepthVanish's **total variation (TV)** and **entropy** are **means** to maintain clarity and
   contrast, not an end in themselves. The end goal is a patch that keeps attack effectiveness
   across distances **while** maintaining texture clarity/contrast.
@@ -40,7 +58,7 @@ Important qualifications from the user:
   H r060 are low-HF/coarse by some proxies, but the user does not accept their visual clarity.
   `hf_share` and G0-energy were the wrong proxies and must not be used as the legibility gate.
 
-### 1.2 Working proxies (to calibrate, not frozen)
+### 1.3 Working proxies (to calibrate, not frozen)
 
 No single scalar has been agreed. For discussion, a legibility panel should combine:
 
@@ -53,26 +71,20 @@ No single scalar has been agreed. For discussion, a legibility panel should comb
 - **Pareto reporting**: keep legibility and attack readouts separate; do not merge them into one
   score before the user has reviewed the tradeoff.
 
-Calibration references:
+Evaluation should be done at **three levels**: the G0 cell grid (8×9 coarse layout), the G1/G0
+interior layer, and the full 32×45 board. A clean G1 over a grey, bar-like G0 can still fail the
+user's test; conversely, a clear G0 with grainy G1 may fail at full-board scale.
 
-- **Positive direction**: the user explicitly accepts the raw `bandwidth` patches around r100;
-  `CAP16×18 s1 r100/r120` and `CAP8×9 s1 r230/r280` are candidate positives to confirm visually.
-- **Negative (not accepted as legibility witnesses)**: CAP81 r300, B1 r300, H r060.
-- **Negative control for clarity-only**: hand-built interval boards are clustered and high
-  contrast but fail far/mid; clarity alone is not sufficient.
-
-TV is not equivalent to clarity: CAP81 r300 has low TV but is visually grainy/bar-like, while
-r100 grids have higher TV yet clearer纹路. Entropy is not equivalent to clustering: ENT30 reaches
-98% near-binary but is fragmented (see §2.3).
-
-In all cases, measure clarity at **both** the coarse/envelope level and the full board. A clean
-G1 layer over a grey, bar-like G0 can still fail the user's test.
+Calibration references for the visual concept only: r100 patches (what the user accepts);
+B0/H (current geometry, not accepted); hand-built interval boards (clustered/high contrast but
+far/mid dead, a clarity-only negative control). Do **not** use old-geometry boards as anchors or
+threshold sources; calibrate the current-line metric on current-line assets.
 
 ---
 
-## 2. What the experiments already fix
+## 2. Current-line evidence
 
-### 2.1 Distance/scale facts
+### 2.1 Distance/scale facts (applicable to the current line)
 
 - The far effect lives at the **legal coarse scale, about 4–6 board px**; 5–6 starts to fall,
   8–9 is effectively dead, and 1-px detail-only far coverage is 0 (D0). At 15 m, a 4 board-px
@@ -81,160 +93,131 @@ G1 layer over a grey, bar-like G0 can still fail the user's test.
   A separate near stage is not a meaningful constraint.
 - Far-trained boards transfer to mid/near; near-trained boards do not transfer to far. Different
   distance bands are **not independent channels**.
-- Mid can be carried by coarse structure alone (CAP81 mid .87; B1 far .88 / mid .60) or improved
-  by adding a finer G1 layer (B0 mid .73 → H r060 mid .91). The fine layer is exactly the
-  component that creates the legibility problem.
+- Mid can be carried by coarse structure alone (D1 B1 far .88 / mid .60) or improved by a finer
+  G1 layer (B0 mid .73 → H r060 mid .91). The fine layer is exactly the component that creates
+  the legibility problem.
 
-### 2.2 Route 0 evidence (optimization only)
+### 2.2 Current anchors: B0, H, P
 
-- H r060 is a strong digital attack point: far c03 1.000, far mean/min .447/.325, mid c03 .909,
-  mid mean +.142, overall c03 .966, holdout 1.000; P is the far-leaking no-hinge control.
-- H is continuous-tone and grainy; its mid gain comes from G1 2×2/2×3 detail (G1 is ~11% of
-  variance), and far safety depends on the one-sided far hinge (active 58/60 rounds).
-- The old `bandwidth` runs show that pure optimization can pass through clear纹路 phases: all four
-  runs that eventually enter far/mid have a visually clear arch/grid-like checkpoint near their
-  transition (CAP16×18 s1 r100/r120; CAP16×18 s0 r230; CAP8×9 s1 r230; FULL s1 r280). However:
-  - most clear r100 boards are near-only; at r100 only CAP16×18 s1 has real far/mid;
-  - onset is seed-dependent (r80 for CAP16×18 s1, r220–240 for the other transitioned runs);
-  - late checkpoints often simplify into less clear bar/gradient layouts;
-  - the bandwidth numbers are point-sampled, not faithful `area4`.
-- Route 0 therefore supplies an attack upper bound, controls, and anchors, but does not by itself
-  target the user's clarity requirement.
+From the current 32×45 / N=4 / `area4` old-logic experiment:
 
-### 2.3 What entropy/TV/binary pressure did (old 32×36 geometry)
+- **B0 r250** (G0 only): far c03 1.000 / mean .436 / min .312; mid c03 .727 / mean .341; overall
+  c03 .897. It is far-effective and mid-decent, but its 8×9 coarse layout is grey bars/checker
+  blocks with gradients — **not high-legibility**.
+- **H r060** (B0 + G1 + far hinge): far c03 1.000 / mean .447 / min .325; mid c03 .909 / mean
+  .483; overall c03 .966; holdout c03 1.000. It adds ~11% of variance in G1 2×2/2×3 detail
+  (216 zero-mean DOF) on top of B0; **H is continuous-tone and grainy, not high-legibility**.
+- **P r060** (G0 + G1, no far hinge): mid .909 / far c03 .917 / far min .277; far leaks, no
+  feasible far-preserved checkpoint. It is the control demonstrating that the far hinge — not
+  the G0 anchor alone — keeps far safe.
+- H's hinge is active in 58/60 rounds / 121 of 720 frame-rounds; H r040 is 5/5-seed far-safe,
+  H r060 4/5 (seed 2 frame 270 = .2969 vs B0 .2712). H/P/B0 are single-base, one deterministic
+  run per arm, five *evaluation* seeds; no EOT/PSF, no G2, no physical or cross-model evidence.
 
-These are older point-sampled results; they are not a direct test of current 32×45/`area4`, but
-they are the strongest warning against assuming a regularizer will preserve the attack:
+**Consequence:** the current line has a far-effective coarse anchor (B0) and proof that G1 +
+hinge can add mid (H), but **no anchor that satisfies the user's clarity criterion**. B0's G0
+layout is the first thing to reconstruct; H's G1 is both the mid carrier and the main source of
+visual grain.
 
-- The configured α/γ weights contributed only ~0.003% of the board gradient (effectively inert);
-  a target-gradient-share sweep was needed.
-- Baseline mean .447; `TV01` .055; `TV10` .469; `ENT01` .054; `ENT10` .070; `ENT30` .040.
-  `ENT10/ENT30` reached 84%/98% near-{0,1} but the attack was dead. Successful runs **de-binarize**
-  (contrast falls as suppression rises).
-- Straight-through binary boards: far .048 vs continuous .304; mid .040 vs .443; all-37 .120 vs
-  .447. The conclusion was that an effective binary board did not exist at `u_px` 13–45 on that
-  geometry.
-- Hand-built interval boards (24 single + 16 nested), which are clean clustered black/white,
-  produced far coverage 0 and mid ≤ .07; nested binary layers also failed far/mid.
-- Contrapositive evidence: quantizing trained boards to 2–3 tones kept about half the effect;
-  halving contrast kept ~92%. So moderate tone/contrast reduction is not automatically fatal;
-  strict purity is the risky end.
+### 2.3 What we borrow from `bandwidth` (concept only)
 
-### 2.4 The clear-transition evidence in `bandwidth`
+- In the old point-sampled runs, clear arch/grid-like纹路 and far/mid effectiveness **can coexist**
+  (e.g. CAP16×18 s1 r100/r120; CLEAR phases occur near transitions). This supports the idea that
+  clarity and attack need not be mutually exclusive.
+- However, clarity was often transient, most clear checks were near-only, transitions were
+  stochastic/late, and late checkpoints often became less clear. A clarity-aware objective or
+  constraint is still needed.
+- Old entropy/TV/binary pressure is a warning: strong entropy/STE binarization killed far/mid;
+  success correlated with de-binarization; TV results were non-monotonic; raw α/γ weights were
+  inert. Entropy can yield fragmented binary blobs rather than clear纹路.
+- These observations are **conceptual/methodological**, not evidence about the current 32×45
+  area4 geometry; they should not be used to select current anchors.
 
-Under point-sampled forward, clear纹路 and far/mid effectiveness did coexist in the transition
-region. Representative checkpoints (far 16 frames / mid 15 / near 6; c03 = coverage@0.3):
+### 2.4 Geometry and evaluation status
 
-| checkpoint | visual form | spatial clustering | midtone | contrast | far c03 / mean / min | mid c03 / mean |
-|---|---|---:|---:|---:|---:|---:|
-| CAP16×18 s1 r100 | arch/grid纹路 | .905 | .184 | .336 | .56 / .29 / .11 | .80 / .38 |
-| CAP16×18 s1 r120 | bright grid+lines | .916 | .191 | .301 | .69 / .31 / .11 | .93 / .46 |
-| CAP8×9 s1 r230 | coarse grid | .961 | .097 | .338 | .50 / .30 / .01 | .60 / .29 |
-| CAP8×9 s1 r280 | clustered bars/blocks | .966 | .069 | .284 | .75 / .31 / .04 | .80 / .34 |
-| FULL s1 r280 | arch grid+fine texture | .834 | .149 | .322 | .62 / .33 / .15 | .93 / .37 |
-
-Spatial clustering = fraction of horizontal/vertical neighbours with the same sign; midtone =
-fraction `|u| < .15`. All values are DeepPruner, point-sampled, clean.
-
-Key readings:
-
-- These boards are **clearer than H/CAP81/B1**, and some already have far/mid; CAP8×9 r230/r280 are
-  especially relevant because they are coarse 4×4 clusters, not 2-px speckle.
-- None is pure K=2: r280 still has a dark-grey band, r100/r120 have ~18–19% midtone and fine
-  edges. They are near-binary/clear, not strictly two-cluster.
-- **Forward caveat**: D0 showed that full-resolution boards (EQDP/FULL1) lose far effect under
-  faithful `area4` (far mean −15–25%; farthest frames fall to .03–.11), while leaf-capped CAP81
-  (4×4) reproduces its point-sampled far. CAP8×9 r230/r280 is therefore the most promising clear
-  anchor for `area4`; CAP16×18 (2 px cells) and FULL must be rechecked and may lose far.
-- No accepted clear checkpoint has yet been evaluated under `area4`, physical blur/print, or
-  cross-model.
-
-### 2.5 Geometry and setup gaps
-
-- Current D2/old-logic geometry is **32×45, N=4, G0 8×9, G1 16×18, area4** (B0/H/P).
-- The clear bandwidth anchors are **32×36, N=5, leaf 8×9 (4×4 cells), point-sampled**; CAP16×18
-  uses 2×2 cells. D0's `area4` sanity was done for CAP81 r300 (32×36, 4×4) and held; CAP16/FULL
-  were not.
-- The two geometries cannot be mixed as if identical. A route must state whether it works on the
-  current 32×45/N=4 target, or whether the 32×36/N=5 clear anchors are the intended starting
-  geometry; `area4` re-evaluation comes before either choice is treated as real.
+- Current geometry: **32×45, N=4, G0 8×9 (4×5 cells), G1 16×18 (2×2/2×3), `area4`**.
+- B0/H/P are evaluated under area4 clean forward; that is the base for current comparisons.
+- `bandwidth` clear patterns are 32×36 / N=5 / point-sampled and are not current candidates.
 - Physical far robustness is at the resolution edge: moderate PSF (σ≈.6 frame px) can preserve
-  far coverage on a coarse N=4 board, while σ≈1 and the farthest frames are much harder. No
-  clear anchor has physical validation; cross-model transfer is untested (only DeepPruner so far).
+  far coverage on a coarse N=4 board, while σ≈1 and the farthest frames are much harder.
+  No current anchor has physical or cross-model validation.
 
 ---
 
-## 3. Candidate anchors and their tradeoffs
+## 3. Current anchors and their tradeoffs
 
-| anchor | geometry | legibility status | far / mid | role |
-|---|---|---|---|---|
-| **B0 r250** | 32×45, G0 4×5 | grey bars/blocks; not clear | 1.00 / .73 (area4) | strongest far anchor; not a legibility witness |
-| **H r060** | 32×45, G0+G1 | coarse bars + fine grain; not clear | 1.00 / .91 (area4) | attack upper bound / mechanism control |
-| **CAP8×9 s1 r230** | 32×36, N=5, 4×4 | clear coarse grid; clustering .961, midtone .097 | .50 / .60 (point) | best clear coarse anchor; far only moderate |
-| **CAP8×9 s1 r280** | 32×36, N=5, 4×4 | clustered/high contrast; .966, .069; still grey bands | .75 / .80 (point) | closest clear + far/mid success; candidate to quantize |
-| **CAP16×18 s1 r120** | 32×36, 2×2 | clear arch/grid; .916, .191 | .69 / .93 (point) | clear纹路 candidate; 2-px/`area4` risk |
-| **CAP16×18 s1 r100** | 32×36, 2×2 | user's r100 reference; .905, .184 | .56 / .80 (point) | clarity reference; far/mid moderate |
+| anchor | geometry | legibility status | far c03 / mean / min | mid c03 / mean | role |
+|---|---|---|---|---|---|
+| **B0 r250** | 32×45, G0 8×9, 4×5 cells | grey bars/checker; not clear | 1.000 / .436 / .312 | .727 / .341 | strongest far anchor; G0 layout must be reconstructed for clarity |
+| **H r060** | 32×45, G0+G1 | coarse bars + fine grain; not clear | 1.000 / .447 / .325 | .909 / .483 | attack upper bound / G1-reference; not a clarity witness |
+| **P r060** | 32×45, G0+G1, no hinge | grey bars + grain | .917 / .434 / .277 | .909 / .492 | far-leak control; no feasible far-preserved checkpoint |
 
-**Central anchor problem:** no existing board is simultaneously H-level far (c03 ~1.0) and
-accepted clear. B0/H give far but not clarity; CAP8×9 r230/r280 give clarity/clustering but far
-.50–.75 (point-sampled, `area4` unverified) and are in the older geometry. This tradeoff is the
-main reason not to assume Route 1 can reach the final target without either (a) allowing the
-coarse layout itself to be sharpened/reconstructed, or (b) using Route 2 to generate a clearer
-far carrier.
+**Central anchor problem (current line):** B0 gives far but its G0 is not clear; H gives mid but
+its G1 is grainy; P shows G1 without far protection leaks far. Therefore any legibility route
+must either:
+
+1. reconstruct B0's coarse G0 layout (and G1) into clear/clustered/high-contrast structure while
+   keeping/regaining the far response (Route 1b), or
+2. optimize a clear coarse far layout from the constraints (Route 2a), then add mid.
+
+Simply cleaning G1 while leaving B0's grey coarse layout unchanged (Route 1a) is far-safe but may
+still fail the user's legibility test.
 
 ---
 
-## 4. The three routes
+## 4. The three routes within the current line
 
 ### Route 0 — optimization only, no legibility objective
 
 **Idea.** Optimize far/mid directly (D0/D1/D3, Stage 1, H/P); select checkpoints by attack
 coverage.
 
-**Strengths.** Best known attack numbers (H); simple; already implemented; useful upper bound
-and source of anchors.
+**Strengths.** Best known attack numbers (H: far 1.0 / mid .91); already implemented; useful upper
+bound and source of anchors.
 
-**Limits.** Clarity is accidental; the final/selected checkpoints tend to be grainy, grey or
-bar-like; H's mid gain depends on G1 detail and its far safety on a hinge; pure optimization
-cannot guarantee the user's legibility target. It can still be used with legibility-aware
-checkpoint selection, but that is luck-dependent.
+**Limits.** Clarity is accidental; selected checkpoints are grainy/grey; H's mid gain depends on
+G1 detail and far safety on a hinge; pure optimization cannot guarantee the user's legibility
+target. It can still be used with legibility-aware checkpoint selection, but that is luck-
+dependent.
 
 **Role.** Keep as upper bound/control and anchor source; not the primary final route.
 
-### Route 1 — far anchor + clear reconstruction + mid refinement
+### Route 1 — start from the far-effective patch, reconstruct clarity, then improve mid
 
-**Idea.** Start from an existing far-effective patch. Preserve/regularize its coarse layout to
-be clear, clustered and high contrast (cell-level K-tone / TV / entropy), then optimize mid under
-that clarity constraint while a far hinge protects the actual far response.
+**Idea.** Start from B0 r250 (far effective) or H r060. Reconstruct the coarse G0 texture to be
+clear, clustered and high contrast, and/or clean/construct the G1 interior under clarity
+constraints; optimize mid while a far hinge protects the actual far response.
 
 **Two sub-variants.**
 
-- **1a (far-first, conservative).** Freeze the far-effective G0; add/clean G1 or subcell detail
-  with clarity constraints; optimize mid with far hinge. Far risk is lowest, but the final coarse
-  layout is inherited from the anchor. If the anchor's G0 is grey/bars, clarity may remain
-  unsatisfactory.
-- **1b (clarity-first).** Treat the anchor's layout as initialization/prior but allow the coarse
-  cell values/levels to be sharpened/reconstructed under clarity constraints; protect far with a
-  hinge and checkpoints. This can improve coarse clarity but may change far; far risk is moderate.
+- **1a (far-first, conservative).** Freeze B0's G0; add/clean G1 detail with clarity constraints;
+  optimize mid with far hinge. Far risk is lowest, but the final coarse layout is inherited from
+  B0 and likely remains grey/bar-like; useful as a far-safe clarity control, not expected to meet
+  the full legibility bar.
+- **1b (anchor-and-reconstruct; aligned with the user's Route 1).** Keep B0's far function/layout
+  as the starting anchor, but allow **G0 cell values** (8×9) to be sharpened/reconstructed under
+  clarity/clustering/high-contrast constraints, and optimize G1 mid under the same clarity
+  constraints, with the far hinge. This is the direct interpretation of "从 far-effective patch
+  出发，对粗纹理进行清晰、成片、高对比的构造，再提升 mid 并维持 far". It can change far, but the
+  anchor + hinge gives a strong initial state; far risk is moderate and must be checked.
 
 **Technical notes.**
 
-- In a 4×4 or 4×5 cell-constant board, pixel-level "inside-block" TV/entropy is vacuous; it must
-  act on **cell values / G1 subcells**. To add纹路 inside large blocks, one needs a finer level
-  (e.g., H's G1 2×2/2×3) or a re-thresholded cell pattern.
-- Entropy can produce fragmented binary blobs (ENT30) rather than clear纹路; TV can flatten or
-  grey-out structure. A combined, cell-level clarity constraint or a K-tone parameterization is
-  better than blindly copying DepthVanish's α/γ.
-- Far hinge and the far-response term must stay; otherwise mid optimization can leak far (P).
-- At least two controls are needed: no-clarity (Route 0/H/P) and no-mid (anchor itself), so the
-  cost of clarity and benefit of mid are separately visible.
+- B0's G0 is cell-constant on 8×9 (4×5 px); pixel-level "inside-block" TV/entropy is vacuous. It
+  must act on **G0 cell values** and/or **G1 subcells** (2×2/2×3); to add纹路 inside large blocks,
+  one needs G1 or a re-thresholded cell pattern.
+- Entropy can produce fragmented binary blobs (old ENT30) rather than clear纹路; TV can flatten or
+  grey-out structure. A combined cell-level clarity constraint or a K-tone parameterization is
+  more promising than blindly copying DepthVanish's α/γ.
+- Far hinge and the actual-far term must stay; otherwise mid optimization can leak far (P).
+- Controls: B0 (no mid), H/P (no clarity), and 1a vs 1b separate the costs of clarity, G1 and G0
+  reconstruction.
 
-**Feasibility/potential.** Highest near-term feasibility among the legibility routes because
-far is anchored and the harness exists. If CAP8×9 r230/r280 survive `area4` and K=2/K=3
-quantization, Route 1 can start from a real clear anchor. Its final ceiling is limited by the
-anchor's coarse clarity/far tradeoff; it may deliver a clear, far-safe, moderately improved mid
-board, but may not reach H-level far+mid without sharpening G0 (1b) or re-optimizing the coarse
-layout (Route 2).
+**Feasibility/potential.** Highest near-term feasibility: far is anchored (B0 far 1.0), H/P
+protocol/harness exists, and H gives mid headroom (.91). If 1b can make the G0 layout clear while
+keeping far, it can produce a genuinely high-legibility, far-safe board; the main challenge is
+that B0's coarse layout may not survive clarity reconstruction without losing far. If 1a/1b
+cannot make G0 clear, Route 2a is needed.
 
 ### Route 2 — clarity constraints from the start, envelope/curriculum
 
@@ -242,15 +225,16 @@ layout (Route 2).
 following the envelope order: far first, then far+mid, then optionally near. No explicit
 hand-built pattern; constraints and hierarchy define the search. Two versions:
 
-- **2a (staged).** Optimize a clear coarse/far carrier first; freeze or strongly anchor it; then
-  unlock a mid layer under clarity constraints and far protection. This is effectively "Route 2
-  far stage + Route 1 mid stage".
+- **2a (staged).** Optimize a clear coarse/far carrier first (G0 8×9, clarity constraint + far
+  hinge), freeze/strongly anchor it, then unlock G1 mid under clarity constraints and far
+  protection. This is effectively "Route 2 far stage + Route 1 mid stage".
 - **2b (joint).** Optimize far and mid layers jointly under clarity constraints, with a
   far-dominant then all-frame schedule. Harder to debug.
 
-**Strengths.** Can create what Route 1 lacks: a clear far-effective coarse layout optimized for
-clarity instead of inheriting B0/CAP81's grey bars. Aligns with non-independence of distance
-bands; highest ceiling for a truly clear, multi-distance board.
+**Strengths.** Can create what Route 1 lacks if B0's layout cannot be made clear: a clear
+far-effective coarse layout optimized for clarity rather than inheriting B0's grey bars.
+Aligns with non-independence of distance bands; highest ceiling for a truly clear, multi-distance
+board.
 
 **Risks.**
 
@@ -269,62 +253,61 @@ bands; highest ceiling for a truly clear, multi-distance board.
 because it can generate a clearer far carrier. It is best used as **2a** (far-stage generator)
 followed by Route 1, not as a large joint sweep.
 
-### Hybrid recommendation: Route 2a far + Route 1 mid
+### Hybrid recommendation: Route 1b first; Route 2a as far-anchor fallback
 
-1. If an existing clear coarse anchor (CAP8×9 r230/r280 in its native geometry, after `area4` and
-   K=2/K=3 screening) already meets the clarity far anchor requirements, skip Route 2 and start
-   Route 1.
-2. If no existing anchor is both clear enough and far-effective enough, use **Route 2a** to
-   optimize a clear coarse far carrier (far-first, far hinge), then freeze it and use **Route 1**
-   to add/regularize mid.
+1. If B0's coarse layout can be reconstructed to clear/clustered/high-contrast **and** far stays
+   safe under the hinge, Route 1b is sufficient; H/P provide mid/no-clarity controls.
+2. If 1b cannot make G0 clear without losing far, use **Route 2a** to optimize a clear G0 far
+   carrier (far-first, clarity constraint, far hinge), then freeze/strong-anchor it and use
+   **Route 1** to add/regularize G1 mid.
 3. Route 0 stays as the upper-bound/control arm throughout.
 
-This split uses Route 2 only where it has comparative advantage (finding a clear far layout) and
-keeps Route 1's far-safety advantage for the mid stage.
+This split uses Route 2 only where it has comparative advantage (finding a clear far layout when
+B0's layout cannot be reconstructed) and keeps Route 1's far-anchor advantage for the mid stage.
 
 ---
 
 ## 5. Comparison
 
-| dimension | Route 0: optimization only | Route 1: far anchor + clear rebuild | Route 2: constraints + envelope |
+| dimension | Route 0: optimization only | Route 1: B0/H anchor + clear rebuild | Route 2: constraints + envelope |
 |---|---|---|---|
-| starting point | any base / far-only | existing far-effective patch | coarse envelope / from scratch |
-| clarity control | none | high, but anchor-limited | high, but may block optimization |
-| far risk | low (can protect) | low–medium (freeze + hinge) | medium–high |
-| mid potential | high (H .91) | medium–high (G1 may be weakened) | medium–high (joint) |
-| evidence | strong (H/P), clear bandwidth phases | H/P, CAP8×9 clustering, TV10, quantization | indirect; negative entropy/STE evidence |
+| starting point | B0 / H, no clarity term | B0 or H (current far patch) | clear G0 envelope / from scratch or B0 init |
+| clarity control | none | high if G0 is reconstructed (1b); low if G0 frozen (1a) | high, but may block optimization |
+| far risk | low (can protect) | low–medium (anchor + hinge) | medium–high |
+| mid potential | high (H .91) | medium–high (G1 may be weakened by clarity) | medium–high (joint) |
+| evidence | strong (H/P), D0–D3 | H/P, B0 G0, current-line protocol | indirect; negative entropy/STE evidence |
 | cost | low (done) | medium | high |
 | near-term feasibility | high (not final clarity) | **medium-high** | low–medium |
 | final-goal ceiling | low alone | medium-high | **high if it works** |
-| best role | upper bound/control/anchors | first legibility pilot; final mid stage | far-anchor generator; high-ceiling fallback |
+| best role | upper bound/control | first legibility mainline; final mid stage | far-anchor generator; high-ceiling fallback |
 
 ---
 
 ## 6. Recommended decision order
 
-1. **Stage 0 — forward-only legibility/`area4` audit (no training).**
-   - Freeze a legibility panel and calibrate it on the user-accepted r100 direction and candidate
-     positives (r100/r120/CAP8×9 r230), CAP81/B1/H (negative), interval binary
-     (clarity-pass/attack-fail).
-   - Re-evaluate the clear anchors under faithful `area4`; choose the geometry (see §7).
-   - Quantize coarse anchors (CAP8×9 r230/r280, optionally B0) to K=2/K=3 at cell level and
-     evaluate far/mid/near and clarity.
-   - If an anchor survives with acceptable clarity and far, it becomes the Route 1 starting point.
-2. **Route 1 pilot (if Stage 0 gives an anchor).** Freeze/strongly anchor the coarse far
-   carrier; add clarity-constrained G1/cell refinement; optimize mid with the far hinge; compare
-   against H/P/B0 and the anchor itself. Start with 1a; allow 1b only if the coarse layout itself
-   fails the clarity bar.
-3. **Route 2a (if Stage 0/Route 1 cannot supply a clear far anchor).** Far-only clear coarse
-   optimization with far hinge and clarity constraint, then Route 1 mid. Avoid full 2b joint
+1. **Stage 0 — current-line forward-only legibility audit (no training).**
+   - Freeze a legibility panel and measure B0, H, P at G0, G1 and full-board levels. Confirm
+     quantitatively which levels fail and how much grey/grain is in G0 vs G1.
+   - Render/compose clear visual references: r100-style concept (not as candidates), B0/H/P
+     (current), interval binary (clarity-only negative control).
+   - Run forward-only clarity transformations on B0/H where possible: cell-level K=2/K=3
+     quantization of B0's 8×9 cells; quantization/regularization of H's G0/G1; evaluate `area4`
+     far/mid/near and clarity. This tests whether a clear version of the current far anchor can
+     keep its attack before spending training.
+   - Decide whether Route 1b can start from B0/H, or whether Route 2a is needed for the far anchor.
+2. **Route 1b pilot (if B0/H can support it).** Anchor B0's far response/layout; reconstruct G0
+   cell values and G1 under clarity constraints; optimize mid with the far hinge; compare
+   against B0, H, P and a 1a (frozen G0) control. Do not change base/geometry.
+3. **Route 2a (if Route 1b cannot supply a clear far anchor).** Far-only clear coarse (G0)
+   optimization with far hinge and clarity constraint; then Route 1 mid. Avoid full 2b joint
    optimization and avoid a broad hyperparameter search until 2a produces a usable far carrier.
-4. **Controls and gates.** H/P/B0 and Route 0 remain controls; near is included in evaluation but
+4. **Controls and gates.** B0/H/P and Route 0 remain controls; near is included in evaluation but
    not a separate stage; physical/cross-model evaluation follows only after a clear, area4-valid
    far/mid board exists.
 
-Stopping signals: if coarse K=2/K=3/regularized anchors lose far/mid under `area4`, or Route 1
-regularization loses mid, the strict clarity+attack target is in tension; then decide whether to
-relax palette (K=3/near-binary), change geometry/print/range, or try Route 2a rather than
-escalating sweeps.
+Stopping signals: if B0/H clarity reconstruction loses far or mid under `area4`, or Route 1
+regularization cannot make G0 clear, the strict clarity+attack target is in tension; then decide
+whether to relax palette (K=3/near-binary) or try Route 2a rather than escalating sweeps.
 
 ---
 
@@ -332,42 +315,38 @@ escalating sweeps.
 
 These are intentionally **not decided**. They should be settled before writing a protocol:
 
-1. **Geometry / representation.** Current target is 32×45/N=4/G0 8×9/G1 16×18/`area4`; the clear
-   anchors are 32×36/N=5/4×4/point-sampled (CAP8×9 r230/r280) or 2×2 (CAP16). Options:
-   (a) stay on 32×45/N=4 and use Route 2a to make a clear anchor; (b) screen CAP8×9 r230/r280 in
-   their native geometry under `area4`, and only then decide whether to switch; (c) compare both
-   in a small forward-only screen. Do not mix geometries in one claim.
-2. **Legibility metric and acceptance bar.** Which proxies (same-colour adjacency, connected
-   components, midtone fraction, contrast, visual review) are primary? What are the numeric
-   screening targets, and how much grey/speckle is acceptable? Evaluate coarse level and full
-   board separately; use Pareto, not a single score. A starting calibration target could be
-   around the accepted r100/CAP8×9 r230 regime (e.g. same-colour adjacency ≥ .90, midtone
-   fraction ≤ ~.20, contrast std ≥ ~.28, plus visual review), but these numbers are proposals to
-   calibrate, not gates.
-3. **Anchor and palette.** Which anchor(s) start Route 1: B0/H (far-strong, not clear), CAP8×9
-   r230/r280 (clear-ish, far moderate), or both? Which palette: continuous + clarity regularizer,
-   soft K-tone, or hard cell-level K=2/K=3? Is K=3 / near-binary acceptable? Recommendation for
-   the first test: forward-only K=2/K=3 cell-level quantization of CAP8×9 r230/r280, plus a
-   continuous control; do not start with a full K sweep.
-4. **Entropy/TV definitions and strengths.** At which level (cell grid, G1, full board) are they
-   applied? What is the normalization (raw α/γ were inert; target loss/gradient share was used
-   before)? Entropy is the higher-risk term for far/mid; TV moderate may help coherence. Freeze a
-   small number of strength options and an interpretation rule before running.
+1. **Clarity metric and acceptance bar.** Which proxies (same-colour adjacency, connected
+   components, midtone fraction, contrast, visual review) are primary? What numeric targets and
+   how much grey/speckle is acceptable? Evaluate G0 (8×9 cell grid), G1/full board separately;
+   use Pareto, not one score. Calibrate on current-line assets and the r100 visual concept, not
+   by importing old-geometry thresholds. A possible starting target is around the accepted r100
+   direction (e.g. same-colour adjacency ≥ .90, midtone `|u| < .15` ≤ ~.20, contrast std ≥ ~.28,
+   plus visual review), but these are proposals to calibrate, not gates.
+2. **Anchor.** B0 r250 (far 1.0, mid .73, coarser/cleaner G0) vs H r060 (far 1.0, mid .91,
+   grainier G0+G1) vs both. Recommendation: B0 as Route 1 anchor, H as upper bound/G1 reference,
+   P as far-leak control. Confirm whether H should also be a starting point.
+3. **G0 policy: freeze vs reconstruct.** Is Route 1a (freeze B0 G0, clean G1 only) an acceptable
+   fallback, or must the coarse G0 layout be reconstructed (1b)? Recommendation: 1b is the main
+   route because B0's grey G0 is likely to fail the user's visual bar; 1a is a control.
+4. **Palette and regularizer.** No strict K=2; is near-binary/K=3 acceptable? Start with
+   cell-level K=2/K=3 quantization and/or mild TV at G0/G1; entropy is the higher-risk term and
+   should be low/optional, not the first move. Which level is constrained (G0 cells, G1 subcells,
+   full board)? Freeze a small number of strength options and an interpretation rule.
 5. **Mid layer and energy budget.** Is G1 (2×2/2×3) allowed, and how much of total variance/fine
    energy may it carry? H's G1 is ~11% of variance and carries mid; should Route 1 cap G1 energy,
-   require G1 clarity, or allow a continuous low-energy G1? Is mid gain relative to anchor/H/P
-   the endpoint?
-6. **Order and far protection.** Confirm far → far+mid (near not a separate stage), with far
-   hinge and all-frame/rollback protection. Is the coarse layer frozen during mid, strongly
-   anchored, or co-adapted (1a vs 1b)? Is naive phase-2 allowed at all? (D1/D1b/D3 argue no.)
-7. **Evaluation packet and scale.** Clean `area4`, per-distance far/mid/near, clarity panel,
-   worst-frame/min margins, H/P/B0/interval controls, checkpoint selection protocol. How many
-   arms, seeds and rounds are allowed for the first pilot? Seed count should not be confused with
-   physical robustness; cross-model and PSF/print remain downstream.
-8. **Decision gates and scope.** What result would select Route 1, switch to Route 2a, relax from
-   strict clarity, or stop? Pre-register in advance: e.g. coarse anchor must retain acceptable
-   far and clarity after `area4`/K-tone; Route 1 must preserve far and improve mid relative to
-   anchor; do not add new bases/hyperparameters in response to a failed arm.
+   require G1 clarity, or allow continuous low-energy G1? Is H-level mid required, or is a
+   mid improvement over B0 enough at this stage?
+6. **Order and far protection.** Confirm far → far+mid (near not a separate stage), with far hinge
+   and all-frame/rollback protection. Is the coarse layer frozen during mid, strongly anchored,
+   or co-adapted (1a vs 1b)? Is naive phase-2 allowed at all? (D1/D1b/D3 argue no.)
+7. **Evaluation packet and scale.** Clean `area4`, per-distance far/mid/near, clarity panel at
+   G0/G1/full, worst-frame/min margins, B0/H/P/interval controls, checkpoint-selection protocol.
+   How many arms, seeds and rounds are allowed for the first pilot? Seed count should not be
+   confused with physical robustness; cross-model and PSF/print remain downstream.
+8. **Decision gates and scope.** What result would select Route 1b, switch to Route 2a, relax from
+   strict clarity, or stop? Pre-register in advance: e.g. the B0/H anchor must retain acceptable
+   far and clarity after forward-only clarity checks; Route 1 must preserve far and improve mid
+   relative to B0; do not add new bases/hyperparameters in response to a failed arm.
 
 ---
 
@@ -380,7 +359,7 @@ These are intentionally **not decided**. They should be settled before writing a
 - Resolution edge/fragility and design:
   [`resolution_edge_and_fragility.md`](resolution_edge_and_fragility.md),
   [`video_attack_design.md`](video_attack_design.md).
-- Completed evidence:
+- Completed current-line evidence:
   [`../history/D0_scale_frontier.md`](../history/D0_scale_frontier.md),
   [`../history/D1_legal_envelope.md`](../history/D1_legal_envelope.md),
   [`../history/D3_trajectory_objective.md`](../history/D3_trajectory_objective.md).
@@ -388,7 +367,7 @@ These are intentionally **not decided**. They should be settled before writing a
   [`../d2/oldlogic_coarse_anchored_refinement.md`](../d2/oldlogic_coarse_anchored_refinement.md),
   [`../d2/D2_multiscale_decoupling.md`](../d2/D2_multiscale_decoupling.md),
   [`../d2/stage1/03f_probe_c_settings.md`](../d2/stage1/03f_probe_c_settings.md).
-- Bandwidth context and old binary/TV evidence:
+- Bandwidth context (visual/conceptual reference only) and old binary/TV evidence:
   [`../../background/bandwidth_cap_experiments.md`](../../background/bandwidth_cap_experiments.md),
   [`../../background/patch_scale_design.md`](../../background/patch_scale_design.md),
   [`../../background/far_range_experiments/08_project_roadmap.md`](../../background/far_range_experiments/08_project_roadmap.md).

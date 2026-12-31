@@ -12,7 +12,9 @@ legibility** (clear, clustered, high-contrast visible纹路; r100-style near-bin
 K=2) a **primary target**, not only a downstream Gate B prior; H/CAP81/B1 are not legibility
 witnesses. The three-route analysis and open settings are in
 [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md).
-**No route, metric or setting is frozen**, and **no new experiment has been implemented**; no
+It stays within the current **32×45/N=4 scale-multiplex line**: `bandwidth` r100 is a visual
+reference only, not an anchor source or a geometry switch. **No route, metric or setting is
+frozen**, and **no new experiment has been implemented**; no
 base selection, Stage 2 design or training should start until the settings are agreed. Separately,
 a bounded **old-logic** probe
 ([`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md)) is
@@ -31,7 +33,8 @@ planned; H/P/B0 are reused only as forward-only stimuli in Gate A.
    D0/D1 and the clarified physical-deployment definition.
 2. [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md)
    — the clarified high-legibility target, the three candidate routes (optimization-only,
-   far-anchor + clarity rebuild, clarity-constrained envelope), and settings to freeze.
+   far-anchor + clarity rebuild, clarity-constrained envelope) within the current line, and
+   settings to freeze.
 3. [`foundations/video_attack_design.md`](foundations/video_attack_design.md) — the design
    problem and hypotheses this programme exists to test.
 4. [`foundations/resolution_edge_and_fragility.md`](foundations/resolution_edge_and_fragility.md)
@@ -104,7 +107,7 @@ needed to be settled first.
 | D2 Stage 1 | static-screen probes complete (`TECHNICAL: PASS`); no old `positive_raw`; inherited/FARCONS FULL1 G2 s=.50 reach `far_preserved_window=1` on r250; free/flat/random fail; FARCONS HSTRIPE far guard recovered but window=0 | [`d2/stage1/`](d2/stage1/), especially [`03f_probe_c_settings.md`](d2/stage1/03f_probe_c_settings.md) §6 |
 | D2 old-logic probe | **completed and archived** at user direction; P (parent-only) negative (far leak, no feasible checkpoint); H (parent + far hinge) positive at r060 (far c03 1.000, mid c03 .909, mid mean +.142, overall c03 .966); side evidence for multiplex success possibility; not adoption, not physical/distance-robustness evidence; no immediate follow-up; H/P/B0 reused only as forward-only Gate A stimuli | [`d2/oldlogic_coarse_anchored_refinement.md`](d2/oldlogic_coarse_anchored_refinement.md) |
 | **scale-multiplex existence** | **two-gate review (v2)**: (A) is H-like success genuinely scale-compositional (forward-only H/P/B0/B1 decomposition, crossover, sufficiency)? (B) can it be realized as a distance-robust, DepthVanish-prior-compatible texture? Static compatibility is not an existence verdict | [`00_scale_channel_existence_review.md`](00_scale_channel_existence_review.md) |
-| **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis recorded (optimization-only vs far-anchor+clarity rebuild vs clarity-constrained envelope); no route/settings frozen; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md) |
+| **high-legibility routes** | clarified 2026-12-31 (r100-style clear/clustered/high-contrast, not strict K=2); route analysis within current 32×45/N=4 line (optimization-only vs B0/H-anchor+clarity rebuild vs clarity-constrained envelope); bandwidth r100 visual reference only; no route/settings frozen; H/CAP81/B1 are not legibility witnesses | [`foundations/legibility_and_route_analysis.md`](foundations/legibility_and_route_analysis.md) |
 | Stage 1.5 base selection | **on hold** pending Gates A and B | [`d2/D2_multiscale_decoupling.md`](d2/D2_multiscale_decoupling.md) §4.5 |
 | Stage 2 / Stage 3 | not started; settings not frozen | `d2/D2_multiscale_decoupling.md` §5–§6 |
 | D4 / P0 / P1 / P2 | planned / calibration / physical verification / decision tree | [`next_stages/`](next_stages/), [`decisions/P2_decision_tree.md`](decisions/P2_decision_tree.md) |

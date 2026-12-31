@@ -29,7 +29,9 @@ near-binary textures, not strict K=2; entropy/TV are means, not the requirement.
 is now a **primary target**, not only a downstream Gate B prior; H/CAP81/B1 are **not** legibility
 witnesses. The route analysis compares optimization-only, far-anchor + clarity rebuild, and
 clarity-constrained envelope/curriculum, and lists the settings that must be discussed and
-frozen. **No route, geometry, metric, palette or regularizer setting is frozen; no new
+frozen. It stays within the current **32×45/N=4 scale-multiplex line**; `bandwidth` r100 is a
+visual reference only, not an anchor source or geometry switch. **No route, geometry, metric,
+palette or regularizer setting is frozen; no new
 experiment has been launched; Stage 1.5 remains on hold.**
 
 ## Directory layout
@@ -91,7 +93,7 @@ docs/
    — current two-gate existence logic (Gate A mechanism, Gate B distance-robust realization)
    and why Stage 1.5 is paused.
 2. [`scale_multiplex/foundations/legibility_and_route_analysis.md`](scale_multiplex/foundations/legibility_and_route_analysis.md)
-   — high-legibility target, three-route comparison, and settings to freeze.
+   — high-legibility target, three-route comparison within the current line, and settings to freeze.
 3. [`scale_multiplex/README.md`](scale_multiplex/README.md) — active programme map and status.
 4. [`scale_multiplex/foundations/video_attack_design.md`](scale_multiplex/foundations/video_attack_design.md)
    and [`resolution_edge_and_fragility.md`](scale_multiplex/foundations/resolution_edge_and_fragility.md)
