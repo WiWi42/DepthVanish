@@ -24,12 +24,15 @@ Scripts are grouped by the stage they belong to. Results stay under
 > Result/postmortem: [`../../../docs/scale_multiplex/d2/legibility_route1b_result.md`](../../../docs/scale_multiplex/d2/legibility_route1b_result.md).
 > **Active scale-multiplex route:** camera far-observation consistency, with user-confirmed
 > design choices (camera-sampled far image constraint; derived 8×9 coarse grid at 15 m;
-> B0 r250 + early far-preserving anchor; full 32×45 fine variable; exact/tolerance after audit).
-> Stage A forward-only protocol is archived but **not implemented/run**; Stage B/C are gated.
+> B0 r250 + rule-based early far-preserving anchor candidate r210 + user-requested r140
+> onset/trade-off anchor; full 32×45 fine variable; exact/tolerance after audit).
+> **Stage A is implemented (CPU core + server runner + self-tests); the local anchor audit is
+> done and the full server operator/victim run is pending**; Stage B/C are gated.
 > Route index: [`../../../docs/scale_multiplex/redesign/README.md`](../../../docs/scale_multiplex/redesign/README.md);
 > protocols: [`stage A`](../../../docs/scale_multiplex/redesign/stage_a/protocol.md),
 > [`stage B`](../../../docs/scale_multiplex/redesign/stage_b/protocol.md),
-> [`stage C`](../../../docs/scale_multiplex/redesign/stage_c/protocol.md).
+> [`stage C`](../../../docs/scale_multiplex/redesign/stage_c/protocol.md),
+> [implementation record](../../../docs/scale_multiplex/redesign/stage_a/implementation.md).
 > Stage 0:
 > `d2_scale_multiplex/d2_legibility_stage0.py`, launcher `launch_d2_stage0.sh`, CPU self-tests
 > `d2_legibility_stage0_selftest.py`. Route 1b/scan: `d2_legibility_report.py`,
@@ -44,6 +47,7 @@ Scripts are grouped by the stage they belong to. Results stay under
 | `d2_scale_multiplex/` | D2 v0.1 preflight/pilot: `d2_grid_selftest.py`, `d2_preflight.py`, `launch_d2_preflight.sh`, `launch_d2_lr_pilot.sh`; Stage 1 runner/self-tests/launcher: `d2_stage1_probe.py`, `d2_stage1_*_selftest.py`, `d2_stage1_probe_c_selftest.py`, `launch_d2_stage1.sh`; old-logic probe: `d2_oldlogic_selftest.py`, `d2_oldlogic_report.py`, `launch_d2_oldlogic.sh` | `docs/scale_multiplex/d2/D2_multiscale_decoupling.md`, `docs/scale_multiplex/d2/stage1/`, `docs/scale_multiplex/d2/oldlogic_coarse_anchored_refinement.md` |
 | `d2_scale_multiplex/` (Stage 0 legibility) | `d2_legibility_stage0.py`, `d2_legibility_stage0_selftest.py`, `launch_d2_stage0.sh` | `docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md` |
 | `d2_scale_multiplex/` (Route 1b legibility) | `d2_legibility_report.py`, `d2_legibility_selftest.py`, `launch_d2_legibility.sh`; trainer `src/opt_video_case_d2.py` + `src/utils/d2_{legibility,clarity,hierarchy}.py` | `docs/scale_multiplex/d2/legibility_route1b_settings.md`, `docs/scale_multiplex/d2/legibility_stage0_route1_protocol.md` |
+| `oc_route/` (Stage A observation-consistency audit) | `d2_oc_stage_a.py`, `d2_oc_stage_a_selftest.py`, `launch_d2_oc_stage_a.sh`; core `src/utils/d2_oc.py` | `docs/scale_multiplex/redesign/stage_a/protocol.md`, `docs/scale_multiplex/redesign/stage_a/implementation.md` |
 | `d3_trajectory_objective/` | `d3_analyze.py`, `d3a_control_gate.py`, `d3b_analyze.py`; D3/D3a/D3b/reproducibility/strictness launchers | `docs/scale_multiplex/history/D3_trajectory_objective.md` |
 
 ## Notes

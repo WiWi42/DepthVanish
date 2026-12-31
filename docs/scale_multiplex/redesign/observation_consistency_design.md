@@ -76,7 +76,7 @@ image-space constraint.
 |---|---|---|
 | 1 | observation object | camera-sampled far image (`A_far`), not the downstream victim response; victim far response is validation only |
 | 2 | coarse-unit resolution | derived from the far reference distance and prior camera/texture-granularity analysis: 4×5 design-px cells → **8×9 grid per unit** (at 15 m / 14.5 m); no manually chosen far-pixel block |
-| 3 | anchor | primary **B0 r250**; also test the **earliest checkpoint meeting the far requirement** (provisional r210, confirmed by five-seed CRN in Stage A) to examine far-overfitting versus legibility |
+| 3 | anchor | primary **B0 r250**; rule-based early anchor candidate **r210** (five-seed CRN confirmed in Stage A); plus the user-requested **r140 onset anchor** (where the far effect visibly starts to rise) as a separate onset/trade-off branch |
 | 4 | variable | **full 32×45 unit**; no algebraic parent-mean relation; 8×9/16×18 audit/visualization only |
 | 5 | exact vs tolerance | Stage A rank/nullspace audit first; if exact nullspace is trivial, audit the pre-registered relative-RMS tolerance ladder and freeze one value before Stage B |
 | 6 | clarity | visual clarity primary; TV/entropy, soft 2/3-tone palette and structured clear-pattern targets admissible; no strict K=2 requirement |
@@ -136,9 +136,16 @@ Frozen Stage A inputs, optimizer defaults and the minimal arm set are in
   far-c03/margin-floor clauses; **r210** is the first full far-preserved checkpoint
   (c03 1.000, mean .435, min .315) and is the provisional early anchor. Stage A verifies
   r200/r210 and freezes the earliest passing unit; if none earlier passes, the early-anchor
-  branch is dropped. The r210 unit must be retrieved from the server for Stage A.
+  branch is dropped. r210 and r200 (baseline check) are now available locally in the downloaded
+  D3a strict checkpoint set.
+- **User-requested onset anchor — R140:** added at the user's request after visual inspection
+  of the far-effect curve (far effect visibly starts to rise at r140). Single-seed far c03
+  .667 / mean .355 / min .207; it does not satisfy the full far-preserved rule and is a
+  separate onset/trade-off branch. Stage A evaluates R140 at the same frozen tolerance as B0;
+  final adoption still requires the full B0-reference far-preserved rule. Local clarity audit
+  and contact sheets are in `results/temporal/scale_multiplex/oc_route/stage_a/anchor_audit/`.
 - **Controls:** H r060 (far-safe/mid-effective old logic), P r060 (far-leaking old logic),
-  B0 and early-anchor baselines.
+  B0, R140/R210/R200 baselines.
 
 ---
 
@@ -146,7 +153,7 @@ Frozen Stage A inputs, optimizer defaults and the minimal arm set are in
 
 | stage | question | status | document |
 |---|---|---|---|
-| **Stage A** — forward-only observation audit | is there non-trivial fine detail consistent with the far camera observation, far-victim-safe and visually clearer than the anchor? What rank/nullspace and smallest viable tolerance? | **protocol archived; not implemented or run** | [`stage_a/protocol.md`](stage_a/protocol.md) |
+| **Stage A** — forward-only observation audit | is there non-trivial fine detail consistent with the far camera observation, far-victim-safe and visually clearer than the anchor? What rank/nullspace and smallest viable tolerance? | **implemented (CPU core + server runner + self-tests); local anchor audit done; server operator/victim run pending** | [`stage_a/protocol.md`](stage_a/protocol.md), [`stage_a/implementation.md`](stage_a/implementation.md) |
 | **Stage B** — minimal training proof | inside the frozen far-consistent set, can full-unit mid optimization (and clarity) succeed with far victim safety? Is a secondary far guard needed? | **gated plan archived; not started** | [`stage_b/protocol.md`](stage_b/protocol.md) |
 | **Stage C** — extension | anchor/legibility trade-off, clarity styles, multi-distance/scale, robustness and later physical/cross-model tests | **outline archived; not started** | [`stage_c/protocol.md`](stage_c/protocol.md) |
 
@@ -188,11 +195,11 @@ far-pixel block `b` and design-grid coarse averaging as the observation.
 
 ## 9. Immediate next actions
 
-1. Confirm/implement **Stage A** only: build the native far-pixel operator, measure
-   rank/nullspace on the full 32×45 unit, audit the pre-registered tolerance ladder with
-   structured clear targets, forward-evaluate anchors/controls, and freeze operator, anchor
-   and tolerance if GO.
-2. Retrieve the provisional early-anchor unit (r210) and r200 unit from the server; verify the
-   five-seed baseline and the early-anchor rule.
-3. No Stage B training or Stage C extension until Stage A returns GO and the user reviews its
-   contact sheets. No resumption of the old Route 1b scan.
+1. Run **Stage A** on the server: build the native far-pixel operator, measure rank/nullspace
+   on the full 32×45 unit, audit the pre-registered tolerance ladder with structured clear
+   targets, forward-evaluate B0/R140/R210 anchors and controls, and freeze operator, anchor
+   and tolerance if GO. The runner, self-tests, local anchor audit and launcher are implemented
+   ([implementation record](stage_a/implementation.md)).
+2. Review the Stage A report and contact sheets; fill the visual review if the technical gate
+   passes. Do not start Stage B training or Stage C before that.
+3. No resumption of the old Route 1b scan.

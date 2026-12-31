@@ -71,7 +71,8 @@ def board_homography_observation_rows(
     patch_hw: Tuple[int, int] = BOARD_HW,
     usable_board_hw: Tuple[int, int] = USABLE_BOARD_HW,
     unit_hw: Tuple[int, int] = UNIT_HW,
-) -> np.ndarray:
+    return_meta: bool = False,
+):
     """Return one row per fully board-covered ``block x block`` far image block.
 
     ``H`` maps patch/board coordinates (renderer convention) to frame pixel coordinates.
@@ -82,6 +83,12 @@ def board_homography_observation_rows(
 
     Each returned row sums to one and maps a 32x45 unit detail to that block's average
     rendered detail contribution (in board-value units).
+
+    When ``return_meta=True``, also return one diagnostic mapping per row:
+    ``mean_board_u``/``mean_board_v`` (area-weighted footprint centre in board px) and
+    ``unit_coarse_row``/``unit_coarse_col`` (mode over sub-samples of the folded 8x9
+    coarse cell containing the samples).  Metadata are for reporting only; changing it has
+    no effect on the operator rows.
     """
     H = _validate_homography(H)
     if block < 1 or area_samples < 1:
@@ -102,13 +109,15 @@ def board_homography_observation_rows(
     y_lo = max(0, int(math.floor(float(corners_frame[:, 1].min()))))
     y_hi = min(img_h - 1, int(math.ceil(float(corners_frame[:, 1].max()))))
     if x_lo > x_hi or y_lo > y_hi:
-        return np.empty((0, UNIT_HW[0] * UNIT_HW[1]), dtype=np.float64)
+        empty = np.empty((0, UNIT_HW[0] * UNIT_HW[1]), dtype=np.float64)
+        return (empty, []) if return_meta else empty
 
     # Blocks are aligned to the absolute image grid, so a block never straddles the image edge.
     x0_start = int(math.ceil(x_lo / block) * block)
     y0_start = int(math.ceil(y_lo / block) * block)
     if x0_start + block - 1 > x_hi or y0_start + block - 1 > y_hi:
-        return np.empty((0, UNIT_HW[0] * UNIT_HW[1]), dtype=np.float64)
+        empty = np.empty((0, UNIT_HW[0] * UNIT_HW[1]), dtype=np.float64)
+        return (empty, []) if return_meta else empty
 
     k = int(area_samples)
     offs = (np.arange(k, dtype=np.float64) + 0.5) / float(k) - 0.5
@@ -120,6 +129,7 @@ def board_homography_observation_rows(
     usable_h, usable_w = USABLE_BOARD_HW
     uh, uw = UNIT_HW
     rows: List[np.ndarray] = []
+    meta: List[Dict[str, object]] = []
     eps = 1e-9
 
     for y0 in range(y0_start, y_hi - block + 2, block):
@@ -167,10 +177,28 @@ def board_homography_observation_rows(
             row = np.bincount(idx, weights=wts, minlength=uh * uw).astype(np.float64)
             row /= float(block * block * n_sub)
             rows.append(row)
+            if return_meta:
+                # Sub-sample centre and majority folded coarse cell.  Coarse cells are
+                # derived 4x5 design-px cells (8 rows x 9 cols per unit).
+                u_unit = np.mod(u, float(uw))
+                v_unit = np.mod(v, float(uh))
+                c_row = np.minimum((v_unit / 4.0).astype(np.int64), 7)
+                c_col = np.minimum((u_unit / 5.0).astype(np.int64), 8)
+                cell_ids = (c_row * 9 + c_col).ravel()
+                counts = np.bincount(cell_ids, minlength=72)
+                cell = int(np.argmax(counts))
+                meta.append(dict(
+                    mean_board_u=float(u.mean()),
+                    mean_board_v=float(v.mean()),
+                    unit_coarse_row=int(cell // 9),
+                    unit_coarse_col=int(cell % 9),
+                ))
 
     if not rows:
-        return np.empty((0, UNIT_HW[0] * UNIT_HW[1]), dtype=np.float64)
-    return np.vstack(rows)
+        empty = np.empty((0, UNIT_HW[0] * UNIT_HW[1]), dtype=np.float64)
+        return (empty, []) if return_meta else empty
+    stacked = np.vstack(rows)
+    return (stacked, meta) if return_meta else stacked
 
 
 def accumulate_far_observation_gram(

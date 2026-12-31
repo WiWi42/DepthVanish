@@ -30,10 +30,11 @@ with its own go/no-go before running.
 
 ### 2.1 Far overfitting versus legibility across anchors
 
-- Primary question raised by the user: does a checkpoint that just reaches the far
-  requirement (the early anchor, e.g. the r210 candidate from Stage A) have better basic
-  legibility than the late, far-strong B0 r250, and does optimizing further for far trade off
-  against legibility?
+- Primary question raised by the user: does a checkpoint at the far-effect onset
+  (the user-requested **R140** onset anchor) or a checkpoint that just reaches the far
+  requirement (the rule-based early anchor, e.g. the r210 candidate from Stage A) have better
+  basic legibility than the late, far-strong B0 r250, and does optimizing further for far
+  trade off against legibility?
 - Stage A/B already evaluate the early anchor and, conditionally, replicate the winning arm
   on it. Stage C may extend to a **small pre-registered set of checkpoints on the same D3a
   strict const/seed2024 trajectory** (e.g. the earliest far-preserved checkpoint, an

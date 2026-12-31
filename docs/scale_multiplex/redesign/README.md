@@ -3,8 +3,10 @@
 **Status (2026-12-31).** Active scale-multiplex experimental route. The user confirmed the
 mechanism and the design choices listed below. Three-stage protocols are archived under
 [`stage_a/`](stage_a/protocol.md), [`stage_b/`](stage_b/protocol.md) and
-[`stage_c/`](stage_c/protocol.md). **Stage A is prepared but not implemented or run; no
-training may start until Stage A passes.** The previous Route 1b line (algebraic G0/G1
+[`stage_c/`](stage_c/protocol.md). **Stage A is implemented (CPU core, self-tests and server
+runner); the local anchor audit is complete, while the full server operator/victim run is still
+pending. No training may start until Stage A passes.** The user-requested **r140 onset anchor**
+is added to the anchor set (see §4). The previous Route 1b line (algebraic G0/G1
 block-mean readback + far hinge) remains closed and archived
 ([postmortem](../d2/legibility_route1b_result.md)).
 
@@ -20,7 +22,7 @@ index of decisions, derived numbers and stage status.
 |---|---|---|---|
 | 1 | what is constrained | **camera-sampled far image** (`A_far` on the 12 training far frames, both views). The downstream victim model is unknown, so no victim-response operator is used as the training constraint. | image-space far observation residual is the mechanism constraint; far victim response (suppression/coverage) is an independent validation/guard |
 | 2 | coarse-unit resolution | **derived from the far reference distance** using the prior camera/texture-granularity analysis, not chosen manually (no arbitrary far-pixel block `b`). | at the far reference (15 m; 14.5 m gives the same grid), the derived coarse grid is **8×9 per unit**, each coarse cell 4×5 design px; full 32×45 design px remain free fine values |
-| 3 | anchor | primary anchor **B0 = D3a strict const/seed2024 r250**; also test the patch at the **earliest checkpoint that meets the far requirement**, to examine whether far overfitting trades off against legibility. | B0 r250 plus an early anchor selected by rule; provisional candidate **r210** from the D3a curve, confirmed by five-seed CRN in Stage A |
+| 3 | anchor | primary anchor **B0 = D3a strict const/seed2024 r250**; also test the patch at the **earliest checkpoint that meets the far requirement**, and (user request, 2026-12-31) the **r140 onset patch** where the far effect visibly starts to rise. | B0 r250; rule-based early anchor candidate **r210** (five-seed confirmed in Stage A); **r140** as a separate user-requested onset/trade-off anchor |
 | 4 | fine parameterization | **full 32×45 design unit**; no forced 8×9/16×18 parent-mean relation. 8×9/16×18 are audit/visualization grids only. | 1440 free variables before the far-consistency and box constraints |
 | 5 | exact vs tolerance | Stage A measures rank/nullspace first; if the exact nullspace is zero or trivial, a **single tolerance is audited and frozen before Stage B** and not tuned afterwards. | exact `A(u−u0)=0` if non-trivial; otherwise pre-registered relative-RMS tolerance ladder and freeze rule |
 | 6 | clarity | visual clarity is the primary gate; TV/entropy, soft 2/3-tone palette and structured clear-pattern candidates are all admissible; **no strict K=2 requirement**. | Stage A tests structured clear targets projected into the far-consistent set; Stage B uses a light calibrated prior and/or structured initialization |
@@ -106,6 +108,20 @@ constant on the 8×9 grid. The archived `B0_zero.npy` readback used in all prior
 same anchor unit for this purpose. Five-seed CRN far metrics: c03 1.000, mean .4359, min .3121;
 mid c03 .7273, mean .3405; overall c03 .8966, mean .4377.
 
+**User-requested onset anchor — R140.** Following the user's visual inspection of the D3a
+strict `effect.csv` curve, **round 140** is added as a separate onset/trade-off anchor. On the
+single-seed curve its far suppression clearly begins to rise at r140 (far c03 .667, mean .355,
+min .207; mid c03 .545, mean .277; overall c03 .690, mean .380). It does **not** satisfy the
+current full far-preserved rule (absolute guard and B0-relative thresholds fail), so it is not
+the rule-selected early anchor and a candidate anchored at R140 is not eligible for final
+adoption unless it also meets the full B0-reference far-preserved rule. Its role is the
+**far-overfitting versus legibility trade-off branch**: Stage A evaluates R140 candidates at the
+same frozen tolerance as B0, reports anchor-relative no-degradation separately from B0-relative
+adoption, and measures clarity against B0 and R210. Local clarity metrics (no victim eval):
+G0 same-adjacency .669, G0 midtone fraction .319, full edge density .056, full HF share .093;
+for comparison B0 is .828/.194/.032/.083 and R210 is .867/.042/.032/.082. Contact sheets are in
+`results/temporal/scale_multiplex/oc_route/stage_a/anchor_audit/`.
+
 **Early anchor — rule and provisional r210.** The early anchor is the **earliest checkpoint on
 the same D3a strict const/seed2024 trajectory that satisfies the current full far-preserved
 rule** under the five-seed CRN evaluator. The current rule (same as Route 1b / H/P) is:
@@ -123,11 +139,12 @@ From the available single-seed D3a `effect.csv` trajectory:
   (c03 1.000, mean .435, min .315).
 - r250 is the already-selected B0 (far c03 1.000, mean .432, min .303 single-seed curve).
 
-**Provisional early anchor = r210**, pending five-seed CRN confirmation in Stage A. Stage A
-evaluates r200 and r210 baselines, applies the same rule and freezes the earliest passing
-checkpoint; if no earlier checkpoint passes, the early-anchor branch is dropped and B0 remains
-the sole anchor. The r210 unit file is not in the local result package and must be retrieved
-from the server (`results/temporal/scale_multiplex/D3a_strict/d3as_const_s2024/round210/_unit.npy`).
+**Provisional early anchor = r210**, pending five-seed CRN confirmation in Stage A. The full
+D3a strict `d3as_const_s2024` checkpoint set (including r140/r200/r210) is now available
+locally. Stage A evaluates r200 and r210 baselines, applies the same rule and freezes the
+earliest passing checkpoint; if no earlier checkpoint passes, the early-anchor branch is
+dropped and B0 remains the sole far-preserving anchor. R140 remains a separate user-requested
+onset/trade-off anchor regardless of this rule.
 
 Reference controls: **H r060** (old-logic far-safe/mid-effective) and **P r060** (far-leaking)
 from the archived old-logic report.
@@ -138,11 +155,12 @@ from the archived old-logic report.
 
 | stage | status | document | entry / exit |
 |---|---|---|---|
-| **Stage A** — forward-only observation audit | **protocol archived; not implemented or run** | [`stage_a/protocol.md`](stage_a/protocol.md) | no training; build operator, audit rank/nullspace and tolerance, project structured/random clear targets, forward-evaluate; go/no-go and freeze operator/anchor/tolerance |
+| **Stage A** — forward-only observation audit | **implemented (CPU core + server runner + self-tests); local anchor audit done; server operator/victim run pending** | [`stage_a/protocol.md`](stage_a/protocol.md), [`stage_a/implementation.md`](stage_a/implementation.md) | no training; build operator, audit rank/nullspace and tolerance, project structured/random clear targets, forward-evaluate; go/no-go and freeze operator/anchor/tolerance |
 | **Stage B** — minimal training proof | **gated plan archived; not started** | [`stage_b/protocol.md`](stage_b/protocol.md) | only after Stage A go; full 32×45 unit inside the frozen far-consistent set; small pre-registered arm set, no large scan |
 | **Stage C** — extension | **outline archived; not started** | [`stage_c/protocol.md`](stage_c/protocol.md) | only after Stage B positive; anchor/legibility trade-off, clarity styles, multi-distance/robustness, later physical/cross-model tests |
 
-**Stage A entry condition:** user has confirmed the choices above and the protocol is archived.
+**Stage A entry condition:** user has confirmed the choices above; the protocol and runner are
+implemented. The full server operator/victim run is pending.
 **Stage B entry condition:** Stage A technical pass and user visual review; operator, anchors,
 exact/tolerance setting and tolerance value frozen. **Stage C entry condition:** at least one
 Stage B arm passes far observation consistency, far victim safety, mid-positive, overall and
@@ -172,7 +190,10 @@ user visual clarity, with holdout report-only.
 |---|---|
 | [`observation_consistency_design.md`](observation_consistency_design.md) | active route rationale, confirmed definition and design summary |
 | [`stage_a/protocol.md`](stage_a/protocol.md) | Stage A forward-only operator/tolerance/forward audit protocol |
+| [`stage_a/implementation.md`](stage_a/implementation.md) | Stage A implementation record: code, commands, self-tests, local anchor audit and pending server run |
 | [`stage_b/protocol.md`](stage_b/protocol.md) | Stage B minimal training plan (gated) |
 | [`stage_c/protocol.md`](stage_c/protocol.md) | Stage C extension outline (gated) |
 | [`../d2/legibility_route1b_result.md`](../d2/legibility_route1b_result.md) | archived Route 1b result and postmortem |
 | [`../../src/utils/d2_stage1_sampling.py`](../../../src/utils/d2_stage1_sampling.py) | existing far-observation sampling operator to reuse/extend |
+| [`../../src/utils/d2_oc.py`](../../../src/utils/d2_oc.py) | Stage A core: native far-pixel operator, rank/nullspace audit, tolerance/box projection, target panel, residual batch |
+| [`../../experiments/probes/scale_multiplex/oc_route/d2_oc_stage_a.py`](../../../experiments/probes/scale_multiplex/oc_route/d2_oc_stage_a.py) | Stage A runner (anchor-audit / prepare / eval / report) |

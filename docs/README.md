@@ -45,12 +45,15 @@ and not visually clear; scan incomplete (S2 teardown exit 134 killed siblings). 
 [`scale_multiplex/d2/legibility_route1b_result.md`](scale_multiplex/d2/legibility_route1b_result.md).
 The **active scale-multiplex route** is camera far-observation consistency; the user confirmed
 the design choices on 2026-12-31 (camera-sampled far image only; 8×9 coarse grid derived from
-the far reference; primary anchor B0 r250 plus an early far-preserving anchor rule; full 32×45
-fine variable; exact/tolerance after audit). The **Stage A forward-only protocol is archived
-but not implemented or run**; Stage B/C are gated plans. See
+the far reference; primary anchor B0 r250, rule-based early far-preserving anchor candidate
+r210 and user-requested r140 onset/trade-off anchor; full 32×45 fine variable; exact/tolerance
+after audit). **Stage A is implemented (CPU core + server runner + self-tests); the local
+anchor audit is done and the full server operator/victim run is pending**; Stage B/C are gated
+plans. See
 [`scale_multiplex/redesign/README.md`](scale_multiplex/redesign/README.md),
 [`observation_consistency_design.md`](scale_multiplex/redesign/observation_consistency_design.md),
 [`stage A`](scale_multiplex/redesign/stage_a/protocol.md),
+[`stage A implementation`](scale_multiplex/redesign/stage_a/implementation.md),
 [`stage B`](scale_multiplex/redesign/stage_b/protocol.md),
 [`stage C`](scale_multiplex/redesign/stage_c/protocol.md).
 
@@ -98,10 +101,11 @@ docs/
         03d_probe_b_confirm_settings.md
         03e_probe_b_amend_settings.md
         03f_probe_c_settings.md
-    redesign/                    # active observation-consistency route; confirmed design, Stage A protocol archived (not implemented)
+    redesign/                    # active observation-consistency route; confirmed design, Stage A implemented, server run pending
       README.md
       observation_consistency_design.md
       stage_a/protocol.md
+      stage_a/implementation.md
       stage_b/protocol.md
       stage_c/protocol.md
     next_stages/                  # planned D4/P0/P1

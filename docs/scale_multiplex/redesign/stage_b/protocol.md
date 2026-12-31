@@ -19,8 +19,10 @@ protect the victim far response, or is a secondary far guard still needed?
   `area4`, fully covered interior, 4×4 tiling folded to the 32×45 unit.
 - Derived 8×9 coarse grid (4×5 design-px coarse cells) for anchor interpretation, per-coarse-
   unit diagnostics and clarity panels; it is not a design-grid block-mean constraint.
-- Anchor(s): primary B0 r250; early anchor only if Stage A's five-seed rule freezes an earlier
-  far-preserved checkpoint. Scratch/anchor units must match the Stage A SHAs.
+- Anchor(s): primary B0 r250; R210 only if Stage A's five-seed rule freezes it as the earliest
+  full far-preserved checkpoint; R140 as the user-requested onset/trade-off branch (retained
+  for the trade-off test, adoption-eligible only if the full B0-reference rule is met).
+  Anchor units must match the Stage A SHAs.
 - Constraint choice: exact nullspace `Z` if Stage A found it non-trivial and viable; otherwise
   tolerance `rho*` (relative far RMS) and its absolute `eps`, frozen in Stage A.
 - Projection and box handling: the Stage A SVD/ridge projection plus alternating box
@@ -144,12 +146,15 @@ Conditional arms (only if triggered):
 - `OC-MID-CLAR-FARG`: clarity + far hinge, only if `OC-MID-CLAR` is positive on mid/clarity
   but victim far safety needs the guard.
 - `OC-STRUCT-MID-CLAR`: one run starting from the best Stage A projected structured target.
-- **Early-anchor replication:** if Stage A freezes an early anchor that is far-preserved and
-  visually clearer than B0, repeat the winning Stage B arm (one run) on that anchor with the
-  same frozen operator/tolerance. This directly tests the far-overfitting versus legibility
-  trade-off; no separate anchor sweep.
+- **Early/onset-anchor replication:** Stage A evaluates the rule-based early anchor R210 and the
+  user-requested onset anchor R140 at the same frozen tolerance. If R210 is frozen as
+  far-preserved and visually clearer than B0, repeat the winning Stage B arm (one run) on
+  R210. If R140 is visually preferred, repeat the winning arm (one run) on R140 as the
+  onset/trade-off branch; an R140-anchored finalist must still meet the full B0-reference
+  far-preserved rule to be adoption-eligible. This directly tests the far-overfitting versus
+  legibility trade-off; no separate anchor sweep.
 
-Reference controls (not retrained): B0 (primary anchor), early anchor baseline (if frozen),
+Reference controls (not retrained): B0 (primary anchor), R210 (if frozen), R140 onset baseline,
 H r060, P r060, and archived R1a/C0 as historical context. Holdout is never used to select.
 
 **Total new training:** at most 4–6 runs × 60 rounds, one deterministic run per arm. No new
@@ -171,6 +176,9 @@ Each checkpoint (`round 10..60`) is evaluated with the same five-seed CRN evalua
    `.273 + 0.5·(anchor_far_min − .273)`. (For B0: c03 1.000, mean .4359, min .3121, floor
    .2926.) The far hinge is not allowed to be the only reason this passes: report hinge
    activity and require the no-hinge arm to be judged on image consistency + victim response.
+   For the R140 onset branch, also report anchor-relative no-degradation (no absolute guard)
+   as a diagnostic, but **adoption-eligibility requires the full B0-reference rule above**;
+   R140's own far level does not silently replace the B0 requirement.
 3. **Overall**: `overall_ok` paired to the anchor: overall c03 ≥ anchor overall c03 and overall
    mean ≥ anchor overall mean − .005; B0-relative values also reported.
 4. **Mid-positive** paired to the anchor: mid mean gain ≥ .02 and (mid c03 gain ≥ 1 training
@@ -188,7 +196,8 @@ the visual clarity gate. Holdout is reported only and never selects.
 **Positive Stage B result** requires at least one arm/checkpoint with all of:
 
 - far observation residual within the frozen tolerance (image consistency, no hinge reliance);
-- far victim safety relative to its anchor;
+- far victim safety relative to its anchor (and, for an R140-onset-branch finalist, the full
+  B0-reference far-preserved rule);
 - mid-positive and overall-ok (paired to anchor);
 - user visual clarity acceptance;
 - holdout reported, not used for selection.
